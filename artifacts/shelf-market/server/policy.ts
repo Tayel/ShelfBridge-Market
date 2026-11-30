@@ -56,6 +56,8 @@ function context(s: State, values: unknown[]) {
       const app = s.requests.find((x) => x.id === v); if (app?.userId) users.add(app.userId);
       const cs = s.cases.find((x) => x.id === v); if (cs) { shops.add(cs.shopId); holders.add(cs.holderId); }
       const dl = s.deliveries.find((x) => x.id === v); if (dl) { shops.add(dl.shopId); holders.add(dl.holderId); }
+      // A service fee concerns only the maker and InRaf, so its notices never go to the shop.
+      const fee = s.serviceFees.find((x) => x.id === v); if (fee) holders.add(fee.holderId);
     } else if (v && typeof v === "object") Object.values(v).forEach(visit);
   };
   values.forEach(visit);
@@ -185,6 +187,22 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
       else { need(ownsShop(s, c.shopId, m), "Only the store owner, who receives the money, can confirm this."); if (name === "confirmInvoicePaid") run(() => ops.confirmInvoicePaid(s, inv.id, a as Parameters<typeof ops.confirmInvoicePaid>[2])); else run(() => ops.returnDeposit(s, inv.id, a as Parameters<typeof ops.returnDeposit>[2])); }
       break;
     }
+    // ---------- InRaf's service fee ----------
+    case "setPricing": {
+      const m = signedIn(actor); admin(actor);
+      const a = (a0 ?? {}) as { feePct?: unknown; minMonthly?: unknown; firstContractFree?: unknown };
+      run(() => ops.setPricing(s, { feePct: Number(a.feePct), minMonthly: Number(a.minMonthly), firstContractFree: a.firstContractFree === true }, m.email));
+      break;
+    }
+    case "reportServiceFeePaid": {
+      const f = find(s.serviceFees, str(a0, "fee"), "Service fee");
+      need(isHolder(f.holderId, signedIn(actor)), "Only the maker who owes this fee can report paying it.");
+      run(() => ops.reportServiceFeePaid(s, f.id, (args[1] ?? {}) as Parameters<typeof ops.reportServiceFeePaid>[2]));
+      break;
+    }
+    case "confirmServiceFeePaid": admin(actor); run(() => ops.confirmServiceFeePaid(s, str(a0, "fee"), (args[1] ?? {}) as { method?: string; reference?: string })); break;
+    case "waiveServiceFee": admin(actor); run(() => ops.waiveServiceFee(s, str(a0, "fee"), String(args[1] ?? ""))); break;
+
     case "setShelfSuspended": {
       const t = find(s.tokens, str(a0, "shelf"), "Shelf");
       canManageShop(s, t.shopId, actor);

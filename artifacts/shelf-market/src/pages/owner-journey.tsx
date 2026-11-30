@@ -10,6 +10,7 @@ import { SceneArt, SceneInteractive, sceneHotspots, sceneTitle } from "@/compone
 import { PhotoUploader, photosComplete } from "@/components/photos";
 import { ErrorNote, Field, inputCls } from "@/components/kit";
 import { PRIORITY_COUNTRIES, countryName, localApprox, RATES_AS_OF, PLATFORM_COMMISSION_PCT } from "@/lib/data";
+import { ONLINE_PAYMENTS } from "@/lib/payments";
 import { LIVE, usd, useSession, useStore } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
@@ -120,7 +121,8 @@ function money(j: J) {
   const products = j.offers.includes("sell") ? j.products.reduce((t, p) => t + p.qty * p.price, 0) : 0;
   const surplus = j.offers.includes("surplus") ? j.surplus.reduce((t, p) => t + p.qty * p.price, 0) : 0;
   const services = j.services.reduce((t, s) => t + s.price, 0);
-  const sales = (products + surplus) * (1 - PLATFORM_COMMISSION_PCT / 100);
+  // InRaf takes no commission on sales while they're paid at the till (src/lib/payments.ts).
+  const sales = (products + surplus) * (ONLINE_PAYMENTS ? 1 - PLATFORM_COMMISSION_PCT / 100 : 1);
   return { areas, units, rent, products, surplus, services, sales, monthly: rent + services };
 }
 
@@ -154,7 +156,7 @@ function Earnings({ j }: { j: J }) {
         <div className="mt-4 rounded-2xl bg-muted/60 p-4">
           {j.offers.includes("sell") && <Row label="Your products, if all sell" value={m.products} testId="est-products" />}
           {j.offers.includes("surplus") && <Row label="Surplus stock, if all sells" value={m.surplus} testId="est-surplus" />}
-          <Row label={`You receive after InRaf's ${PLATFORM_COMMISSION_PCT}% commission`} value={m.sales} sub="one-off, not monthly" testId="est-sales" />
+          <Row label={ONLINE_PAYMENTS ? `You receive after InRaf's ${PLATFORM_COMMISSION_PCT}% commission` : "You receive (InRaf takes no commission on sales)"} value={m.sales} sub="one-off, not monthly" testId="est-sales" />
         </div>
       )}
       <p className="mt-4 text-xs text-muted-foreground">An estimate from your own prices, not a promise of earnings. Rent depends on makers choosing your space; sales depend on shoppers.{j.country ? ` Local amounts are approximate, at ${RATES_AS_OF} rates.` : ""}</p>

@@ -11,7 +11,10 @@ import { nowIso, today } from "./util";
  * v2 adds `applications` (the "I have a shop" journey) and each shop's venue and categories.
  * v3 (27 Nov 2026) adds `payments` (rent and deposits paid directly to the store, with method and confirmation) and,
  * on each sale, whether it was paid at the store's till and how the store paid the maker. Older readers ignore them.
+ * Since 30 Nov 2026 (still v3, additive): each contract carries InRaf's service fee, and `serviceFees` lists the fees
+ * makers owe InRaf and what was paid. Readers that don't know these fields ignore them.
  */
+import { feeStatus } from "./ops";
 export const FEED_SCHEMA = "inraf.shelf-market.compliance-feed/v3";
 
 /** `live`: the hosted server builds it, so it is labelled live and includes stores still waiting for approval (they need screening most). */
@@ -49,7 +52,7 @@ export function buildComplianceFeed(s: State, opts: { live?: boolean } = {}) {
     makers: s.holders.map((h) => ({ id: h.id, name: h.name.replace(/\s*\(sample\)$/, ""), kind: h.kind, country: h.country, registration: h.registration, verification: h.verification })),
     contracts: s.contracts.map((c) => {
       const v = c.versions[c.versions.length - 1];
-      return { id: c.id, ref: c.ref, shopId: c.shopId, makerId: c.holderId, status: c.terminatedAt ? "terminated" : v.status, monthlyRent: v.snapshot.terms.monthlyRent, start: v.snapshot.terms.start, end: v.snapshot.terms.end, model: c.model ?? "rental", commissionPct: v.snapshot.terms.salesSharePct ?? 0, offers: c.offers?.length ?? 0 };
+      return { id: c.id, ref: c.ref, shopId: c.shopId, makerId: c.holderId, status: c.terminatedAt ? "terminated" : v.status, monthlyRent: v.snapshot.terms.monthlyRent, start: v.snapshot.terms.start, end: v.snapshot.terms.end, model: c.model ?? "rental", commissionPct: v.snapshot.terms.salesSharePct ?? 0, offers: c.offers?.length ?? 0, serviceFeeMonthly: v.snapshot.terms.serviceFee?.monthly ?? null, serviceFeeWaived: v.snapshot.terms.serviceFee?.waived ?? null };
     }),
     listings: s.listings.filter((l) => l.status !== "removed").map((l) => ({
       id: l.id, shopId: l.shopId, makerId: l.holderId, name: l.name, sku: l.sku, category: l.category, origin: l.origin,
@@ -73,6 +76,12 @@ export function buildComplianceFeed(s: State, opts: { live?: boolean } = {}) {
         returned: i.returned ? { at: i.returned.at, amount: i.returned.amount, deductions: i.returned.deductions, method: i.returned.method } : null,
       };
     }),
+    /** InRaf's monthly service fees: owed by the maker to InRaf, never to the shop. */
+    serviceFees: (s.serviceFees ?? []).map((f) => ({
+      id: f.id, ref: f.ref, contractRef: contractOf(f.contractId)?.ref ?? null, shopId: f.shopId, makerId: f.holderId, label: f.label,
+      amount: f.amount, dueDate: f.dueDate, status: feeStatus(f), reportedAt: f.reported?.at ?? null, reportedMethod: f.reported?.method ?? null,
+      confirmedAt: f.paidAt ?? null, method: f.method ?? null, reference: f.reference ?? null, waivedReason: f.waived?.reason ?? null,
+    })),
     settlements: s.ledger.filter((e) => e.financial).map((e) => ({ id: e.id, at: e.at, type: e.type, amount: e.amount, shopId: e.shopId, makerId: e.holderId, orderId: e.orderId ?? null, memo: e.memo })),
   };
 }

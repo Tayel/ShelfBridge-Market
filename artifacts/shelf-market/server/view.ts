@@ -41,6 +41,8 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
     cases: s.cases.filter((c) => party(c.shopId, c.holderId)),
     deliveries: s.deliveries.filter((d) => party(d.shopId, d.holderId)),
     movements: s.movements.filter((m) => party(m.shopId, m.holderId)),
+    // InRaf's service fee is between the maker and InRaf: the shop doesn't see it (beyond what the offer states).
+    serviceFees: s.serviceFees.filter((f) => f.holderId === myHolder),
     audit: [],
     saved,
   };

@@ -102,7 +102,25 @@ export interface ContractSnapshot {
     monthlyRent: number; start: string; end: string; paymentFrequency: "monthly";
     // Frozen from the listing at request time. Missing on contracts made before pricing models existed (= fixed).
     pricing?: PricingModel; salesSharePct?: number;
+    /** InRaf's own monthly service fee, paid by the Token Holder to InRaf. Missing on contracts made before it existed (= none). */
+    serviceFee?: ServiceFeeTerms;
   };
+}
+
+/** The settings the InRaf team controls in the admin console. Amounts in USD. */
+export interface PlatformPricing { feePct: number; minMonthly: number; firstContractFree: boolean; updatedAt?: string; updatedBy?: string }
+/** The fee frozen into a contract version: the settings used and the resulting monthly amount (0 when waived). */
+export interface ServiceFeeTerms { pct: number; minMonthly: number; monthly: number; waived: boolean }
+
+/** One month of InRaf's service fee. Paid to InRaf, never to the shop, and kept apart from rent invoices. */
+export interface ServiceFeeInvoice {
+  id: string; ref: string; contractId: string; version: number; holderId: string; shopId: string;
+  label: string; amount: number; dueDate: string;
+  /** The maker told InRaf it has paid; the InRaf team then confirms receipt. */
+  reported?: { at: string; paidOn: string; method: string; reference: string };
+  paidAt?: string; method?: string; reference?: string; receiptRef?: string;
+  waived?: { at: string; reason: string };
+  voidedAt?: string;
 }
 
 export type VersionKind = "original" | "renewal" | "amendment" | "migrated";
@@ -196,7 +214,8 @@ export type LedgerType =
   | "payout_initiated" | "payout_settled" | "payout_failed"
   | "refund_gross" | "tax_reversed" | "platform_fee_reversed" | "holder_payable_reversed" | "payout_reversed" | "holder_recovery"
   | "rent_paid" | "deposit_paid" | "deposit_returned" | "till_sale"
-  | "shop_share" | "shop_share_reversed" | "shop_payout_settled" | "shop_recovery";
+  | "shop_share" | "shop_share_reversed" | "shop_payout_settled" | "shop_recovery"
+  | "service_fee_paid";
 
 export interface LedgerEntry {
   id: string; seq: number; at: string; type: LedgerType; amount: number; financial: boolean;
@@ -228,6 +247,10 @@ export interface State {
   deliveries: Delivery[];
   /** Stock changes other than sales and refunds (which come from orders): restocks, receipts, count adjustments. */
   movements: StockMovement[];
+  /** InRaf's monthly service fees owed by makers (Phase 0 revenue model, src/lib/pricing.ts). */
+  serviceFees: ServiceFeeInvoice[];
+  /** Fee settings from the admin console. Absent = the defaults in src/lib/pricing.ts. */
+  pricing?: PlatformPricing;
   seq: number;
   offersSeeded?: string; // when the About to Expire / About to Fly samples were added
   airportsSeeded?: string; // when the airport shops for About to Fly Inside were added

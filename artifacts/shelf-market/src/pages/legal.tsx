@@ -42,7 +42,8 @@ export function Terms() {
       </Section>
       <Section n={3} title="How payments work">
         <p><b>InRaf does not take, hold or transfer money.</b> Makers pay rent and deposits directly to the store owner (by bank transfer or another method they agree) and tell the store on InRaf; the store owner confirms receipt and InRaf issues a receipt. Shoppers pay for products at the store’s till, the store records each sale on InRaf, and the store pays each maker its part every month, within the period set in the contract, and records that payment.</p>
-        <p>While payments work this way, <b>InRaf charges no commission or service fee</b>. If InRaf introduces online payments or fees, it will tell you in advance and ask you to agree to the updated terms.</p>
+        <p><b>What InRaf charges.</b> Store owners list and rent out shelves <b>free</b>: InRaf charges them nothing. Shoppers pay InRaf nothing, and InRaf takes no commission on sales. When a maker’s rental takes effect, the maker pays InRaf a <b>monthly service fee</b>: a percentage of the monthly rent, with a minimum amount, as stated in the offer before the maker accepts it. <b>A maker’s first rental on InRaf has no service fee.</b> Renewals and later rentals carry the fee.</p>
+        <p>The service fee is invoiced by InRaf separately from the rent and paid to InRaf, never to the store. It is not part of the rental agreement between the store owner and the maker and does not change what they owe each other. InRaf may change its fee for future rentals; a change never applies to an offer that has already been made. If InRaf introduces online payments, it will tell you in advance and ask you to agree to the updated terms.</p>
         <p>Each side is responsible for the payments it owes and for keeping its own payment records and receipts. InRaf’s records show what each side has reported and confirmed; they are not a bank statement.</p>
       </Section>
       <Section n={4} title="Your account">
@@ -167,7 +168,7 @@ export function About() {
         <Card>
           <Users className="h-6 w-6 text-primary" />
           <p className="font-display mt-2 font-bold">For makers</p>
-          <p className="mt-1 text-sm text-muted-foreground">Rent a shelf near your customers and stock it. Shoppers pay at the store’s till and the store pays you for every sale; InRaf charges no commission while payments are made directly.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Rent a shelf near your customers and stock it. Shoppers pay at the store’s till and the store pays you for every sale. InRaf takes no commission on sales; you pay a small monthly service fee on signed rentals, and your first rental is free.</p>
           <Link href="/start?as=holder" className="mt-3 inline-block text-sm font-semibold text-primary underline">Find a shelf</Link>
         </Card>
         <Card>

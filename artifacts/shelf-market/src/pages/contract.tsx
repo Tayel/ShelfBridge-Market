@@ -13,6 +13,7 @@ import { AcceptanceConfirmation, AgreementDocument, SharedRecord } from "@/compo
 import { ConfirmPaid, InvoiceNote, OFFLINE, ReportPaid, ReturnDeposit } from "@/components/money-offline";
 import { fmtDate, fmtTime, today } from "@/lib/util";
 import { downloadContractPdf } from "@/lib/pdf";
+import { FEE_PAYMENT_NOTE, FeeDisclosure, ServiceFeeList } from "@/components/service-fee";
 import type { Signature } from "@/lib/types";
 
 function SigRow({ label, sig, testId }: { label: string; sig?: Signature; testId: string }) {
@@ -112,6 +113,7 @@ export default function ContractPage() {
                 {next === "owner" && (
                   <Field label="Offer open for"><select value={validDays} onChange={(e) => setValidDays(Number(e.target.value))} className={inputCls} data-testid="select-offer-validity">{OFFER_VALIDITY_CHOICES.map((d) => <option key={d} value={d}>{d} days</option>)}</select></Field>
                 )}
+                {next === "holder" && <FeeDisclosure fee={aw.snapshot.terms.serviceFee} months={aw.snapshot.terms.months} />}
                 {next !== "admin" && (
                   <div className="space-y-2 rounded-2xl bg-muted/50 p-3 text-sm">
                     <label className="flex items-start gap-2"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} data-testid="checkbox-reviewed" className="mt-0.5 h-4 w-4 accent-[hsl(var(--primary))]" />I have read the Rental Offer and all {doc?.clauses.length} clauses of the Agreement (version {aw.v}){next === "holder" ? " and I accept them" : ""}.</label>
@@ -211,6 +213,19 @@ export default function ContractPage() {
         </div>
 
         <div className="space-y-6">
+          {(() => {
+            // InRaf's service fee is between the maker and InRaf; the shop sees only what the offer states.
+            const fees = st.serviceFees.filter((f) => f.contractId === c.id).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+            const terms = shown.snapshot.terms.serviceFee;
+            if (side === "owner" || side === "other" || (!terms && fees.length === 0)) return null;
+            return (
+              <Card testId="card-service-fees">
+                <h3 className="font-display text-lg font-bold">InRaf service fee</h3>
+                <p className="text-xs text-muted-foreground">{terms?.waived ? "None for this rental: it's your first on InRaf." : terms ? `${usd(terms.monthly)} a month, paid to InRaf (not the shop).` : "Fees for earlier versions."} {fees.length > 0 && side === "holder" ? FEE_PAYMENT_NOTE : ""}</p>
+                {fees.length > 0 && <div className="mt-2"><ServiceFeeList st={st} fees={fees} viewer={side === "admin" ? "admin" : "holder"} act={act} pending={pending} /></div>}
+              </Card>
+            );
+          })()}
           <Card>
             <h3 className="font-display text-lg font-bold">Offer and acceptance</h3>
             <p className="text-xs text-muted-foreground">The agreement takes effect when all three are recorded.</p>

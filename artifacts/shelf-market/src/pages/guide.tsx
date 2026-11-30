@@ -54,7 +54,8 @@ function LiveGuide() {
         <Card className="border-amber-500/30">
           <p className="font-display text-xl font-bold">Good to know</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            <li><b>Money is paid directly.</b> Makers pay rent and deposits to the store owner, who confirms receipt on InRaf. Shoppers pay at the store's till; the store records each sale and pays the maker monthly. InRaf records every step but never holds money, and charges no commission while payments work this way.</li>
+            <li><b>Money is paid directly.</b> Makers pay rent and deposits to the store owner, who confirms receipt on InRaf. Shoppers pay at the store's till; the store records each sale and pays the maker monthly. InRaf records every step but never holds rent or sales money, and takes no commission on sales.</li>
+            <li><b>What InRaf charges.</b> Shops list free. Makers pay InRaf a monthly service fee on each signed rental, shown in the offer before they accept; each maker's first rental is free.</li>
             <li><b>Signatures.</b> The store owner issues a formal offer and the maker accepts it by typing their name; InRaf records the time and a fingerprint of the text. In some countries a certified electronic or paper signature may also be needed.</li>
             <li><b>Tax.</b> Tax rates shown are a guide; each side is responsible for its own taxes.</li>
             <li><b>Tokens</b> are a record of the right to use a shelf, not crypto or an investment.</li>

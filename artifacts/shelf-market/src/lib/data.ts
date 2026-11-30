@@ -154,7 +154,7 @@ export const PRODUCT_JOURNEY: Record<ProductId, {
       { title: "Share the space", text: "Each maker rents their own section of a shared display in an airport shop, so nobody pays for a whole shelf alone." },
       { title: "Make it local", text: "Every product is made in the airport's country and carries the story of where it comes from." },
       { title: "Retail together", text: "National products are shown under one retail brand at airport shops." },
-      { title: "Get paid for your own sales", text: "Each maker is paid for the products they sell, minus the disclosed InRaf commission. Nobody shares in anyone else's profit." },
+      { title: "Get paid for your own sales", text: "Each maker is paid in full for the products they sell: InRaf takes no commission on sales. Nobody shares in anyone else's profit." },
     ],
     pillars: ["Empower communities", "Support local manufacturers", "Showcase national products", "Share the cost, not the risk"],
     owner: {
@@ -180,7 +180,7 @@ export const PRODUCT_JOURNEY: Record<ProductId, {
       promises: [
         { title: "Share the space, not the risk", text: "Airport space is costly alone; a token is your right to use your own section of a shared shelf. It is not an investment." },
         { title: "Made in Our Country", text: "Products must be made in the airport's country, each with the story of where it comes from." },
-        { title: "Your sales are yours", text: "You are paid for the products you sell, minus the disclosed InRaf commission." },
+        { title: "Your sales are yours", text: "You are paid in full for the products you sell: InRaf takes no commission on sales." },
       ],
       cta: "Find an airport shelf",
     },

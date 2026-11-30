@@ -136,7 +136,7 @@ export function Shell({ children, title, back, wide }: { children: ReactNode; ti
         {children}
       </motion.main>
       <footer className="border-t border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
-        {live ? "Amounts in USD. Rent is paid directly to stores and shoppers pay at the store's till; InRaf records payments but never holds money. Tax rates shown are a guide, not tax advice." : "Browser-only demo. Amounts in demo USD; tax and fees are illustrative, not advice for any jurisdiction."}{live ? " " : " No real payments, signatures, identity checks, email or SMS. "}
+        {live ? "Amounts in USD. Rent is paid directly to stores and shoppers pay at the store's till; InRaf records payments but never holds rent or sales money. Shops list free; makers pay InRaf a monthly service fee on signed rentals, and their first rental is free. Tax rates shown are a guide, not tax advice." : "Browser-only demo. Amounts in demo USD; tax and fees are illustrative, not advice for any jurisdiction."}{live ? " " : " No real payments, signatures, identity checks, email or SMS. "}
         <Link href="/guide" className="underline" data-testid="link-footer-guide">{live ? "How InRaf works" : "Read the demo guide"}</Link>
         {" · "}<Link href="/about" className="underline" data-testid="link-footer-about">About & contact</Link>
         {" · "}<Link href="/terms" className="underline" data-testid="link-footer-terms">Terms</Link>

@@ -17,8 +17,10 @@ import { SETTLEMENT_DAYS } from "./payments";
  *  1 — 26 Nov 2026: payments through InRaf.
  *  2 — 27 Nov 2026: InRaf doesn't move money; rent is paid directly to the Shop Owner and the store pays the
  *      Token Holder monthly for sales made at its till, all recorded on InRaf.
+ *  3 — 30 Nov 2026: the offer shows InRaf's own service fee, paid by the Token Holder to InRaf and separate from the
+ *      fees between the Parties (only on versions that carry a fee; others read as edition 2 did).
  */
-export const CURRENT_TEMPLATE = 2;
+export const CURRENT_TEMPLATE = 3;
 export const templateOf = (v: Pick<ContractVersion, "offer">) => (v.offer ? v.offer.template ?? 1 : CURRENT_TEMPLATE);
 
 export interface Clause { n: number; title: string; paras: string[] }
@@ -84,6 +86,11 @@ export function buildAgreement(c: Pick<Contract, "ref" | "model">, v: ContractVe
   const offerNo = offerNoOf(c, v);
   const premises = `${s.shelf.label} at ${s.store.name}, ${s.store.address}, ${country}`;
   const direct = templateOf(v) >= 2;
+  /** InRaf's service fee, disclosed from edition 3 on versions that carry one. */
+  const fee = templateOf(v) >= 3 ? t.serviceFee : undefined;
+  const feeText = fee && (fee.waived
+    ? "None. This is the Token Holder's first rental on InRaf, so InRaf charges no service fee for it"
+    : `${money(fee.monthly)} a month for each month of the Term, paid by the Token Holder to InRaf (${fee.pct}% of the monthly fee, minimum ${money(fee.minMonthly)}). It is not paid to the Shop Owner and is not a fee under this Agreement`);
 
   const summary: [string, string][] = [
     ["Offer number", offerNo],
@@ -98,6 +105,7 @@ export function buildAgreement(c: Pick<Contract, "ref" | "model">, v: ContractVe
     ["Tax", `${t.taxRate}% (illustrative; the rate in force applies)`],
     ["Security deposit", t.deposit > 0 ? money(t.deposit) : "None"],
     ["Late payment", `${t.lateFeePct}% of the overdue amount after ${t.graceDays} days' grace`],
+    ...(feeText ? [["InRaf service fee", feeText] as [string, string]] : []),
     ...(direct ? [["How payments are made", `Directly between the Parties (bank transfer or another agreed method), recorded and confirmed on InRaf. Sales are paid at the shop's till and settled with the Token Holder monthly, within ${SETTLEMENT_DAYS} days after each month ends.`] as [string, string]] : []),
     ["Notice to end early", `${notice} days`],
     ["Governing law", t.governingLaw ?? `The laws of ${country}`],
@@ -136,6 +144,7 @@ export function buildAgreement(c: Pick<Contract, "ref" | "model">, v: ContractVe
     direct
       ? `The Token Holder pays the Shop Owner directly, by bank transfer or another method the Parties agree, and tells the Shop Owner on InRaf when it has paid. The Shop Owner confirms on InRaf when the money is received, and InRaf issues a receipt. A payment counts as made on the date the Token Holder paid, if the money then arrives. InRaf does not receive, hold or transfer any money under this Agreement. No other fee, charge or deduction applies unless both Parties agree it in writing through InRaf, and neither Party may ask for a payment that is not recorded on InRaf.`
       : `All payments are made through InRaf only. Neither Party may ask for or accept payment outside InRaf for anything covered by this Agreement. No other fee, charge or deduction applies unless both Parties agree it in writing through InRaf.`,
+    fee && `InRaf's own service fee, shown in the summary above, is a separate charge between the Token Holder and InRaf under InRaf's Terms of Use. It is not a fee under this Agreement and does not change what either Party owes the other.`,
     `If an amount is not paid within ${t.graceDays} days of its due date, a late fee of ${t.lateFeePct}% of the overdue amount applies, once per invoice. The late fee is a fair estimate of the Shop Owner's administrative cost and is not a penalty or interest.`,
     `If the Token Holder disputes an invoice in good faith, it must say so through InRaf before the due date and pay any undisputed part. No late fee applies to the disputed part while it is being resolved.`);
   add("Security deposit",
@@ -191,7 +200,7 @@ export function buildAgreement(c: Pick<Contract, "ref" | "model">, v: ContractVe
   add("Notices and communication",
     `Notices under this Agreement are given in writing through InRaf, which also sends them to the registered email of the receiving Party. A notice is treated as received on the next business day after it is sent. Each Party will keep its contact details up to date.`);
   add("InRaf's role",
-    `InRaf provides the platform on which this Agreement is offered, accepted and recorded, reviews it before it takes effect, and administers invoices, records and notices. InRaf is not a party to this Agreement and does not guarantee either Party's performance. InRaf's Terms of Use apply to each Party's use of the platform. ${direct ? "InRaf does not receive, hold or transfer money under this Agreement; payments are made directly between the Parties and recorded on InRaf." : "While InRaf's payments are simulated, invoices and receipts are records only and no money moves through InRaf."}`);
+    `InRaf provides the platform on which this Agreement is offered, accepted and recorded, reviews it before it takes effect, and administers invoices, records and notices. InRaf is not a party to this Agreement and does not guarantee either Party's performance. InRaf's Terms of Use apply to each Party's use of the platform.${fee ? ` The Shop Owner pays InRaf nothing for listing or for this Agreement; ${fee.waived ? "InRaf charges the Token Holder no service fee for this rental" : "InRaf charges the Token Holder the service fee shown in the summary, invoiced by InRaf separately from the fees under this Agreement"}.` : ""} ${direct ? "InRaf does not receive, hold or transfer money under this Agreement; payments are made directly between the Parties and recorded on InRaf." : "While InRaf's payments are simulated, invoices and receipts are records only and no money moves through InRaf."}`);
   add("General",
     `This Agreement, with the offer and the records referred to in it, is the entire agreement between the Parties about the Premises and replaces any earlier discussions. Neither Party may transfer its rights or obligations without the other's written consent, which will not be unreasonably refused. If any part of this Agreement is invalid, the rest continues in force, and the Parties will replace the invalid part with a valid one as close as possible to its purpose. A Party's delay in using a right does not waive it.`,
     `The Parties agree to make and accept this Agreement electronically. Acceptance by typing a full name on InRaf, recorded with the time and the document fingerprint, is intended to be each Party's signature. Whether an electronic signature is enforceable is decided by the applicable law; the Parties should take their own legal advice.`);

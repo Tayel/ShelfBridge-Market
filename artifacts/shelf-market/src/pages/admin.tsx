@@ -3,11 +3,13 @@ import { Link, useSearch } from "wouter";
 import { Download } from "lucide-react";
 import { buildComplianceFeed } from "@/lib/feed";
 import { FINCRIME_OS_URL, Shell, PageTitle } from "@/components/shell";
-import { Card, Empty, ErrorNote, Notice, Pill, SmallButton, Stat, Tabs, inputCls } from "@/components/kit";
+import { Card, Empty, ErrorNote, Field, Notice, Pill, SmallButton, Stat, Tabs, inputCls } from "@/components/kit";
 import { LIVE, useStore, usd } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
-import { caseIsOpen, holderOf } from "@/lib/ops";
+import { caseIsOpen, feeStatus, holderOf } from "@/lib/ops";
+import { DEFAULT_PRICING, FEE_PCT_RANGE, MIN_FEE_RANGE, monthlyFee, pricingOf } from "@/lib/pricing";
+import { ServiceFeeList } from "@/components/service-fee";
 import { CaseCard } from "@/components/store-ops";
 import { DataRequestsPanel, FreezePanel } from "@/components/admin-compliance";
 import {
@@ -39,7 +41,8 @@ function Overview({ st }: { st: State }) {
         <Stat label="Active contracts" value={active.length} sub={`${st.contracts.filter((c) => contractStatus(c) === "awaiting").length} awaiting`} />
         <Stat label="Listed products" value={st.listings.filter((l) => l.status !== "removed").length} sub={`${st.listings.filter((l) => l.status === "active").length} on sale · ${st.listings.reduce((a, l) => a + (l.status === "active" ? l.available : 0), 0)} units`} />
         <Stat label="GMV (captured, net of refunds)" value={usd(m.gross)} testId="text-stat-gmv" />
-        <Stat label="Platform revenue" value={usd(m.fees)} sub="commission + service fees" />
+        <Stat label="InRaf service fees received" value={usd(feeTotals(st).paid)} sub={`${usd(feeTotals(st).due)} due · ${usd(feeTotals(st).scheduled)} scheduled`} testId="text-stat-fees" />
+        <Stat label="Online sales commission" value={usd(m.fees)} sub="only when online checkout is on" />
         <Stat label="Shops' share of sales" value={usd(m.shopShare)} sub="kept by stores on share contracts" />
         <Stat label="Payable to holders" value={usd(round2(m.payable - m.settled))} sub={`${usd(m.settled)} settled`} />
         <Stat label="Rent due to owners" value={usd(rentDue)} sub={`${overdue.length} overdue invoices`} />
@@ -51,6 +54,68 @@ function Overview({ st }: { st: State }) {
         <Card><p className="font-display font-bold">Overdue rent</p><ul className="mt-2 text-sm">{overdue.length === 0 ? <li className="text-muted-foreground">None</li> : overdue.map((i) => <li key={i.id}><Link href={`/contracts/${i.contractId}`} className="underline" data-testid={`link-overdue-${i.id}`}>{i.ref} · {i.label} · {usd(i.total)}</Link></li>)}</ul></Card>
         <Card><p className="font-display font-bold">Contracts ending (30 days)</p><ul className="mt-2 text-sm">{ending.length === 0 ? <li className="text-muted-foreground">None</li> : ending.map((c) => <li key={c.id}><Link href={`/contracts/${c.id}`} className="underline" data-testid={`link-ending-${c.id}`}>{c.ref} · {fmtDate(executedVersion(c)!.snapshot.terms.end)}</Link></li>)}</ul></Card>
       </div>
+    </div>
+  );
+}
+
+/** InRaf's service fee money: confirmed received, due now (incl. overdue), and scheduled for later months. */
+function feeTotals(st: State) {
+  const sum = (pred: (f: State["serviceFees"][number]) => boolean) => round2(st.serviceFees.filter(pred).reduce((a, f) => a + f.amount, 0));
+  return {
+    paid: sum((f) => feeStatus(f) === "paid"),
+    due: sum((f) => ["due", "overdue"].includes(feeStatus(f)) && f.dueDate <= new Date().toISOString().slice(0, 10)),
+    scheduled: sum((f) => feeStatus(f) === "due" && f.dueDate > new Date().toISOString().slice(0, 10)),
+    overdue: st.serviceFees.filter((f) => feeStatus(f) === "overdue").length,
+  };
+}
+
+/** The Phase 0 revenue model: the settings (applied to new requests only) and every fee invoice. */
+function Pricing({ st }: { st: State }) {
+  const { act, error, pending } = useAct();
+  const p = pricingOf(st);
+  const [form, setForm] = useState({ feePct: p.feePct, minMonthly: p.minMonthly, firstContractFree: p.firstContractFree });
+  const [filter, setFilter] = useState("open");
+  const t = feeTotals(st);
+  const fees = st.serviceFees.slice().sort((a, b) => Number(!!b.reported && !b.paidAt) - Number(!!a.reported && !a.paidAt) || a.dueDate.localeCompare(b.dueDate))
+    .filter((f) => filter === "all" || (filter === "open" ? ["due", "overdue"].includes(feeStatus(f)) : feeStatus(f) === filter));
+  const changed = form.feePct !== p.feePct || form.minMonthly !== p.minMonthly || form.firstContractFree !== p.firstContractFree;
+  const signed = st.contracts.filter((c) => c.versions.some((v) => v.status === "executed" || v.status === "superseded"));
+  const free = signed.filter((c) => c.versions.some((v) => (v.status === "executed" || v.status === "superseded") && v.snapshot.terms.serviceFee?.waived)).length;
+  const paying = signed.filter((c) => c.versions.some((v) => (v.status === "executed" || v.status === "superseded") && v.snapshot.terms.serviceFee && !v.snapshot.terms.serviceFee.waived)).length;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Fees received" value={usd(t.paid)} sub="confirmed by the InRaf team" testId="text-fees-paid" />
+        <Stat label="Due now" value={usd(t.due)} sub={`${t.overdue} overdue`} />
+        <Stat label="Scheduled" value={usd(t.scheduled)} sub="later months of signed rentals" />
+        <Stat label="Signed rentals" value={signed.length} sub={`${paying} paying a fee · ${free} free first rentals`} />
+      </div>
+      <Card testId="card-pricing-settings">
+        <p className="font-display text-lg font-bold">Service fee settings</p>
+        <p className="mt-1 text-sm text-muted-foreground">Shops always list free. Makers pay InRaf a monthly fee on each signed rental. Changes apply to <b>new requests only</b>; offers already made keep the fee they show. Amounts in USD (USD 6 ≈ EUR 5).</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <Field label={`Fee (% of monthly rent, ${FEE_PCT_RANGE[0]}–${FEE_PCT_RANGE[1]})`}><input type="number" step="0.5" min={FEE_PCT_RANGE[0]} max={FEE_PCT_RANGE[1]} value={form.feePct} onChange={(e) => setForm({ ...form, feePct: Number(e.target.value) })} className={inputCls} data-testid="input-fee-pct" /></Field>
+          <Field label={`Minimum a month (USD, ${MIN_FEE_RANGE[0]}–${MIN_FEE_RANGE[1]})`}><input type="number" step="0.5" min={MIN_FEE_RANGE[0]} max={MIN_FEE_RANGE[1]} value={form.minMonthly} onChange={(e) => setForm({ ...form, minMonthly: Number(e.target.value) })} className={inputCls} data-testid="input-fee-min" /></Field>
+          <label className="flex items-center gap-2 self-end rounded-2xl border border-border px-3 py-2.5 text-sm"><input type="checkbox" checked={form.firstContractFree} onChange={(e) => setForm({ ...form, firstContractFree: e.target.checked })} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="checkbox-first-free" />Each maker's first rental is free</label>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Examples at these settings: rent {usd(40)} → fee {usd(monthlyFee(40, form.feePct, form.minMonthly))}/month · rent {usd(90)} → {usd(monthlyFee(90, form.feePct, form.minMonthly))} · rent {usd(200)} → {usd(monthlyFee(200, form.feePct, form.minMonthly))}. {p.updatedAt ? `Last changed ${fmtTime(p.updatedAt)} by ${p.updatedBy}.` : `Using the defaults (${DEFAULT_PRICING.feePct}%, minimum ${usd(DEFAULT_PRICING.minMonthly)}, first rental free).`}</p>
+        <ErrorNote error={error} />
+        <div className="mt-3 flex gap-2">
+          <SmallButton tone="solid" disabled={pending || !changed} onClick={() => act(() => actions.setPricing(form), "Fee settings saved. They apply to new requests.")} testId="button-save-pricing">Save settings</SmallButton>
+          {changed && <SmallButton onClick={() => setForm({ feePct: p.feePct, minMonthly: p.minMonthly, firstContractFree: p.firstContractFree })}>Undo changes</SmallButton>}
+        </div>
+      </Card>
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-display text-lg font-bold">Fee invoices</p>
+          <div className="flex items-center gap-2">
+            <select value={filter} onChange={(e) => setFilter(e.target.value)} className={inputCls} data-testid="select-fee-filter">{[["open", "Due and overdue"], ["paid", "Paid"], ["waived", "Waived"], ["void", "Cancelled"], ["all", "All"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <SmallButton disabled={!st.serviceFees.length} onClick={() => downloadBlob(`inraf-service-fees-${Date.now()}.csv`, toCsv(st.serviceFees.map((f) => ({ ref: f.ref, maker: holderOf(st, f.holderId).name, store: st.shops.find((x) => x.id === f.shopId)?.name ?? "", contract: st.contracts.find((c) => c.id === f.contractId)?.ref ?? "", label: f.label, amount_usd: f.amount, due: f.dueDate, status: feeStatus(f), reported_paid_on: f.reported?.paidOn ?? "", confirmed: f.paidAt ?? "", method: f.method ?? "", reference: f.reference ?? "", waived: f.waived?.reason ?? "" }))), "text/csv")} testId="button-export-fees"><Download className="h-4 w-4" />CSV</SmallButton>
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Reported payments come first. Confirm a fee once the money is in InRaf's account; waive a month with a reason the maker can see.</p>
+        <div className="mt-2"><ServiceFeeList st={st} fees={fees} viewer="admin" act={act} pending={pending} showWho /></div>
+      </Card>
     </div>
   );
 }
@@ -169,6 +234,7 @@ export default function Admin() {
           { id: "shelves", label: "Shelves" }, { id: "holders", label: "Holders" }, { id: "contracts", label: "Contracts", count: awaiting.length },
           { id: "operations", label: "Operations", count: st.cases.filter((c) => c.status === "escalated" || (c.kind === "incident" && caseIsOpen(c))).length },
           { id: "applications", label: "Applications", count: st.requests.filter((r) => r.status === "received").length },
+          { id: "pricing", label: "Pricing & fees", count: st.serviceFees.filter((f) => f.reported && !f.paidAt && !f.voidedAt && !f.waived).length },
           { id: "finance", label: "Finance", count: refunds },
           ...(LIVE ? [{ id: "data-requests", label: "Data requests" }, { id: "freezes", label: "Freezes" }] : []),
           { id: "audit", label: "Audit" },
@@ -264,6 +330,7 @@ export default function Admin() {
           </Card>
         )))}
 
+        {tab === "pricing" && <Pricing st={st} />}
         {tab === "finance" && <Finance st={st} />}
         {LIVE && tab === "data-requests" && <DataRequestsPanel />}
         {LIVE && tab === "freezes" && <FreezePanel />}

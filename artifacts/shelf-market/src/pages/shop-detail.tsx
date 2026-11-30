@@ -18,6 +18,7 @@ import { SUB_SCORES, isFavourite, ratingOf, reviewsOf } from "@/lib/reviews";
 import { LIVE, slotsOf, takenSlots, useSession, useStore, usd } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
+import { FeePreviewRow } from "@/components/service-fee";
 import { useToast } from "@/hooks/use-toast";
 import { holderOf, rentOf } from "@/lib/ops";
 import { addMonths, fmtDate, round2, today } from "@/lib/util";
@@ -337,6 +338,7 @@ export default function ShopDetail() {
                   <div className="flex justify-between gap-2"><dt>Store's commission</dt><dd>{pct}% of each sale</dd></div>
                   {T.deposit > 0 && <div className="flex justify-between gap-2"><dt>Deposit, returned at the end</dt><dd>{usd(T.deposit)}</dd></div>}
                   <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>Paid up front</dt><dd data-testid="text-term-total">{usd(T.deposit)}</dd></div>
+                  <FeePreviewRow st={st} holderId={YOU_HOLDER} rent={0} />
                 </>
               ) : (() => {
                 const m = offering ? (offerRent || monthly) : monthly, r = round2(m * term), tx = round2((r * T.taxRate) / 100);
@@ -347,11 +349,12 @@ export default function ShopDetail() {
                     {T.deposit > 0 && <div className="flex justify-between gap-2"><dt>Deposit, returned at the end</dt><dd>{usd(T.deposit)}</dd></div>}
                     {L.pricing !== "fixed" && <div className="flex justify-between gap-2 text-muted-foreground"><dt>Share of sales</dt><dd>{L.salesSharePct}% per sale</dd></div>}
                     <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>{L.pricing === "share" ? "Paid up front" : "Total over the term"}</dt><dd data-testid="text-term-total">{usd(round2(r + tx + T.deposit))}</dd></div>
+                    <FeePreviewRow st={st} holderId={YOU_HOLDER} rent={m} />
                   </>
                 );
               })()}
             </dl>
-            <p className="mt-3 text-xs text-muted-foreground">{model === "consignment" ? "No rent invoices: the store keeps its commission from each sale before your payout." : monthly > 0 ? "Rent is invoiced monthly once the platform approves and both sides sign." : "No rent invoices: the shop's share is taken from each sale."} Cancellation: {CANCELLATION[L.cancellation].label.toLowerCase()}.</p>
+            <p className="mt-3 text-xs text-muted-foreground">{model === "consignment" ? "No rent invoices: the store keeps its commission from each sale before your payout." : monthly > 0 ? "Rent is invoiced monthly once the platform approves and both sides sign." : "No rent invoices: the shop's share is taken from each sale."} Cancellation: {CANCELLATION[L.cancellation].label.toLowerCase()}. InRaf's service fee is paid to InRaf, separately from the rent, and the offer shows it before you accept.</p>
             {!open && <p className="mt-2 text-sm text-muted-foreground">This store isn't taking rentals ({shop.status}).</p>}
           </Card>
         </aside>

@@ -49,5 +49,9 @@ export const actions = {
   recordDelivery: (a: Parameters<typeof ops.recordDelivery>[1]) => call("recordDelivery", [a], (d) => ops.recordDelivery(d, a)),
   cancelDelivery: (id: string) => call("cancelDelivery", [id], (d) => ops.cancelDelivery(d, id)),
   receiveDelivery: (id: string, a: Parameters<typeof ops.receiveDelivery>[2]) => call("receiveDelivery", [id, a], (d) => ops.receiveDelivery(d, id, a)),
+  setPricing: (a: { feePct: number; minMonthly: number; firstContractFree: boolean }) => call("setPricing", [a], (d) => ops.setPricing(d, a, "Platform admin")),
+  reportServiceFeePaid: (id: string, a: { paidOn: string; method: string; reference?: string }) => call("reportServiceFeePaid", [id, a], (d) => ops.reportServiceFeePaid(d, id, a)),
+  confirmServiceFeePaid: (id: string, a: { method?: string; reference?: string } = {}) => call("confirmServiceFeePaid", [id, a], (d) => ops.confirmServiceFeePaid(d, id, a)),
+  waiveServiceFee: (id: string, reason: string) => call("waiveServiceFee", [id, reason], (d) => ops.waiveServiceFee(d, id, reason)),
   reset: (): Promise<Result> => Promise.resolve(resetDemo()),
 };

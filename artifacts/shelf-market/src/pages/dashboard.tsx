@@ -13,7 +13,7 @@ import { categoryLabel, countryName } from "@/lib/data";
 import { useSession, useStore, usd } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
-import { caseIsOpen, holderOf, offerExpired, offerNeeded } from "@/lib/ops";
+import { caseIsOpen, feeStatus, holderOf, offerExpired, offerNeeded } from "@/lib/ops";
 import { longDate } from "@/lib/agreement";
 import {
   contractOfToken, contractStatus, executedVersion, awaitingVersion, expiresSoon, holderMoney, invoiceStatus, isExpired, isLowStock, lateFeeFor,
@@ -22,6 +22,7 @@ import {
 import { daysUntil, downloadBlob, fmtDate, fmtTime, round2, toCsv, today } from "@/lib/util";
 import type { Delivery, Listing, Order, State } from "@/lib/types";
 import { InvoiceNote, OFFLINE, ReportPaid } from "@/components/money-offline";
+import { FEE_PAYMENT_NOTE, ServiceFeeList } from "@/components/service-fee";
 
 /**
  * The token holder's remote retail office. Every figure is computed from the holder's own records — shelves,
@@ -492,6 +493,7 @@ function Sales({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
 
 // ---------- money & ledger ----------
 const LEDGER_LABEL: Record<string, string> = {
+  service_fee_paid: "InRaf service fee paid",
   capture_gross: "Sale (incl. tax and service fee)", tax_collected: "Tax collected", platform_fee: "InRaf commission", holder_payable: "Earned by you", shop_share: "Store's share of the sale",
   payout_settled: "Payout settled", payout_failed: "Payout failed", refund_gross: "Refund to shopper", tax_reversed: "Tax reversed", platform_fee_reversed: "Commission reversed",
   holder_payable_reversed: "Earning reversed (refund)", shop_share_reversed: "Store share reversed", payout_reversed: "Payout reversed", holder_recovery: "Owed back after refund",
@@ -533,6 +535,17 @@ function Money({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
           ))}
         </ul>
       </Card>
+      {(() => {
+        const fees = st.serviceFees.filter((f) => f.holderId === d.holderId).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+        const owed = fees.filter((f) => ["due", "overdue"].includes(feeStatus(f)) && f.dueDate <= today()).reduce((a, f) => a + f.amount, 0);
+        return (
+          <Card testId="card-maker-service-fees">
+            <p className="font-display text-lg font-bold">InRaf service fees</p>
+            <p className="text-sm text-muted-foreground">Owed to InRaf now: <b className="tabular-nums" data-testid="text-fees-due">{usd(round2(owed))}</b>. Your first rental on InRaf has no fee. {fees.length > 0 ? FEE_PAYMENT_NOTE : ""}</p>
+            <div className="mt-2"><ServiceFeeList st={st} fees={fees} viewer="holder" act={act} pending={pending} /></div>
+          </Card>
+        );
+      })()}
       <Card className="overflow-x-auto p-0">
         <div className="flex items-center justify-between p-3"><p className="font-semibold">Financial ledger</p><SmallButton onClick={exportLedger} disabled={!ledger.length} testId="button-export-ledger"><Download className="h-4 w-4" />Export CSV</SmallButton></div>
         {ledger.length === 0 ? <p className="px-3 pb-4 text-sm text-muted-foreground">No financial records yet.</p> : (

@@ -14,6 +14,7 @@ import {
 import { CUSTOMER_SERVICE_FEE, EXPIRING_WINDOW_DAYS, PLATFORM_COMMISSION_PCT, countryName, demoTaxFor } from "./data";
 import { addDays, addMonths, nowIso, round2, today, uid } from "./util";
 import { CURRENT_TEMPLATE, OFFER_VALIDITY_CHOICES, OFFER_VALID_DAYS, buildAgreement, longDate, offerNoOf } from "./agreement";
+import { FEE_PCT_RANGE, MIN_FEE_RANGE, amendedFee, renewalFee, serviceFeeFor } from "./pricing";
 
 export class DemoError extends Error {}
 function fail(m: string): never { throw new DemoError(m); }
@@ -199,6 +200,8 @@ export function requestContract(s: State, a: { shopId: string; slot: number; hol
   const token: Token = { id: tokenId, shopId: shop.id, slot: a.slot, stage: "A", rent, createdAt: nowIso(), holderId: holder.id, contractId, sold: 0, revenue: 0, sales: [] };
   s.tokens.push(token);
   const v: ContractVersion = { v: 1, kind: "original", createdAt: nowIso(), snapshot: snapshot(s, shop, token, holder, a.start, months, rent, terms), status: "awaiting" };
+  // InRaf's service fee is frozen with the terms, so the maker sees it in the offer before accepting.
+  v.snapshot.terms.serviceFee = serviceFeeFor(s, holder.id, rent, contractId);
   const c: Contract = {
     id: contractId, ref: nextRef(s, "CTR"), tokenId, shopId: shop.id, holderId: holder.id, versions: [v], createdAt: nowIso(), model,
     offers: [{ by: "holder", monthlyRent: rent, months, sharePct, note: a.offer?.note?.trim().slice(0, 500) || undefined, at: nowIso() }],
@@ -234,6 +237,7 @@ export function counterOffer(s: State, contractId: string, by: "holder" | "owner
   const last = (c.offers ?? []).at(-1);
   if (last && last.monthlyRent === rent && last.months === a.months && last.sharePct === sharePct) fail("That's the same as the current offer. Sign it to accept.");
   v.snapshot = snapshot(s, shop, token, holderOf(s, c.holderId), v.snapshot.terms.start, a.months, rent, terms);
+  v.snapshot.terms.serviceFee = serviceFeeFor(s, c.holderId, rent, c.id);
   v.ownerSig = undefined; v.holderSig = undefined; v.adminApproval = undefined; v.offer = undefined; v.acceptance = undefined;
   token.rent = rent;
   c.offers = [...(c.offers ?? []), { by, monthlyRent: rent, months: a.months, sharePct, note: a.note?.trim().slice(0, 500) || undefined, at: nowIso() }];
@@ -332,6 +336,7 @@ function maybeExecute(s: State, c: Contract, v: ContractVersion) {
   // rent schedule
   if (prev && v.kind === "amendment") {
     s.invoices.filter((i) => i.contractId === c.id && !i.paidAt && !i.voidedAt && i.dueDate >= today()).forEach((i) => { i.voidedAt = nowIso(); });
+    s.serviceFees.filter((f) => f.contractId === c.id && !f.paidAt && !f.voidedAt && !f.waived && f.dueDate >= today()).forEach((f) => { f.voidedAt = nowIso(); });
   }
   const t = v.snapshot.terms;
   if (t.deposit > 0 && !s.invoices.some((i) => i.contractId === c.id && i.kind === "deposit" && !i.voidedAt)) {
@@ -344,10 +349,20 @@ function maybeExecute(s: State, c: Contract, v: ContractVersion) {
     const tax = round2((t.monthlyRent * t.taxRate) / 100);
     s.invoices.push({ id: uid("inv"), ref: nextRef(s, "RNT"), contractId: c.id, version: v.v, kind: "rent", label: `Rent month ${i + 1} (v${v.v})`, amount: t.monthlyRent, tax, total: round2(t.monthlyRent + tax), dueDate: due });
   }
-  audit(s, "System", "contract.executed", `${c.ref} v${v.v}`, `Offer ${v.offer?.no ?? "—"} accepted and reviewed by InRaf; version in force. Confirmations sent to both parties.`);
+  // InRaf's own monthly service fee, invoiced separately from the rent (src/lib/pricing.ts).
+  const fee = t.serviceFee;
+  if (fee && !fee.waived && fee.monthly > 0) {
+    for (let i = 0; i < t.months; i++) {
+      const due = addDays(addMonths(t.start, i), 5);
+      if (v.kind === "amendment" && due < today()) continue;
+      s.serviceFees.push({ id: uid("fee"), ref: nextRef(s, "FEE"), contractId: c.id, version: v.v, holderId: c.holderId, shopId: c.shopId, label: `InRaf service fee, month ${i + 1} (v${v.v})`, amount: fee.monthly, dueDate: due });
+    }
+  }
+  audit(s, "System", "contract.executed", `${c.ref} v${v.v}`, `Offer ${v.offer?.no ?? "—"} accepted and reviewed by InRaf; version in force. Confirmations sent to both parties.${fee ? (fee.waived ? " No InRaf service fee (first rental)." : ` InRaf service fee ${fee.monthly.toFixed(2)}/month scheduled.`) : ""}`);
   const shop = shopOf(s, c.shopId); const holder = holderOf(s, c.holderId);
   const what = `${v.snapshot.shelf.label} at ${shop.name}, ${longDate(t.start)} to ${longDate(t.end)}`;
-  const deposit = t.deposit > 0 ? ` Security deposit ${t.deposit.toFixed(2)} is due on ${longDate(t.start)}.` : "";
+  const deposit = (t.deposit > 0 ? ` Security deposit ${t.deposit.toFixed(2)} is due on ${longDate(t.start)}.` : "")
+    + (fee ? (fee.waived ? " As this is your first rental on InRaf, there is no InRaf service fee." : ` InRaf's service fee of ${fee.monthly.toFixed(2)} a month is invoiced separately in your portal.`) : "");
   notify(s, "holder", "Rental agreement confirmed", `You accepted offer ${v.offer?.no ?? c.ref}. Agreement ${c.ref} v${v.v} for ${what} is in force.${deposit} The shelf, invoices, deliveries and requests are now in your portal, and the store sees the same records.`, `/contracts/${c.id}`);
   notify(s, "owner", "Rental agreement confirmed", `${holder.name} accepted offer ${v.offer?.no ?? c.ref}. Agreement ${c.ref} v${v.v} for ${what} is in force. The renter, invoices, deliveries and requests are now in your dashboard, and the renter sees the same records.`, `/contracts/${c.id}`);
   notify(s, "admin", "Contract active", `${c.ref} v${v.v} is in force: offer accepted by ${holder.name}.`, `/contracts/${c.id}`);
@@ -367,6 +382,10 @@ export function newVersion(s: State, contractId: string, kind: Extract<VersionKi
   const start = kind === "renewal" ? ex.snapshot.terms.end : (ex.snapshot.terms.start > today() ? ex.snapshot.terms.start : today());
   const terms = { ...ex.snapshot.terms };
   const snap = snapshot(s, shop, token, holderOf(s, c.holderId), start, a.months, a.monthlyRent, terms);
+  // A renewal is a further rental and pays today's fee; an amendment keeps the fee agreed in force. Contracts made
+  // before the fee existed stay without one when amended.
+  const prevFee = ex.snapshot.terms.serviceFee;
+  snap.terms.serviceFee = kind === "renewal" ? renewalFee(s, a.monthlyRent) : prevFee ? amendedFee(prevFee, a.monthlyRent) : undefined;
   const v: ContractVersion = { v: c.versions.length + 1, kind, createdAt: nowIso(), snapshot: snap, status: "awaiting", note: a.note || undefined };
   c.versions.push(v);
   audit(s, ROLE_LABEL[actor], `contract.${kind}`, `${c.ref} v${v.v}`, `New unsigned version (${a.months} mo at ${a.monthlyRent}/mo). ${a.note}`);
@@ -401,6 +420,7 @@ export function terminateContract(s: State, contractId: string, reason: string, 
   c.terminatedAt = nowIso(); c.terminationReason = reason.trim();
   c.versions.filter((v) => v.status === "awaiting").forEach((v) => { v.status = "void"; v.note = "Voided by termination"; });
   s.invoices.filter((i) => i.contractId === c.id && !i.paidAt && !i.voidedAt && i.dueDate > today()).forEach((i) => { i.voidedAt = nowIso(); });
+  s.serviceFees.filter((f) => f.contractId === c.id && !f.paidAt && !f.voidedAt && !f.waived && f.dueDate > today()).forEach((f) => { f.voidedAt = nowIso(); });
   releaseToken(s, c, "Contract terminated");
   audit(s, ROLE_LABEL[actor], "contract.terminated", c.ref, `${reason.trim()} — shelf released, sales blocked, future rent voided`);
   (["owner", "holder", "admin"] as Role[]).forEach((r) => notify(s, r, "Contract terminated", `${c.ref}: ${reason.trim()}. The shelf was released.`, `/contracts/${c.id}`));
@@ -418,6 +438,55 @@ export function payInvoice(s: State, invoiceId: string) {
   audit(s, ROLE_LABEL.holder, "rent.paid", inv.ref, `Simulated rent payment ${inv.receiptRef}`);
   notify(s, "owner", "Rent payment recorded", `${inv.ref} (${inv.label}) marked paid — simulated.`, "/owner-dashboard?tab=rent");
   notify(s, "holder", "Rent receipt ready", `Demo receipt ${inv.receiptRef} for ${inv.label}.`, `/contracts/${c.id}`);
+}
+
+// ---------- InRaf's service fee (Phase 0 revenue model) ----------
+/** The InRaf team changes the fee settings. Offers already made keep the fee they were made with. */
+export function setPricing(s: State, a: { feePct: number; minMonthly: number; firstContractFree: boolean }, by: string) {
+  const pct = Number(a.feePct), min = Number(a.minMonthly);
+  if (!(pct >= FEE_PCT_RANGE[0] && pct <= FEE_PCT_RANGE[1])) fail(`The fee must be between ${FEE_PCT_RANGE[0]}% and ${FEE_PCT_RANGE[1]}% of the rent.`);
+  if (!(min >= MIN_FEE_RANGE[0] && min <= MIN_FEE_RANGE[1])) fail(`The minimum must be between ${MIN_FEE_RANGE[0]} and ${MIN_FEE_RANGE[1]} USD a month.`);
+  const prev = s.pricing;
+  s.pricing = { feePct: round2(pct), minMonthly: round2(min), firstContractFree: !!a.firstContractFree, updatedAt: nowIso(), updatedBy: by };
+  audit(s, ROLE_LABEL.admin, "pricing.updated", "PRICING", `Service fee ${s.pricing.feePct}% of rent, minimum ${s.pricing.minMonthly.toFixed(2)}/month, first rental ${s.pricing.firstContractFree ? "free" : "charged"}${prev ? ` (was ${prev.feePct}%, minimum ${prev.minMonthly.toFixed(2)}, first rental ${prev.firstContractFree ? "free" : "charged"})` : ""}. Applies to new requests only.`);
+}
+
+const feeOf = (s: State, id: string) => s.serviceFees.find((f) => f.id === id) ?? fail("Service fee not found.");
+export const feeStatus = (f: { paidAt?: string; voidedAt?: string; waived?: unknown; dueDate: string }): "paid" | "waived" | "void" | "overdue" | "due" =>
+  f.voidedAt ? "void" : f.waived ? "waived" : f.paidAt ? "paid" : f.dueDate < today() ? "overdue" : "due";
+function feeOpen(f: Parameters<typeof feeStatus>[0]) {
+  const st = feeStatus(f);
+  if (st === "paid") fail("This fee is already confirmed as paid.");
+  if (st === "waived") fail("This fee was waived.");
+  if (st === "void") fail("This fee was cancelled.");
+}
+
+/** The maker tells InRaf it has paid a service fee. The InRaf team then confirms receipt. */
+export function reportServiceFeePaid(s: State, feeId: string, a: { paidOn: string; method: string; reference?: string }) {
+  const f = feeOf(s, feeId); feeOpen(f);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a.paidOn ?? "") || a.paidOn > today()) fail("Enter the date you paid (not in the future).");
+  f.reported = { at: nowIso(), paidOn: a.paidOn, method: methodOk(a.method), reference: refOk(a.reference) };
+  audit(s, ROLE_LABEL.holder, "service_fee.reported", f.ref, `${f.label}: paid ${a.paidOn} by ${f.reported.method}${f.reported.reference ? ` (${f.reported.reference})` : ""}`);
+  notify(s, "admin", "Service fee payment reported", `${holderOf(s, f.holderId).name} says ${f.ref} (${f.amount.toFixed(2)}) was paid on ${longDate(a.paidOn)} by ${f.reported.method}. Confirm once it has arrived.`, "/admin?tab=pricing");
+}
+
+/** The InRaf team confirms it received a service fee. */
+export function confirmServiceFeePaid(s: State, feeId: string, a: { method?: string; reference?: string } = {}) {
+  const f = feeOf(s, feeId); feeOpen(f);
+  f.paidAt = nowIso(); f.method = methodOk(a.method ?? f.reported?.method); f.reference = refOk(a.reference ?? f.reported?.reference); f.receiptRef = nextRef(s, "RCPT");
+  ledger(s, { type: "service_fee_paid", amount: f.amount, contractId: f.contractId, shopId: f.shopId, holderId: f.holderId, memo: `${f.ref} ${f.label} — paid to InRaf by ${f.method}${f.reference ? ` (${f.reference})` : ""}` });
+  audit(s, ROLE_LABEL.admin, "service_fee.confirmed", f.ref, `Receipt ${f.receiptRef}: ${f.method}${f.reference ? ` ${f.reference}` : ""}`);
+  notify(s, "holder", "Service fee received", `InRaf received ${f.ref} (${f.label}, ${f.amount.toFixed(2)}). Receipt ${f.receiptRef}.`, `/contracts/${f.contractId}`);
+}
+
+/** The InRaf team waives one month's fee (a goodwill gesture or a correction), with the reason on record. */
+export function waiveServiceFee(s: State, feeId: string, reason: string) {
+  const f = feeOf(s, feeId); feeOpen(f);
+  const why = String(reason ?? "").trim().slice(0, 300);
+  if (why.length < 3) fail("Give a short reason for waiving the fee.");
+  f.waived = { at: nowIso(), reason: why };
+  audit(s, ROLE_LABEL.admin, "service_fee.waived", f.ref, why);
+  notify(s, "holder", "Service fee waived", `InRaf waived ${f.ref} (${f.label}): ${why}`, `/contracts/${f.contractId}`);
 }
 
 // ---------- payments made outside InRaf (live site) ----------
