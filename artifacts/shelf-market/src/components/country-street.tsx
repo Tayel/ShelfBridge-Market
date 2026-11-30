@@ -12,11 +12,11 @@ type Country = {
   story?: { title: string; preview: string; full: string; poster: string; aspect?: string };
 };
 
-/** One pin per country InRaf is open in. Egypt has Tita Samira's story and Portugal Ana's; the others say "Coming soon" until theirs exist. */
+/** One pin per country InRaf is open in. Egypt has Tita Samira's story, Portugal Ana's and Türkiye the Kocaeli hazelnut family's; the others say "Coming soon" until theirs exist. */
 const COUNTRIES: Country[] = [
   { id: "eg", name: "Egypt", x: 81, y: 50, story: { title: "Tita Samira's shelf", preview: `${base}videos/inraf-story-loop.mp4`, full: `${base}videos/inraf-story.mp4`, poster: `${base}videos/inraf-story-poster.jpg` } },
   { id: "ae", name: "UAE", x: 77, y: 31 },
-  { id: "tr", name: "Türkiye", x: 91, y: 60 },
+  { id: "tr", name: "Türkiye", x: 91, y: 60, story: { title: "A handful of hazelnuts", preview: `${base}videos/inraf-story-tr-loop.mp4`, full: `${base}videos/inraf-story-tr.mp4`, poster: `${base}videos/inraf-story-tr-poster.jpg` } },
   { id: "pt", name: "Portugal", x: 51, y: 38, story: { title: "Ana's shelf in Alfama", preview: `${base}videos/inraf-story-pt-loop.mp4`, full: `${base}videos/inraf-story-pt.mp4`, poster: `${base}videos/inraf-story-pt-poster.jpg`, aspect: "1168 / 784" } },
   { id: "hu", name: "Hungary", x: 26, y: 36 },
 ];
