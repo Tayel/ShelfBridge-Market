@@ -8,15 +8,16 @@ type Country = {
   id: string; name: string;
   /** Pin position on the street picture, in % of its width and height. */
   x: number; y: number;
-  story?: { title: string; preview: string; full: string; poster: string };
+  /** `aspect` is the film's width/height (CSS aspect-ratio); 16/9 when left out. */
+  story?: { title: string; preview: string; full: string; poster: string; aspect?: string };
 };
 
-/** One pin per country InRaf is open in. Egypt has Tita Samira's story; the others say "Coming soon" until theirs exist. */
+/** One pin per country InRaf is open in. Egypt has Tita Samira's story and Portugal Ana's; the others say "Coming soon" until theirs exist. */
 const COUNTRIES: Country[] = [
   { id: "eg", name: "Egypt", x: 81, y: 50, story: { title: "Tita Samira's shelf", preview: `${base}videos/inraf-story-loop.mp4`, full: `${base}videos/inraf-story.mp4`, poster: `${base}videos/inraf-story-poster.jpg` } },
   { id: "ae", name: "UAE", x: 77, y: 31 },
   { id: "tr", name: "Türkiye", x: 91, y: 60 },
-  { id: "pt", name: "Portugal", x: 51, y: 38 },
+  { id: "pt", name: "Portugal", x: 51, y: 38, story: { title: "Ana's shelf in Alfama", preview: `${base}videos/inraf-story-pt-loop.mp4`, full: `${base}videos/inraf-story-pt.mp4`, poster: `${base}videos/inraf-story-pt-poster.jpg`, aspect: "1168 / 784" } },
   { id: "hu", name: "Hungary", x: 26, y: 36 },
 ];
 
@@ -109,7 +110,7 @@ export function CountryStreet() {
               data-testid={`popup-${c.id}`}>
               {c.story ? (
                 <>
-                  <div className="relative aspect-video bg-black">
+                  <div className="relative bg-black" style={{ aspectRatio: c.story.aspect ?? "16 / 9" }}>
                     {withSound ? (
                       <video key="full" src={c.story.full} poster={c.story.poster} controls autoPlay playsInline className="h-full w-full" onEnded={() => setWithSound(false)} data-testid="story-full" />
                     ) : (
