@@ -23,6 +23,17 @@ import { useToast } from "@/hooks/use-toast";
 import { holderOf, rentOf } from "@/lib/ops";
 import { addMonths, fmtDate, round2, today } from "@/lib/util";
 import type { Shop } from "@/lib/types";
+import { useFeature } from "@/hooks/use-feature";
+
+/** Messaging: a signed-in maker writes to a real shop (not a sample, not their own). */
+function MessageShopButton({ shop }: { shop: Shop }) {
+  const messaging = useFeature("messaging");
+  const session = useSession();
+  const [, go] = useLocation();
+  if (!LIVE || !messaging.on || shop.seeded || !shop.ownerUserId || shop.ownerUserId === session.me?.id) return null;
+  const to = `/messages?shop=${shop.id}`;
+  return <GhostButton className="mt-2" onClick={() => go(session.me ? to : `/signin?next=${encodeURIComponent(to)}`)} data-testid="button-message-shop">Message the shop</GhostButton>;
+}
 
 /** Short, data-backed reasons this shelf stands out. */
 function highlights(shop: Shop) {
@@ -240,6 +251,7 @@ export default function ShopDetail() {
                 <p className="flex items-center gap-2"><Clock className="h-4 w-4" />Usually replies within <b>{L.responseHours} hour{L.responseHours === 1 ? "" : "s"}</b></p>
                 <p className="flex items-center gap-2"><BadgeCheck className="h-4 w-4" />Business registration on file: {shop.registration}</p>
                 <p className="flex items-start gap-2 pt-2 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />To protect your stock and payments, always pay and agree terms through InRaf, never off-platform.</p>
+                <MessageShopButton shop={shop} />
               </div>
             </div>
           </section>

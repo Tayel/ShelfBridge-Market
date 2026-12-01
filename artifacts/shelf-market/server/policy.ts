@@ -9,6 +9,8 @@ import type { Holder, Role, State } from "../src/lib/types";
 import { HttpError } from "./db";
 import { type Me, userIdOfHolder } from "./auth";
 import { ONLINE_PAYMENTS } from "../src/lib/payments";
+import * as mkt from "../src/lib/marketplace";
+import { type FeatureKey, featureOn } from "../src/lib/features";
 
 export interface Actor { me: Me | null; /** `u:<account>` when signed in, else `v:<visitor>` */ principal: string; /** accounts the MLRO has frozen */ frozen?: Set<string> }
 
@@ -21,6 +23,8 @@ const find = <T extends { id: string }>(list: T[], id: string, what: string) => 
 const ownsShop = (s: State, shopId: string, me: Me | null) => !!me && find(s.shops, shopId, "Store").ownerUserId === me.id;
 const canManageShop = (s: State, shopId: string, a: Actor) => need(a.me?.isAdmin || ownsShop(s, shopId, a.me));
 const isHolder = (holderId: string, me: Me | null) => !!me && holderId === me.holderId;
+/** New modules are refused while switched off; the InRaf team can still use them to check them on the live site. */
+const feature = (s: State, key: FeatureKey, a: Actor) => need(featureOn(s, key) || a.me?.isAdmin, "This isn't available yet.");
 
 /** Every account gets one holder profile (the side that rents shelves), created the first time it's needed. */
 export function ensureHolder(s: State, me: Me) {
@@ -58,6 +62,7 @@ function context(s: State, values: unknown[]) {
       const dl = s.deliveries.find((x) => x.id === v); if (dl) { shops.add(dl.shopId); holders.add(dl.holderId); }
       // A service fee concerns only the maker and InRaf, so its notices never go to the shop.
       const fee = s.serviceFees.find((x) => x.id === v); if (fee) holders.add(fee.holderId);
+      const rep = s.salesReports.find((x) => x.id === v); if (rep) { shops.add(rep.shopId); holders.add(rep.holderId); }
     } else if (v && typeof v === "object") Object.values(v).forEach(visit);
   };
   values.forEach(visit);
@@ -207,6 +212,35 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
       break;
     }
     case "waiveServiceFee": admin(actor); run(() => ops.waiveServiceFee(s, str(a0, "fee"), String(args[1] ?? ""))); break;
+
+    // ---------- Stage 2 modules (each refused while its switch is off, except for the InRaf team) ----------
+    case "setMakerProfile": {
+      const m = signedIn(actor); feature(s, "makerProfiles", actor);
+      ensureHolder(s, m);
+      run(() => mkt.setMakerProfile(s, m.holderId, (a0 ?? {}) as mkt.MakerProfileInput, args[1] === true, args[2] === true));
+      break;
+    }
+    case "setShopPin": {
+      feature(s, "map", actor);
+      canManageShop(s, str(a0, "store"), actor);
+      const lat = args[1] === null ? null : Number(args[1]), lng = args[2] === null ? null : Number(args[2]);
+      run(() => mkt.setShopPin(s, a0 as string, lat, lng));
+      break;
+    }
+    case "submitSalesReport": {
+      feature(s, "salesReporting", actor);
+      const t = find(s.tokens, str(a0, "shelf"), "Shelf");
+      need(ownsShop(s, t.shopId, me), "Only the shop can report its sales.");
+      run(() => mkt.submitSalesReport(s, t.id, str(args[1], "month"), (Array.isArray(args[2]) ? args[2] : []) as { listingId: string; units: number; revenue: number }[], String(args[3] ?? ""), me!.name || me!.email));
+      break;
+    }
+    case "decideSalesReport": {
+      feature(s, "salesReporting", actor);
+      const r = find(s.salesReports, str(a0, "report"), "Report");
+      need(isHolder(r.holderId, me), "Only the maker on this shelf can confirm its sales report.");
+      run(() => mkt.decideSalesReport(s, r.id, args[1] === true, String(args[2] ?? "")));
+      break;
+    }
 
     case "setShelfSuspended": {
       const t = find(s.tokens, str(a0, "shelf"), "Shelf");

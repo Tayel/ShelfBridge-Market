@@ -5,6 +5,7 @@ import { Shell, PageTitle, PrimaryButton } from "@/components/shell";
 import { ShelfArt } from "@/components/shelf-art";
 import { IsoFloor } from "@/components/iso-floor";
 import { Card, Empty, ErrorNote, Pill, ProductImage, SmallButton, Stat, Tabs } from "@/components/kit";
+import { OwnerSalesReports } from "@/components/sales-reports";
 import { categoryLabel, countryName } from "@/lib/data";
 import { isMine, useSession, useStore, usd } from "@/lib/store";
 import { actions } from "@/lib/actions";
@@ -108,6 +109,7 @@ function Portal() {
         {tab === "requests" && <Requests st={st} d={d} act={act} pending={pending} name={session.me?.name || session.me?.email || "Store owner"} />}
         {tab === "products" && <Products st={st} d={d} act={act} pending={pending} />}
         {tab === "orders" && <Orders st={st} d={d} act={act} pending={pending} />}
+        {tab === "orders" && <div className="mt-5"><OwnerSalesReports st={st} shops={shops.filter((s) => isMine(s, session))} /></div>}
         {tab === "renters" && <Renters st={st} d={d} />}
         {tab === "shelves" && <Shelves st={st} d={d} act={act} pending={pending} />}
         {tab === "money" && <Money st={st} d={d} act={act} pending={pending} />}

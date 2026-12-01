@@ -13,6 +13,7 @@ import { gunzipSync } from "node:zlib";
 import { SCHEMA } from "../db";
 import { COMPLIANCE_SCHEMA } from "../compliance";
 import { MIRROR_SCHEMA } from "../mirror";
+import { MESSAGES_SCHEMA } from "../messages";
 import { identityOf } from "./shared";
 
 const file = process.argv[2];
@@ -24,7 +25,7 @@ const b = JSON.parse(gunzipSync(readFileSync(file)).toString("utf8")) as Backup;
 if (b.format !== "inraf-backup/v1") { console.error(`Unknown backup format "${b.format}".`); process.exit(2); }
 if (identityOf(url) === b.source) { console.error("Refusing: the target is the same database this backup came from."); process.exit(2); }
 
-const ORDER = ["users", "login_tokens", "sessions", "saved_shops", "app_state", "action_log", "data_requests", "account_freezes"];
+const ORDER = ["users", "login_tokens", "sessions", "saved_shops", "app_state", "action_log", "data_requests", "account_freezes", "msg_threads", "msg_messages", "msg_reads"];
 const tables = [...ORDER.filter((t) => b.tables[t]), ...Object.keys(b.tables).filter((t) => !ORDER.includes(t)).sort()];
 const quote = (n: string) => `"${n.replace(/"/g, "")}"`;
 // JSON columns get their value as JSON text, even plain strings and numbers (a bare string isn't valid JSON input).
@@ -42,6 +43,7 @@ try {
   await c.query(SCHEMA);
   await c.query(COMPLIANCE_SCHEMA);
   await c.query(MIRROR_SCHEMA);
+  await c.query(MESSAGES_SCHEMA);
   for (const t of tables) {
     const { columns, rows } = b.tables[t];
     if (!(await has(t))) { console.warn(`  skipping ${t}: the app doesn't create this table`); continue; }

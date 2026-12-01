@@ -90,6 +90,32 @@ export interface Holder {
   registration: string; // demo value only
   verification: "not-started" | "demo-reviewed";
   seeded: boolean;
+  /** Public brand page (Stage 2, switch `makerProfiles`). Shown to others only while published. */
+  profile?: MakerProfile;
+}
+
+export interface MakerProfile {
+  brand: string; tagline: string; story: string;
+  /** What they make: ids from MAKER_KINDS (src/lib/marketplace.ts). */
+  kinds: string[];
+  /** Who buys from them, in their words. */
+  customers: string;
+  city: string; country: string; website?: string; instagram?: string; logo?: string;
+  published: boolean; publishedAt?: string; updatedAt: string;
+}
+
+/** One product's line in a monthly sales report: what the shop reports, and what InRaf had recorded. */
+export interface SalesReportLine { listingId: string; name: string; sku: string; units: number; revenue: number; recordedUnits: number; recordedRevenue: number }
+/** A shop's sales for one shelf and month, which the maker confirms or disputes (Stage 2, switch `salesReporting`). */
+export interface SalesReport {
+  id: string; ref: string; shopId: string; tokenId: string; holderId: string; contractId: string;
+  /** YYYY-MM */
+  month: string;
+  lines: SalesReportLine[]; note?: string;
+  status: "submitted" | "confirmed" | "disputed";
+  submittedAt: string; submittedBy: string; decidedAt?: string; decisionNote?: string;
+  /** The disputed report this one corrects. */
+  replaces?: string;
 }
 
 export interface Signature { name: string; at: string; via: "ui" | "simulated" | "seed" | "instant"; }
@@ -249,6 +275,8 @@ export interface State {
   movements: StockMovement[];
   /** InRaf's monthly service fees owed by makers (Phase 0 revenue model, src/lib/pricing.ts). */
   serviceFees: ServiceFeeInvoice[];
+  /** Monthly sales reports from shops, per shelf (src/lib/marketplace.ts). */
+  salesReports: SalesReport[];
   /** Fee settings from the admin console. Absent = the defaults in src/lib/pricing.ts. */
   pricing?: PlatformPricing;
   /** Admin on/off switches for new modules (src/lib/features.ts); missing means off. */

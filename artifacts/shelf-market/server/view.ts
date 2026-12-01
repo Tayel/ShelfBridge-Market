@@ -5,6 +5,7 @@
  */
 import type { State } from "../src/lib/types";
 import { type Me, userIdOfHolder } from "./auth";
+import { featureOn } from "../src/lib/features";
 
 export function viewFor(s: State, me: Me | null, principal: string, saved: string[], frozen: Set<string> = new Set()): State {
   if (me?.isAdmin) return { ...s, saved };
@@ -14,6 +15,7 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
   const mine = new Set([principal, ...(me ? [`u:${me.id}`] : [])]);
   const myShops = new Set(s.shops.filter((x) => me && x.ownerUserId === me.id).map((x) => x.id));
   const myHolder = me?.holderId ?? "\u0000";
+  const profilesOn = featureOn(s, "makerProfiles");
   const shops = s.shops
     // Sample stores (seed data that shows how InRaf works) are only shown to the InRaf team on the live site.
     .filter((x) => (x.status === "approved" && !x.seeded) || myShops.has(x.id))
@@ -25,7 +27,8 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
   return {
     ...s,
     shops,
-    holders: s.holders.map((h) => (h.id === myHolder ? h : { ...h, registration: "" })),
+    // Other makers' brand profiles only while published and while the module is switched on.
+    holders: s.holders.map((h) => (h.id === myHolder ? h : { ...h, registration: "", profile: profilesOn && h.profile?.published && !frozenHolder(h.id) ? h.profile : undefined })),
     tokens: s.tokens
       .filter((t) => visibleShops.has(t.shopId))
       .map((t) => (party(t.shopId, t.holderId) ? t : { ...t, revenue: 0, sales: [], stockCost: undefined })),
@@ -43,6 +46,7 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
     movements: s.movements.filter((m) => party(m.shopId, m.holderId)),
     // InRaf's service fee is between the maker and InRaf: the shop doesn't see it (beyond what the offer states).
     serviceFees: s.serviceFees.filter((f) => f.holderId === myHolder),
+    salesReports: s.salesReports.filter((r) => party(r.shopId, r.holderId)),
     audit: [],
     saved,
   };

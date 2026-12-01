@@ -1,5 +1,5 @@
 /** Pure state helpers shared by the browser store and the server: fill missing fields, migrate old saves. */
-import type { Contract, ContractVersion, Delivery, Listing, OpsCase, OwnerRequest, Role, ServiceFeeInvoice, Shop, State, StockMovement, Token } from "./types";
+import type { Contract, ContractVersion, Delivery, Listing, OpsCase, OwnerRequest, Role, SalesReport, ServiceFeeInvoice, Shop, State, StockMovement, Token } from "./types";
 import { YOU_HOLDER, _internal, audit, shopDefaults } from "./ops";
 import { LEGACY_SEEDS, SEED_HOLDERS, SEED_SHOPS, emptyState, seedState } from "./seed";
 import { PRODUCTS } from "./data";
@@ -33,6 +33,7 @@ export function normalize(raw: Partial<State>): State {
     deliveries: arr<Delivery>(raw.deliveries).filter((r) => r && r.id),
     movements: arr<StockMovement>(raw.movements).filter((r) => r && r.id),
     serviceFees: arr<ServiceFeeInvoice>(raw.serviceFees).filter((r) => r && r.id),
+    salesReports: arr<SalesReport>(raw.salesReports).filter((r) => r && r.id),
     pricing: raw.pricing && typeof raw.pricing === "object" ? raw.pricing : undefined,
     features: raw.features && typeof raw.features === "object" ? raw.features : undefined,
     seq: typeof raw.seq === "number" ? raw.seq : 0,

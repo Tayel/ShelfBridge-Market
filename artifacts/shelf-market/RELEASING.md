@@ -92,6 +92,29 @@ if the copy fails, the marketplace change still saves and the failure shows in A
   must set `redacted_at`. Copies of personal data are also kept in `mkt_history`; include it when answering
   access and erasure requests.
 
+## Stage 2 modules (Lisbon marketplace)
+
+Four modules, each behind its switch in Admin → Features and off until switched on. While a switch is off the
+server refuses the module's actions for everyone except the InRaf team, and the team sees the module marked
+"Preview", so it can be checked on inraf.com first.
+
+| Switch | What it adds | Where the data lives |
+|---|---|---|
+| `makerProfiles` | Public brand pages (`/makers`, `/makers/:id`), edited in the maker portal → Brand profile. Product taxonomy in `src/lib/marketplace.ts` (`MAKER_KINDS`). Publishing needs the maker's explicit consent. | `holders[].profile` in the marketplace document; others see it only while published and switched on |
+| `map` | Street map in Explore (OpenStreetMap tiles) and "Your shop on the map" in shop settings, where the owner places an exact pin | `shops[].listing.geo` |
+| `salesReporting` | The shop reports each month's sales per shelf (owner portal → Orders & sales); the maker confirms or disputes (maker portal → Sales & orders); a disputed month can be corrected | `salesReports` in the document, `mkt_sales_reports` in the table copy |
+| `messaging` | Makers write to shops from the shop page; conversations at `/messages`; reported messages in Admin → Messages | Own tables `msg_threads`, `msg_messages`, `msg_reads` (`server/messages.ts`), never in the shared document |
+
+**Before switching on, on the live site:**
+- `map`: the map loads images from openstreetmap.org, which sees visitors' IP addresses. Add this to the Privacy
+  Policy first. OpenStreetMap's tile servers are for light use; if traffic grows, switch `TILE_URL` in
+  `src/components/street-map.tsx` to a paid tile provider.
+- `messaging`: the Privacy Policy and Terms should say that messages are stored, that the other side sees them, and
+  that the InRaf team may read a conversation when a message is reported or for legal duties. Every opening of a
+  conversation by the team is written to the action log. Include messages when answering access and erasure
+  requests. Deleting an account deletes its conversations.
+- `makerProfiles`: published profiles are public by design. The maker can unpublish at any time.
+
 ## Tests
 
 ```bash

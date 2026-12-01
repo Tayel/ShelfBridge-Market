@@ -30,6 +30,8 @@ import DataRights from '@/pages/data-rights';
 import Host from '@/pages/host';
 import Saved from '@/pages/saved';
 import SignIn from '@/pages/signin';
+import { MakerPage, Makers } from '@/pages/makers';
+import Messages from '@/pages/messages';
 import { About, Privacy, Terms } from '@/pages/legal';
 import { useSession } from '@/lib/store';
 import {
@@ -72,6 +74,10 @@ function Router() {
         <Route path="/start" component={Start} />
         <Route path="/opportunities/:id" component={Opportunities} />
         <Route path="/support" component={Support} />
+        <Route path="/makers" component={Makers} />
+        <Route path="/makers/:id" component={MakerPage} />
+        <Route path="/messages" component={Messages} />
+        <Route path="/messages/:id" component={Messages} />
         <Route path="/signin" component={SignIn} />
         <Route path="/terms" component={Terms} />
         <Route path="/privacy/data-rights" component={DataRights} />

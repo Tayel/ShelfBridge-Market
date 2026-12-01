@@ -14,7 +14,7 @@ test("database: shared state under a row lock", { skip: !url && "TEST_DATABASE_U
   process.env.DATABASE_URL = url;
   const db = await import("../server/db");
   const { MIRROR_TABLES } = await import("../server/mirror");
-  await db.q(`drop table if exists app_state, action_log, saved_shops, sessions, login_tokens, users, mkt_mirror, mkt_history, ${MIRROR_TABLES.join(", ")} cascade`);
+  await db.q(`drop table if exists app_state, action_log, saved_shops, sessions, login_tokens, users, mkt_mirror, mkt_history, msg_reads, msg_messages, msg_threads, ${MIRROR_TABLES.join(", ")} cascade`);
   // ready() creates tables once per process; reset it so the dropped tables are created again.
   await db.closePool();
 
@@ -135,6 +135,94 @@ test("database: table copy of the marketplace", { skip: !url && "TEST_DATABASE_U
       assert.equal(r.rowCount, 1);
       await c.query("commit");
     } finally { c.release(); await pool.end(); }
+  });
+});
+
+test("database: messages between makers and shops", { skip: !url && "TEST_DATABASE_URL not set" }, async (t) => {
+  assert.match(dbName, /test/);
+  process.env.DATABASE_URL = url;
+  const db = await import("../server/db");
+  const msg = await import("../server/messages");
+  const who = (id: string, isAdmin = false) => ({ id, email: `${id}@inraf.test`, name: id, isAdmin, holderId: `h-u-${id}` });
+  const owner = who("m-owner"), maker = who("m-maker"), other = who("m-other"), admin = who("m-admin", true);
+  for (const u of [owner, maker, other, admin]) await db.q("insert into users (id, email, name) values ($1, $2, $3) on conflict do nothing", [u.id, u.email, u.name]);
+  await db.changeState((d) => {
+    const base = d.shops[0];
+    d.shops.push({ ...structuredClone(base), id: "shop-msg", name: "Loja das Mensagens", seeded: false, status: "approved", ownerUserId: owner.id });
+    if (d.features?.messaging) d.features.messaging.on = false;
+  });
+  const state = () => db.readState();
+  const none = new Set<string>();
+  const status = (e: unknown) => (e as { status?: number }).status;
+  let thread = "";
+
+  await t.test("refused while switched off, except for the InRaf team", async () => {
+    await assert.rejects(msg.sendMessage(await state(), maker, { shopId: "shop-msg", body: "Olá", consent: true }, none), /isn't available yet/);
+    await assert.rejects(msg.listThreads(await state(), null), /Sign in/);
+    await db.changeState((d) => { (d.features ??= {}).messaging = { on: true, updatedAt: new Date().toISOString(), updatedBy: "test" }; });
+  });
+
+  await t.test("first message needs consent, then starts one conversation per maker and shop", async () => {
+    await assert.rejects(msg.sendMessage(await state(), maker, { shopId: "shop-msg", body: "Olá" }, none), (e) => (e as { code?: string }).code === "consent");
+    const r = await msg.sendMessage(await state(), maker, { shopId: "shop-msg", body: "Olá, I make cork wallets. Is the shelf by the till free?", consent: true }, none);
+    assert.equal(r.ok, true); thread = (r as { threadId: string }).threadId;
+    const again = await msg.sendMessage(await state(), maker, { shopId: "shop-msg", body: "And how often do you restock?" }, none);
+    assert.equal((again as { threadId: string }).threadId, thread, "same conversation");
+    // One notice for the batch: the owner hasn't read the first message yet.
+    const notes = (await state()).notifications.filter((n) => n.userIds?.includes(`u:${owner.id}`) && n.title === "New message");
+    assert.equal(notes.length, 1);
+    assert.ok(!notes[0].body.includes("cork"), "the notice doesn't repeat the message text");
+  });
+
+  await t.test("only the two sides read it; the team can, and that's logged", async () => {
+    const list = await msg.listThreads(await state(), owner);
+    assert.equal(list.threads.length, 1); assert.equal(list.threads[0].unread, 2); assert.equal(list.threads[0].role, "shop");
+    await assert.rejects(msg.getThread(await state(), other, thread), (e) => status(e) === 404);
+    const seen = await msg.getThread(await state(), owner, thread);
+    assert.equal(seen.messages.length, 2);
+    assert.equal((await msg.listThreads(await state(), owner)).threads[0].unread, 0, "opening marks it read");
+    const asTeam = await msg.getThread(await state(), admin, thread);
+    assert.equal(asTeam.thread.reviewing, true);
+    const logged = await db.q<{ n: string }>("select count(*) as n from action_log where actor = $1 and action = $2", [admin.email, `messages.open:${thread}`]);
+    assert.equal(Number(logged.rows[0].n), 1);
+  });
+
+  await t.test("the shop replies; other accounts can't write in it or to their own shop", async () => {
+    await msg.sendMessage(await state(), owner, { threadId: thread, body: "Yes, it's free from next month.", consent: true }, none);
+    assert.ok((await state()).notifications.some((n) => n.userIds?.includes(`u:${maker.id}`) && n.link === `/messages/${thread}`));
+    await assert.rejects(msg.sendMessage(await state(), other, { threadId: thread, body: "hi", consent: true }, none), (e) => status(e) === 404);
+    await assert.rejects(msg.sendMessage(await state(), owner, { shopId: "shop-msg", body: "hi" }, none), /your own shop/);
+    await assert.rejects(msg.sendMessage(await state(), maker, { threadId: thread, body: "x".repeat(2001) }, none), /under 2000/);
+    await assert.rejects(msg.sendMessage(await state(), maker, { threadId: thread, body: "   " }, none), /Write a message/);
+  });
+
+  await t.test("frozen accounts get the neutral refusal", async () => {
+    const r = await msg.sendMessage(await state(), maker, { threadId: thread, body: "hello" }, new Set([maker.id]));
+    assert.equal(r.ok, false);
+  });
+
+  await t.test("reporting: only the recipient, once; the team marks it reviewed", async () => {
+    const m = await msg.getThread(await state(), maker, thread);
+    const fromMaker = m.messages.find((x) => x.from === "maker")!, fromShop = m.messages.find((x) => x.from === "shop")!;
+    await assert.rejects(msg.reportMessage(await state(), maker, { messageId: fromMaker.id, reason: "mine" }), /not found/);
+    await msg.reportMessage(await state(), owner, { messageId: fromMaker.id, reason: "Asked to pay outside InRaf" });
+    await assert.rejects(msg.reportMessage(await state(), owner, { messageId: fromMaker.id, reason: "again" }), /already reported/);
+    const reports = await msg.reportedMessages(await state());
+    assert.equal(reports.length, 1); assert.equal(reports[0].from, "maker");
+    await msg.markReviewed(admin, reports[0].id);
+    assert.ok((await msg.reportedMessages(await state()))[0].reviewedAt);
+    assert.ok(fromShop);
+  });
+
+  await t.test("rate limit: 30 messages an hour", async () => {
+    await db.q("insert into msg_messages (thread_id, sender_user_id, body) select $1, $2, 'x' from generate_series(1, 30)", [thread, maker.id]);
+    await assert.rejects(msg.sendMessage(await state(), maker, { threadId: thread, body: "one more" }, none), (e) => status(e) === 429);
+  });
+
+  await t.test("deleting an account deletes its conversations", async () => {
+    await db.q("delete from users where id = $1", [maker.id]);
+    const n = await db.q<{ n: string }>("select (select count(*) from msg_threads) + (select count(*) from msg_messages) as n");
+    assert.equal(Number(n.rows[0].n), 0);
   });
 });
 

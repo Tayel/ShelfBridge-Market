@@ -1,4 +1,5 @@
 import * as ops from "./ops";
+import * as mkt from "./marketplace";
 import { call, resetDemo, setViewRole } from "./store";
 import type { Result, Role } from "./types";
 
@@ -54,5 +55,10 @@ export const actions = {
   confirmServiceFeePaid: (id: string, a: { method?: string; reference?: string } = {}) => call("confirmServiceFeePaid", [id, a], (d) => ops.confirmServiceFeePaid(d, id, a)),
   setFeature: (key: string, on: boolean) => call("setFeature", [key, on], (d) => ops.setFeature(d, key, on, "Platform admin")),
   waiveServiceFee: (id: string, reason: string) => call("waiveServiceFee", [id, reason], (d) => ops.waiveServiceFee(d, id, reason)),
+  // Stage 2 modules (src/lib/marketplace.ts). In the browser demo the maker is always the sample "you".
+  setMakerProfile: (a: mkt.MakerProfileInput, publish: boolean, consent: boolean) => call("setMakerProfile", [a, publish, consent], (d) => mkt.setMakerProfile(d, ops.YOU_HOLDER, a, publish, consent)),
+  setShopPin: (shopId: string, lat: number | null, lng: number | null) => call("setShopPin", [shopId, lat, lng], (d) => mkt.setShopPin(d, shopId, lat, lng)),
+  submitSalesReport: (tokenId: string, month: string, lines: { listingId: string; units: number; revenue: number }[], note: string) => call("submitSalesReport", [tokenId, month, lines, note], (d) => mkt.submitSalesReport(d, tokenId, month, lines, note, "Store owner")),
+  decideSalesReport: (id: string, confirm: boolean, note: string) => call("decideSalesReport", [id, confirm, note], (d) => mkt.decideSalesReport(d, id, confirm, note)),
   reset: (): Promise<Result> => Promise.resolve(resetDemo()),
 };

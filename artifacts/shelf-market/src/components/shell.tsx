@@ -11,14 +11,16 @@ import { LIVE, auth, useSession, useStore } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { ROLE_LABEL } from "@/lib/ops";
 import type { Role } from "@/lib/types";
+import { type FeatureKey, featureOn } from "@/lib/features";
 
 const HOME: Record<Role, string> = { owner: "/owner-dashboard", holder: "/dashboard", customer: "/scan", admin: "/admin" };
 
 /** The compliance console that screens this marketplace's makers and monitors its sales. */
 export const FINCRIME_OS_URL: string | null = import.meta.env.VITE_FINCRIME_OS_URL ?? (import.meta.env.DEV ? "http://localhost:5176/shelf-market" : null);
 
-const MENU: { group: string; items: { href: string; label: string }[] }[] = [
-  { group: "Store owner", items: [{ href: "/owner-dashboard", label: "Owner portal" }, { href: "/start?as=owner", label: "List a new shop" }] },
+/** Items with `feature` show only while that module is on (or to the InRaf team, who check modules before launch). */
+const MENU: { group: string; items: { href: string; label: string; feature?: FeatureKey }[] }[] = [
+  { group: "Store owner", items: [{ href: "/owner-dashboard", label: "Owner portal" }, { href: "/start?as=owner", label: "List a new shop" }, { href: "/makers", label: "Find makers", feature: "makerProfiles" }, { href: "/messages", label: "Messages", feature: "messaging" }] },
   { group: "Token holder", items: [{ href: "/dashboard", label: "Holder portal" }, { href: "/start?as=holder", label: "Find a shelf" }, { href: "/saved", label: "Saved shelves" }] },
   { group: "Customer", items: [{ href: "/offers/expiring", label: "About to expire" }, { href: "/offers/flying", label: "About to fly" }, { href: "/scan", label: LIVE ? "Scan a shelf" : "Scan a shelf (demo QR)" }, { href: "/orders", label: "My orders & receipts" }, { href: "/support", label: "Help & refunds" }] },
   { group: "Platform", items: [{ href: "/admin", label: "Admin console" }, { href: "/notifications", label: "Notifications" }, { href: "/guide", label: LIVE ? "How InRaf works" : "Demo guide & limits" }, { href: "/about", label: "About & contact" }, ...(FINCRIME_OS_URL ? [{ href: FINCRIME_OS_URL, label: "In-Raf FinCrime OS ↗" }] : [])] },
@@ -102,7 +104,7 @@ function RoleSwitch() {
             <div key={g.group}>
               {gi > 0 && <DropdownMenuSeparator />}
               <DropdownMenuLabel className="text-[11px] uppercase tracking-wide text-muted-foreground">{g.group}</DropdownMenuLabel>
-              {g.items.filter((i) => i.href !== "/admin" || !session.live || session.me?.isAdmin).map((i) => (
+              {g.items.filter((i) => (i.href !== "/admin" || !session.live || session.me?.isAdmin) && (!i.feature || featureOn(st, i.feature) || (session.live ? !!session.me?.isAdmin : st.role === "admin"))).map((i) => (
                 <DropdownMenuItem key={i.href} onSelect={() => (i.href.startsWith("http") ? window.open(i.href, "_blank", "noopener") : go(i.href))} data-testid={`menu-${i.href.startsWith("http") ? "fincrime-os" : i.href.slice(1)}`}>{i.label}</DropdownMenuItem>
               ))}
             </div>

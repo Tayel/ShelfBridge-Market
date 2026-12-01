@@ -9,7 +9,7 @@ import { Shell, PrimaryButton, GhostButton } from "@/components/shell";
 import { ShelfArt } from "@/components/shelf-art";
 import { coverOf } from "@/components/photos";
 import { Field, Modal, inputCls } from "@/components/kit";
-import { ListingBadges, Rating, SaveHeart, ShopMap, priceText } from "@/components/listing-bits";
+import { ListingBadges, Rating, SaveHeart, ShopsMap, priceText } from "@/components/listing-bits";
 import { rentOf } from "@/lib/ops";
 import { BUSINESSES, CATEGORIES, FEATURES, PRICING_LABEL, PRODUCT_JOURNEY, SHELF_TYPES, countryName, shelfTypeLabel, shopServes, type ProductId } from "@/lib/data";
 import { isFavourite } from "@/lib/reviews";
@@ -162,7 +162,7 @@ function ExploreFor({ product }: { product: ProductId }) {
           </div>
           <div className={showMap ? "" : "hidden lg:block"}>
             <div className="lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]">
-              <ShopMap shops={shops} active={active} onPick={(id) => { setActive(id); setShowMap(false); setTimeout(() => document.querySelector(`[data-testid="card-shop-${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }} />
+              <ShopsMap shops={shops} active={active} onPick={(id) => { setActive(id); setShowMap(false); setTimeout(() => document.querySelector(`[data-testid="card-shop-${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }} />
             </div>
           </div>
         </div>

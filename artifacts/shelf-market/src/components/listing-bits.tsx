@@ -5,6 +5,8 @@ import { actions } from "@/lib/actions";
 import { rentOf } from "@/lib/ops";
 import { usd } from "@/lib/util";
 import type { Shop } from "@/lib/types";
+import { useFeature } from "@/hooks/use-feature";
+import { StreetMap, type MapPoint } from "@/components/street-map";
 
 export function SaveHeart({ shopId, saved, className = "" }: { shopId: string; saved: boolean; className?: string }) {
   return (
@@ -59,6 +61,25 @@ export function priceText(s: Shop) {
 }
 
 export const geoOf =(s: Shop): [number, number] => s.listing.geo ?? CITY_GEO[s.city] ?? COUNTRY_GEO[s.country] ?? [35, 20];
+
+/** Shops as street-map pins. Only a pin the owner placed is exact; sample stores and unpinned shops are approximate. */
+export const mapPoints = (shops: Shop[]): MapPoint[] => shops.map((s) => {
+  const [lat, lng] = geoOf(s);
+  const label = s.listing.pricing === "share" ? `${s.listing.salesSharePct}%` : usd(rentOf(s)).replace(".00", "");
+  return { id: s.id, lat, lng, label, sub: s.name, approximate: s.seeded || !s.listing.geo };
+});
+
+/** The street map when the "map" module is on for this person, otherwise the schematic one. */
+export function ShopsMap({ shops, active, onPick }: { shops: Shop[]; active: string | null; onPick: (id: string) => void }) {
+  const map = useFeature("map");
+  if (!map.on) return <ShopMap shops={shops} active={active} onPick={onPick} />;
+  return (
+    <div className="flex h-full min-h-[460px] flex-col gap-1">
+      <StreetMap points={mapPoints(shops)} active={active} onPick={onPick} height="auto" className="min-h-[420px] flex-1" />
+      <p className="px-2 text-[11px] text-muted-foreground">{map.preview && <b>Preview (map is switched off for everyone else). </b>}Dashed pins are approximate: the shop hasn't placed its pin yet.</p>
+    </div>
+  );
+}
 
 /**
  * Schematic map: shops plotted by latitude/longitude on a plain projection that fits the

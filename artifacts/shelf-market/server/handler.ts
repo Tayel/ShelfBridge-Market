@@ -19,6 +19,12 @@
  *   GET  /api/admin/mirror            the table copy of the marketplace: in step? last daily check (InRaf team)
  *   POST /api/admin/mirror            { repair? } → compare it with the document now (and rebuild it with repair)
  *   GET  /api/cron/mirror-check       the daily comparison (Vercel Cron, Authorization: Bearer $CRON_SECRET)
+ *   GET  /api/messages                my conversations (switch `messaging`; server/messages.ts)
+ *   GET  /api/messages/:id            one conversation (participants; the InRaf team, logged)
+ *   POST /api/messages                { shopId | threadId, body, consent? } → send
+ *   POST /api/messages/report         { messageId, reason }
+ *   GET  /api/admin/messages          reported messages (InRaf team)
+ *   POST /api/admin/messages/:id      mark a report reviewed
  *   GET  /api/compliance/feed         the full compliance feed for the In-Raf FinCrime OS (server to server,
  *                                     Authorization: Bearer $COMPLIANCE_FEED_TOKEN)
  */
@@ -31,6 +37,7 @@ import { HttpError, changeState, databaseUrl, logAction, q, readMirrorStatus, re
 import { type Me, appOrigin, currentUser, logout, requestLink, updateName, verifyLink, visitorId } from "./auth";
 import { type Actor, applyAction, ensureHolder } from "./policy";
 import { viewFor } from "./view";
+import { getThread, listThreads, markReviewed, reportMessage, reportedMessages, sendMessage } from "./messages";
 import { ALLOWED_WHILE_FROZEN, NEUTRAL_REFUSAL, frozenUserIds, listAccounts, listDataRequests, myDataRequests, setFreeze, submitDataRequest, updateDataRequest } from "./compliance";
 
 type Req = IncomingMessage & { body?: unknown };
@@ -121,6 +128,16 @@ export default async function handler(req: Req, res: ServerResponse) {
     const dr = path.match(/^\/api\/admin\/data-requests\/(\d+)$/);
     if (dr && method === "POST") { checkWrite(req); const m = isAdmin(); return send(res, 200, { ok: true, request: await updateDataRequest(m, dr[1], await readBody(req)) }); }
     if (path === "/api/admin/accounts" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, accounts: await listAccounts() }); }
+    // ---------- messages between makers and shops (own tables; server/messages.ts) ----------
+    if (path === "/api/messages" && method === "GET") return send(res, 200, { ok: true, ...(await listThreads(await readState(), me)) });
+    if (path === "/api/messages" && method === "POST") { checkWrite(req); return send(res, 200, await sendMessage(await readState(), me, await readBody(req), await frozenUserIds())); }
+    if (path === "/api/messages/report" && method === "POST") { checkWrite(req); return send(res, 200, await reportMessage(await readState(), me, await readBody(req))); }
+    const th = path.match(/^\/api\/messages\/([A-Za-z0-9-]{1,40})$/);
+    if (th && method === "GET") return send(res, 200, { ok: true, ...(await getThread(await readState(), me, th[1])) });
+    if (path === "/api/admin/messages" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, reports: await reportedMessages(await readState()) }); }
+    const rv = path.match(/^\/api\/admin\/messages\/(\d+)$/);
+    if (rv && method === "POST") { checkWrite(req); await markReviewed(isAdmin(), rv[1]); return send(res, 200, { ok: true }); }
+
     if (path === "/api/admin/mirror" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, status: await readMirrorStatus() }); }
     if (path === "/api/admin/mirror" && method === "POST") {
       checkWrite(req);

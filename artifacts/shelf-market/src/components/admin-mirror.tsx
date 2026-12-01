@@ -19,7 +19,7 @@ const LABEL: Record<string, string> = {
   mkt_shops: "Shops", mkt_shelves: "Shelves", mkt_makers: "Makers", mkt_contracts: "Contracts", mkt_rent_invoices: "Rent invoices",
   mkt_listings: "Products", mkt_orders: "Orders", mkt_ledger: "Ledger entries", mkt_notices: "Notices", mkt_audit: "Audit entries",
   mkt_applications: "Applications", mkt_cases: "Store requests & incidents", mkt_deliveries: "Deliveries", mkt_stock_movements: "Stock movements",
-  mkt_service_fees: "Service fees", mkt_settings: "Settings",
+  mkt_service_fees: "Service fees", mkt_sales_reports: "Monthly sales reports", mkt_settings: "Settings",
 };
 
 export function MirrorPanel() {

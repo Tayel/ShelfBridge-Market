@@ -14,6 +14,7 @@ import { ServiceFeeList } from "@/components/service-fee";
 import { CaseCard } from "@/components/store-ops";
 import { DataRequestsPanel, FreezePanel } from "@/components/admin-compliance";
 import { MirrorPanel } from "@/components/admin-mirror";
+import { AdminMessagesPanel } from "@/pages/messages";
 import {
   awaitingVersion, contractStatus, executedVersion, expiresSoon, holderMoney, invoiceStatus, isLowStock, reconcile, shelfBlockReason, shelfLabel, slotsOf,
 } from "@/lib/selectors";
@@ -75,8 +76,8 @@ function feeTotals(st: State) {
 /** On/off switches for new modules. Everything starts off on the live site and is switched on after a staging check. */
 function Features({ st }: { st: State }) {
   const { act, error, pending } = useAct();
-  const stages = [1, 2, 3] as const;
-  const stageName = { 1: "Stage 1 · Lisbon marketplace", 2: "Stage 2 · Retail intelligence", 3: "Stage 3 · Paid modules" };
+  const stages = [2, 3, 4] as const;
+  const stageName = { 2: "Stage 2 · Lisbon marketplace", 3: "Stage 3 · Retail intelligence", 4: "Stage 4 · Paid modules" };
   return (
     <div className="space-y-4">
       <Notice>New modules are built switched off. Turn one on only after it has been checked on staging. Switching a module off hides it again straight away, without a deploy, and deletes nothing it recorded.</Notice>
@@ -271,7 +272,7 @@ export default function Admin() {
           { id: "pricing", label: "Pricing & fees", count: st.serviceFees.filter((f) => f.reported && !f.paidAt && !f.voidedAt && !f.waived).length },
           { id: "finance", label: "Finance", count: refunds },
           { id: "features", label: "Features" },
-          ...(LIVE ? [{ id: "data-requests", label: "Data requests" }, { id: "freezes", label: "Freezes" }, { id: "data-copy", label: "Data copy" }] : []),
+          ...(LIVE ? [{ id: "data-requests", label: "Data requests" }, { id: "freezes", label: "Freezes" }, { id: "messages", label: "Messages" }, { id: "data-copy", label: "Data copy" }] : []),
           { id: "audit", label: "Audit" },
         ]} />
       </PageTitle>
@@ -371,6 +372,7 @@ export default function Admin() {
         {LIVE && tab === "data-requests" && <DataRequestsPanel />}
         {LIVE && tab === "freezes" && <FreezePanel />}
         {LIVE && tab === "data-copy" && <MirrorPanel />}
+        {LIVE && tab === "messages" && <AdminMessagesPanel />}
 
         {tab === "audit" && (
           <Card className="overflow-x-auto p-0">

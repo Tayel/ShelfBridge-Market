@@ -2,12 +2,15 @@ import { useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import {
   Activity, AlertTriangle, ArrowRight, BarChart3, Boxes, Briefcase, CheckCircle2, ClipboardList, Download, FileText, Heart, Lock, MapPin,
-  Package, Receipt, Search, Store as StoreIcon, Truck, UserCircle, Wallet, type LucideIcon,
+  Package, Receipt, Search, Sparkles, Store as StoreIcon, Truck, UserCircle, Wallet, type LucideIcon,
 } from "lucide-react";
 import { Shell, PrimaryButton } from "@/components/shell";
 import { ShelfArt } from "@/components/shelf-art";
 import { Card, Empty, ErrorNote, Pill, ProductImage, SmallButton, Stat } from "@/components/kit";
 import { MyOpportunities } from "@/components/my-opportunities";
+import { ProfileEditor } from "@/components/maker-profile";
+import { MakerSalesReports } from "@/components/sales-reports";
+import { useFeature } from "@/hooks/use-feature";
 import { CaseCard, DeliveryCard, NewCase, NewDelivery, caseLabel } from "@/components/store-ops";
 import { categoryLabel, countryName } from "@/lib/data";
 import { useSession, useStore, usd } from "@/lib/store";
@@ -30,12 +33,12 @@ import { FEE_PAYMENT_NOTE, ServiceFeeList } from "@/components/service-fee";
  * links to the record behind it. Where a capability needs something InRaf doesn't have yet (a store's till system,
  * live cameras, real payouts), the page says so instead of showing a number.
  */
-type Sec = "business" | "shelves" | "products" | "deliveries" | "sales" | "money" | "contracts" | "requests" | "opportunities" | "reports" | "account";
+type Sec = "brand" | "business" | "shelves" | "products" | "deliveries" | "sales" | "money" | "contracts" | "requests" | "opportunities" | "reports" | "account";
 const NAV: { id: Sec; label: string; icon: LucideIcon }[] = [
   { id: "business", label: "My business", icon: Briefcase }, { id: "shelves", label: "My shelves", icon: StoreIcon }, { id: "products", label: "Products & stock", icon: Package },
   { id: "deliveries", label: "Deliveries", icon: Truck }, { id: "sales", label: "Sales & orders", icon: BarChart3 }, { id: "money", label: "Money & ledger", icon: Wallet },
   { id: "contracts", label: "Contracts", icon: FileText }, { id: "requests", label: "Store requests", icon: ClipboardList }, { id: "opportunities", label: "Retail opportunities", icon: Search },
-  { id: "reports", label: "Reports", icon: Download }, { id: "account", label: "My account", icon: UserCircle },
+  { id: "reports", label: "Reports", icon: Download }, { id: "brand", label: "Brand profile", icon: Sparkles }, { id: "account", label: "My account", icon: UserCircle },
 ];
 const LEGACY: Record<string, Sec> = { shelves: "shelves", contracts: "contracts", orders: "sales", money: "money" };
 const paid = (o: Order) => o.payment === "captured";
@@ -72,13 +75,15 @@ function Portal() {
   const me = st.holders.some((h) => h.id === holderId) || !session.me ? holderOf(st, holderId) : { ...holderOf(st, holderId), name: session.me.name || session.me.email };
   const d = useBusiness(st, holderId);
   const meName = me.name;
+  const profiles = useFeature("makerProfiles");
+  const nav = NAV.filter((n) => n.id !== "brand" || profiles.on);
   const badge: Partial<Record<Sec, number>> = { business: d.attention.length || undefined, requests: d.cases.filter((c) => c.status === "awaiting-verification").length || undefined, deliveries: d.deliveries.filter((x) => x.status === "expected").length || undefined };
 
   return (
     <Shell title="Holder portal" back="/" wide>
       <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[220px_1fr] lg:gap-8">
         <nav aria-label="Holder portal" className="-mx-4 mb-6 flex gap-1 overflow-x-auto px-4 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:mb-0 lg:flex-col lg:self-start lg:overflow-visible lg:px-0" data-testid="holder-nav">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <button key={n.id} type="button" onClick={() => { setSec(n.id); window.scrollTo({ top: 0 }); }} aria-current={sec === n.id ? "page" : undefined} data-testid={`nav-${n.id}`}
               className={`flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition ${sec === n.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
               <n.icon className="h-4 w-4" />{n.label}{badge[n.id] ? <span className={`ml-auto rounded-full px-1.5 text-[11px] font-bold ${sec === n.id ? "bg-background text-foreground" : "bg-primary text-primary-foreground"}`}>{badge[n.id]}</span> : null}
@@ -96,6 +101,8 @@ function Portal() {
           {sec === "products" && <Products st={st} d={d} />}
           {sec === "deliveries" && <Deliveries st={st} d={d} act={act} pending={pending} />}
           {sec === "sales" && <Sales st={st} d={d} act={act} pending={pending} />}
+          {sec === "sales" && <div className="mt-5"><MakerSalesReports st={st} holderId={holderId} /></div>}
+          {sec === "brand" && <ProfileEditor holder={st.holders.find((h) => h.id === holderId) ?? me} />}
           {sec === "money" && <Money st={st} d={d} act={act} pending={pending} />}
           {sec === "contracts" && <Contracts st={st} d={d} />}
           {sec === "requests" && <Requests st={st} d={d} act={act} pending={pending} meName={meName} />}

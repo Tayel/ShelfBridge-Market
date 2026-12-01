@@ -9,6 +9,9 @@ import { LIVE, isMine, useSession, useStore } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import type { RentalTerms, Shop, ShelfSpec } from "@/lib/types";
+import { useFeature } from "@/hooks/use-feature";
+import { StreetMap } from "@/components/street-map";
+import { geoOf } from "@/components/listing-bits";
 
 export default function ShopSettings() {
   const { id } = useParams<{ id: string }>();
@@ -16,6 +19,32 @@ export default function ShopSettings() {
   const shop = st.shops.find((s) => s.id === id);
   if (!shop) return <Shell title="Store not found" back="/owner-dashboard"><p className="mt-20 text-center text-muted-foreground">No store here.</p></Shell>;
   return <Form key={shop.id} shop={shop} />;
+}
+
+/** Map discovery: the owner clicks the map where the shop's door is. Saved straight away, separately from the form. */
+function PinCard({ shop }: { shop: Shop }) {
+  const map = useFeature("map");
+  const { act, error, pending } = useAct();
+  const geo = shop.listing.geo;
+  const [pick, setPick] = useState<{ lat: number; lng: number } | null>(null);
+  if (!map.on) return null;
+  const at = pick ?? (geo ? { lat: geo[0], lng: geo[1] } : null);
+  const [lat, lng] = geoOf(shop);
+  return (
+    <Card className="space-y-3" testId="card-pin">
+      <div>
+        <p className="font-display text-lg font-bold">Your shop on the map</p>
+        <p className="text-sm text-muted-foreground">Click the map where your shop's door is, then save. Makers see this pin on the map of {shop.city || "your city"}. {map.preview && <b>Preview: the map is switched off for everyone else.</b>}</p>
+      </div>
+      <StreetMap points={at ? [{ id: "pin", lat: at.lat, lng: at.lng, label: shop.name }] : []} center={{ lat, lng }} onPlace={(la, ln) => setPick({ lat: la, lng: ln })} height={320} testId="map-pin-picker" />
+      <ErrorNote error={error} />
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="min-w-0 flex-1 text-muted-foreground" data-testid="text-pin">{at ? `${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}${pick ? " (not saved yet)" : ""}` : "No pin yet: makers see an approximate location."}</span>
+        {pick && <PrimaryButton disabled={pending} onClick={() => void act(() => actions.setShopPin(shop.id, pick.lat, pick.lng), "Pin saved").then((r) => { if (r.ok) setPick(null); })} data-testid="button-save-pin">Save pin</PrimaryButton>}
+        {geo && !pick && <button type="button" className="text-sm underline" disabled={pending} onClick={() => act(() => actions.setShopPin(shop.id, null, null), "Pin removed")} data-testid="button-remove-pin">Remove pin</button>}
+      </div>
+    </Card>
+  );
 }
 
 function Form({ shop }: { shop: Shop }) {
@@ -53,6 +82,7 @@ function Form({ shop }: { shop: Shop }) {
             <Field label="Registration no." hint={LIVE ? "Your trade licence or commercial registration number. Only you and the InRaf team see it." : "Demo value only — don't enter real registration data."}><input disabled={ro} value={info.registration} onChange={(e) => setInfo({ ...info, registration: e.target.value })} className={inputCls} data-testid="input-registration" /></Field>
           </div>
         </Card>
+        {!ro && <PinCard shop={shop} />}
         <Card className="space-y-4" testId="card-photos">
           <div>
             <p className="font-display text-lg font-bold">Photos</p>
