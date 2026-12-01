@@ -25,9 +25,13 @@ These steps need account access, so they aren't automated. Never paste connectio
 4. **Backups on the provider side.** In Neon, confirm point-in-time restore is on for the production database and
    note how many days it keeps.
 
-Until step 2 is done, **don't push `develop` (or any branch other than `main`) to GitHub**: Vercel would build a
+Until step 2 is done, **don't push any branch other than `main` or `develop` to GitHub**: Vercel would build a
 preview with whatever `DATABASE_URL` Preview has today. The app also protects against this itself (below), but
 don't rely on that alone.
+
+`develop` itself is safe to push: `vercel.json` has `git.deploymentEnabled.develop = false`, so Vercel builds
+nothing from it and GitHub only runs the checks. **Once step 2 is done**, remove that `git` block so `develop`
+gets its staging deployment.
 
 ## Built-in safety nets
 
