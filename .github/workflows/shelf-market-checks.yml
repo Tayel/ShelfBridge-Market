@@ -1,0 +1,56 @@
+# Checks every change to the InRaf marketplace before it can reach inraf.com.
+# Runs on pull requests and on pushes to develop/main. Make this check "required" for main in
+# GitHub → Settings → Branches so nothing merges into main unless it passes.
+name: shelf-market checks
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inraf_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: artifacts/shelf-market
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+        working-directory: .
+      - name: Type-check app, server and tests
+        run: pnpm run typecheck && pnpm run typecheck:server && pnpm run typecheck:tests
+      - name: Tests (including the real-database tests)
+        run: pnpm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/inraf_test
+      - name: Production build
+        run: pnpm run build
+        env:
+          PORT: "3000"
+          BASE_PATH: /
+          VITE_BACKEND: api
+          NODE_ENV: production

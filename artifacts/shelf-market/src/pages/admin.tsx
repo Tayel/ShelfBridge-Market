@@ -1,3 +1,4 @@
+import { FEATURES, featureOn } from "@/lib/features";
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Download } from "lucide-react";
@@ -70,6 +71,38 @@ function feeTotals(st: State) {
 }
 
 /** The Phase 0 revenue model: the settings (applied to new requests only) and every fee invoice. */
+/** On/off switches for new modules. Everything starts off on the live site and is switched on after a staging check. */
+function Features({ st }: { st: State }) {
+  const { act, error, pending } = useAct();
+  const stages = [1, 2, 3] as const;
+  const stageName = { 1: "Stage 1 · Lisbon marketplace", 2: "Stage 2 · Retail intelligence", 3: "Stage 3 · Paid modules" };
+  return (
+    <div className="space-y-4">
+      <Notice>New modules are built switched off. Turn one on only after it has been checked on staging. Switching a module off hides it again straight away, without a deploy, and deletes nothing it recorded.</Notice>
+      <ErrorNote error={error} />
+      {stages.map((n) => (
+        <Card key={n} testId={`card-features-stage-${n}`}>
+          <p className="font-display text-lg font-bold">{stageName[n]}</p>
+          <ul className="mt-2 divide-y divide-border">
+            {FEATURES.filter((f) => f.stage === n).map((f) => {
+              const set = st.features?.[f.key];
+              const on = featureOn(st, f.key);
+              return (
+                <li key={f.key} className="flex flex-wrap items-center gap-3 py-3 text-sm" data-testid={`row-feature-${f.key}`}>
+                  <span className="min-w-0 flex-1"><b>{f.label}</b><br /><span className="text-muted-foreground">{f.about}</span>
+                    {set && <span className="block text-xs text-muted-foreground">Switched {set.on ? "on" : "off"} {fmtTime(set.updatedAt)} by {set.updatedBy}</span>}</span>
+                  <Pill tone={on ? "good" : "mute"}>{on ? "on" : "off"}</Pill>
+                  <SmallButton tone={on ? "outline" : "solid"} disabled={pending} onClick={() => { if (window.confirm(`${on ? "Switch off" : "Switch on"} “${f.label}” for everyone on the site?`)) act(() => actions.setFeature(f.key, !on), `${f.label} switched ${on ? "off" : "on"}`); }} testId={`button-feature-${f.key}`}>{on ? "Switch off" : "Switch on"}</SmallButton>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 function Pricing({ st }: { st: State }) {
   const { act, error, pending } = useAct();
   const p = pricingOf(st);
@@ -236,6 +269,7 @@ export default function Admin() {
           { id: "applications", label: "Applications", count: st.requests.filter((r) => r.status === "received").length },
           { id: "pricing", label: "Pricing & fees", count: st.serviceFees.filter((f) => f.reported && !f.paidAt && !f.voidedAt && !f.waived).length },
           { id: "finance", label: "Finance", count: refunds },
+          { id: "features", label: "Features" },
           ...(LIVE ? [{ id: "data-requests", label: "Data requests" }, { id: "freezes", label: "Freezes" }] : []),
           { id: "audit", label: "Audit" },
         ]} />
@@ -332,6 +366,7 @@ export default function Admin() {
 
         {tab === "pricing" && <Pricing st={st} />}
         {tab === "finance" && <Finance st={st} />}
+        {tab === "features" && <Features st={st} />}
         {LIVE && tab === "data-requests" && <DataRequestsPanel />}
         {LIVE && tab === "freezes" && <FreezePanel />}
 

@@ -1,0 +1,236 @@
+[
+ {
+  "name": "template 2 (before the service fee)",
+  "contract": {
+   "id": "ctr-1w0igatjn",
+   "ref": "CTR-00001",
+   "tokenId": "tok-m7v301tjn",
+   "shopId": "shop-g6vxostjm",
+   "holderId": "h-u-maker",
+   "versions": [
+    {
+     "v": 1,
+     "kind": "original",
+     "createdAt": "2026-12-01T04:59:47.027Z",
+     "snapshot": {
+      "store": {
+       "id": "shop-g6vxostjm",
+       "name": "Loja Alfama",
+       "address": "Rua A 1, Lisbon",
+       "city": "Lisbon",
+       "country": "PT",
+       "registration": "PT-123",
+       "ownerName": "OWNER"
+      },
+      "shelf": {
+       "tokenId": "tok-m7v301tjn",
+       "slot": 0,
+       "label": "G6VX-S01",
+       "count": 1,
+       "spec": {
+        "widthCm": 90,
+        "heightCm": 35,
+        "depthCm": 40,
+        "capacity": 40
+       },
+       "areaCm2": 3600,
+       "floorNote": "Spot and tier shown on the shop floor plan. Spot 1, tier 1.",
+       "categories": [
+        "craft"
+       ],
+       "restrictions": []
+      },
+      "holder": {
+       "id": "h-u-maker",
+       "name": "MAKER",
+       "kind": "individual",
+       "registration": "—"
+      },
+      "terms": {
+       "months": 6,
+       "deposit": 80,
+       "taxRate": 23,
+       "renewal": "manual",
+       "lateFeePct": 5,
+       "graceDays": 7,
+       "maintenance": "Store owner keeps the shelf installed, safe and clean. Token holder replenishes, arranges and removes own goods.",
+       "liability": "Token holder bears risk for its products (damage, loss, expiry, prohibited goods, unsold stock) unless caused by the store owner's negligence.",
+       "display": "Products stay within the shelf footprint. Pricing is set by the token holder. Expired or recalled goods are removed within 48 hours.",
+       "dispute": "Parties first try good-faith resolution via the platform within 14 days, then a mediator agreed by both.",
+       "noticeDays": 30,
+       "governingLaw": "The laws of Portugal. Disputes not settled by mediation go to the competent courts of the city where the store is located.",
+       "monthlyRent": 80,
+       "start": "2026-12-01",
+       "end": "2027-06-01",
+       "paymentFrequency": "monthly",
+       "pricing": "fixed",
+       "salesSharePct": 0
+      }
+     },
+     "status": "executed",
+     "ownerSig": {
+      "name": "Owner Name",
+      "at": "2026-12-01T04:59:47.028Z",
+      "via": "ui"
+     },
+     "offer": {
+      "no": "OFR-00001-1",
+      "issuedAt": "2026-12-01T04:59:47.028Z",
+      "validUntil": "2026-12-08",
+      "fingerprint": "1C1D-3E3F-603D-BA",
+      "template": 2
+     },
+     "adminApproval": {
+      "name": "ADMIN",
+      "at": "2026-12-01T04:59:47.029Z",
+      "via": "ui"
+     },
+     "holderSig": {
+      "name": "Maker Name",
+      "at": "2026-12-01T04:59:47.030Z",
+      "via": "ui"
+     },
+     "acceptance": {
+      "name": "Maker Name",
+      "at": "2026-12-01T04:59:47.030Z",
+      "fingerprint": "1C1D-3E3F-603D-BA",
+      "confirmedAt": "2026-12-01T04:59:47.030Z"
+     }
+    }
+   ],
+   "createdAt": "2026-12-01T04:59:47.027Z",
+   "model": "rental",
+   "offers": [
+    {
+     "by": "holder",
+     "monthlyRent": 80,
+     "months": 6,
+     "sharePct": 0,
+     "at": "2026-12-01T04:59:47.027Z"
+    }
+   ]
+  },
+  "v": 1,
+  "fingerprint": "0A06-8587-A0F7-16"
+ },
+ {
+  "name": "template 3 (with the service fee)",
+  "contract": {
+   "id": "ctr-yuf235tjq",
+   "ref": "CTR-00009",
+   "tokenId": "tok-3bujn3tjq",
+   "shopId": "shop-g6vxostjm",
+   "holderId": "h-u-maker",
+   "versions": [
+    {
+     "v": 1,
+     "kind": "original",
+     "createdAt": "2026-12-01T04:59:47.030Z",
+     "snapshot": {
+      "store": {
+       "id": "shop-g6vxostjm",
+       "name": "Loja Alfama",
+       "address": "Rua A 1, Lisbon",
+       "city": "Lisbon",
+       "country": "PT",
+       "registration": "PT-123",
+       "ownerName": "OWNER"
+      },
+      "shelf": {
+       "tokenId": "tok-3bujn3tjq",
+       "slot": 1,
+       "label": "G6VX-S02",
+       "count": 1,
+       "spec": {
+        "widthCm": 90,
+        "heightCm": 35,
+        "depthCm": 40,
+        "capacity": 40
+       },
+       "areaCm2": 3600,
+       "floorNote": "Spot and tier shown on the shop floor plan. Spot 1, tier 2.",
+       "categories": [
+        "craft"
+       ],
+       "restrictions": []
+      },
+      "holder": {
+       "id": "h-u-maker",
+       "name": "MAKER",
+       "kind": "individual",
+       "registration": "—"
+      },
+      "terms": {
+       "months": 6,
+       "deposit": 80,
+       "taxRate": 23,
+       "renewal": "manual",
+       "lateFeePct": 5,
+       "graceDays": 7,
+       "maintenance": "Store owner keeps the shelf installed, safe and clean. Token holder replenishes, arranges and removes own goods.",
+       "liability": "Token holder bears risk for its products (damage, loss, expiry, prohibited goods, unsold stock) unless caused by the store owner's negligence.",
+       "display": "Products stay within the shelf footprint. Pricing is set by the token holder. Expired or recalled goods are removed within 48 hours.",
+       "dispute": "Parties first try good-faith resolution via the platform within 14 days, then a mediator agreed by both.",
+       "noticeDays": 30,
+       "governingLaw": "The laws of Portugal. Disputes not settled by mediation go to the competent courts of the city where the store is located.",
+       "monthlyRent": 80,
+       "start": "2026-12-01",
+       "end": "2027-06-01",
+       "paymentFrequency": "monthly",
+       "pricing": "fixed",
+       "salesSharePct": 0,
+       "serviceFee": {
+        "pct": 8,
+        "minMonthly": 6,
+        "monthly": 6.4,
+        "waived": false
+       }
+      }
+     },
+     "status": "executed",
+     "ownerSig": {
+      "name": "Owner Name",
+      "at": "2026-12-01T04:59:47.030Z",
+      "via": "ui"
+     },
+     "offer": {
+      "no": "OFR-00009-1",
+      "issuedAt": "2026-12-01T04:59:47.030Z",
+      "validUntil": "2026-12-08",
+      "fingerprint": "02C7-2DE5-E0E2-24",
+      "template": 3
+     },
+     "adminApproval": {
+      "name": "ADMIN",
+      "at": "2026-12-01T04:59:47.031Z",
+      "via": "ui"
+     },
+     "holderSig": {
+      "name": "Maker Name",
+      "at": "2026-12-01T04:59:47.031Z",
+      "via": "ui"
+     },
+     "acceptance": {
+      "name": "Maker Name",
+      "at": "2026-12-01T04:59:47.031Z",
+      "fingerprint": "02C7-2DE5-E0E2-24",
+      "confirmedAt": "2026-12-01T04:59:47.031Z"
+     }
+    }
+   ],
+   "createdAt": "2026-12-01T04:59:47.030Z",
+   "model": "rental",
+   "offers": [
+    {
+     "by": "holder",
+     "monthlyRent": 80,
+     "months": 6,
+     "sharePct": 0,
+     "at": "2026-12-01T04:59:47.030Z"
+    }
+   ]
+  },
+  "v": 1,
+  "fingerprint": "02C7-2DE5-E0E2-24"
+ }
+]

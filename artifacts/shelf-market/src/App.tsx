@@ -1,3 +1,4 @@
+import { StagingBanner } from "@/components/staging-banner";
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -105,6 +106,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <StagingBanner />
           <LiveGate><Router /></LiveGate>
         </WouterRouter>
         <Toaster />

@@ -251,6 +251,8 @@ export interface State {
   serviceFees: ServiceFeeInvoice[];
   /** Fee settings from the admin console. Absent = the defaults in src/lib/pricing.ts. */
   pricing?: PlatformPricing;
+  /** Admin on/off switches for new modules (src/lib/features.ts); missing means off. */
+  features?: Partial<Record<import("./features").FeatureKey, import("./features").FeatureSetting>>;
   seq: number;
   offersSeeded?: string; // when the About to Expire / About to Fly samples were added
   airportsSeeded?: string; // when the airport shops for About to Fly Inside were added

@@ -14,7 +14,7 @@ import type { IncomingMessage } from "node:http";
 import { HttpError, q } from "./db";
 import type { Me } from "./auth";
 
-const SCHEMA = `
+export const COMPLIANCE_SCHEMA = `
 create table if not exists data_requests (
   id bigserial primary key, ref text unique, user_id text, email text not null, name text not null default '',
   kind text not null, details text not null default '', status text not null default 'received', ip text,
@@ -28,7 +28,7 @@ create table if not exists account_freezes (
 );
 `;
 let made: Promise<unknown> | null = null;
-const ready = () => (made ??= q(SCHEMA).catch((e) => { made = null; throw e; }));
+const ready = () => (made ??= q(COMPLIANCE_SCHEMA).catch((e) => { made = null; throw e; }));
 
 // ---------------------------------------------------------------- data rights
 

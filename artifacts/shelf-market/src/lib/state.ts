@@ -34,6 +34,7 @@ export function normalize(raw: Partial<State>): State {
     movements: arr<StockMovement>(raw.movements).filter((r) => r && r.id),
     serviceFees: arr<ServiceFeeInvoice>(raw.serviceFees).filter((r) => r && r.id),
     pricing: raw.pricing && typeof raw.pricing === "object" ? raw.pricing : undefined,
+    features: raw.features && typeof raw.features === "object" ? raw.features : undefined,
     seq: typeof raw.seq === "number" ? raw.seq : 0,
     migratedFromV1: raw.migratedFromV1,
     offersSeeded: raw.offersSeeded,

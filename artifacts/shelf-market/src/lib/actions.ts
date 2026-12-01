@@ -52,6 +52,7 @@ export const actions = {
   setPricing: (a: { feePct: number; minMonthly: number; firstContractFree: boolean }) => call("setPricing", [a], (d) => ops.setPricing(d, a, "Platform admin")),
   reportServiceFeePaid: (id: string, a: { paidOn: string; method: string; reference?: string }) => call("reportServiceFeePaid", [id, a], (d) => ops.reportServiceFeePaid(d, id, a)),
   confirmServiceFeePaid: (id: string, a: { method?: string; reference?: string } = {}) => call("confirmServiceFeePaid", [id, a], (d) => ops.confirmServiceFeePaid(d, id, a)),
+  setFeature: (key: string, on: boolean) => call("setFeature", [key, on], (d) => ops.setFeature(d, key, on, "Platform admin")),
   waiveServiceFee: (id: string, reason: string) => call("waiveServiceFee", [id, reason], (d) => ops.waiveServiceFee(d, id, reason)),
   reset: (): Promise<Result> => Promise.resolve(resetDemo()),
 };

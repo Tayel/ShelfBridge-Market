@@ -1,5 +1,7 @@
 # InRaf live backend
 
+Before changing anything that goes live, read [RELEASING.md](./RELEASING.md): staging, backups, checks and feature switches.
+
 The site has two modes, chosen at build time by `VITE_BACKEND`:
 
 - **unset**: the browser-only demo. Each browser keeps its own copy in localStorage and nothing is shared.
@@ -36,6 +38,9 @@ Without `RESEND_API_KEY`, local sign-in shows the link on screen. In production 
 | `RESEND_API_KEY` | From resend.com, after verifying the inraf.com domain |
 | `EMAIL_FROM` | e.g. `InRaf <login@inraf.com>` (a verified sender) |
 | `VITE_BACKEND` | `api` |
+
+Preview deployments must use their own staging database; see RELEASING.md. The server labels each database
+`production` or `staging` on first use and refuses to run on the wrong one.
 
 ## Still simulated or limited
 

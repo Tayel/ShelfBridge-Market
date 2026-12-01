@@ -3,6 +3,7 @@
  * state and throws DemoError when a guard fails. Nothing here touches a server,
  * a payment provider, an e-signature service or a bank.
  */
+import { FEATURES, featureOn } from "./features";
 import type {
   Contract, ContractModel, ContractSnapshot, ContractVersion, Delivery, Holder, OpsActor, OpsCase, OpsStatus, StockMovement, LedgerEntry, LedgerType, Listing, Order, OwnerRequest, RentInvoice,
   RentalTerms, Role, Shop, ShopListing, ShopPhoto, State, Token, VersionKind,
@@ -449,6 +450,15 @@ export function setPricing(s: State, a: { feePct: number; minMonthly: number; fi
   const prev = s.pricing;
   s.pricing = { feePct: round2(pct), minMonthly: round2(min), firstContractFree: !!a.firstContractFree, updatedAt: nowIso(), updatedBy: by };
   audit(s, ROLE_LABEL.admin, "pricing.updated", "PRICING", `Service fee ${s.pricing.feePct}% of rent, minimum ${s.pricing.minMonthly.toFixed(2)}/month, first rental ${s.pricing.firstContractFree ? "free" : "charged"}${prev ? ` (was ${prev.feePct}%, minimum ${prev.minMonthly.toFixed(2)}, first rental ${prev.firstContractFree ? "free" : "charged"})` : ""}. Applies to new requests only.`);
+}
+
+/** The InRaf team switches a module on or off. Nothing the module recorded is deleted when it is switched off. */
+export function setFeature(s: State, key: string, on: boolean, by: string) {
+  const f = FEATURES.find((x) => x.key === key) ?? fail("Unknown feature.");
+  const was = featureOn(s, f.key);
+  if (was === on) return;
+  s.features = { ...s.features, [f.key]: { on, updatedAt: nowIso(), updatedBy: by } };
+  audit(s, ROLE_LABEL.admin, on ? "feature.on" : "feature.off", "FEATURES", `${f.label} switched ${on ? "on" : "off"}.`);
 }
 
 const feeOf = (s: State, id: string) => s.serviceFees.find((f) => f.id === id) ?? fail("Service fee not found.");

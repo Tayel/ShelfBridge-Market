@@ -28,7 +28,8 @@ function getPool() {
   return pool;
 }
 
-const SCHEMA = `
+/** Exported for the restore tool, which builds the same tables before loading a backup. */
+export const SCHEMA = `
 create table if not exists users (
   id text primary key, email text unique not null, name text not null default '',
   created_at timestamptz not null default now(), last_login_at timestamptz
@@ -59,6 +60,34 @@ create table if not exists action_log (
 );
 `;
 
+/** Which kind of deployment this server is: production (inraf.com), staging (preview deployments), or local. */
+export function deploymentKind(env: NodeJS.ProcessEnv = process.env): "production" | "staging" | "local" {
+  if (env.APP_ENV === "staging" || env.VERCEL_ENV === "preview") return "staging";
+  if (env.APP_ENV === "production" || env.VERCEL_ENV === "production") return "production";
+  return "local";
+}
+
+/**
+ * Keeps staging and production databases apart. Each database is labelled the first time a deployment uses it:
+ * production labels an unlabelled database "production"; staging only labels (and uses) one that is empty.
+ * After that, a staging deployment refuses a production database and production refuses a staging one, so a
+ * preview deployment that was given the production connection string can't change real data. Local runs don't label.
+ */
+export async function checkDatabaseRole(c: Pick<pg.PoolClient, "query">, kind = deploymentKind()) {
+  if (kind === "local") return;
+  await c.query("create table if not exists deployment_meta (key text primary key, value text not null, set_at timestamptz not null default now())");
+  let role = (await c.query<{ value: string }>("select value from deployment_meta where key = 'role'")).rows[0]?.value;
+  if (!role) {
+    if (kind === "staging") {
+      const used = (await c.query<{ n: string }>("select (select count(*) from users) + (select count(*) from app_state) as n")).rows[0].n;
+      if (Number(used) > 0) throw new HttpError(503, "This staging deployment is connected to a database that already holds data and isn't labelled for staging. Give staging its own empty database.", "wrong_database");
+    }
+    await c.query("insert into deployment_meta (key, value) values ('role', $1) on conflict (key) do nothing", [kind]);
+    role = (await c.query<{ value: string }>("select value from deployment_meta where key = 'role'")).rows[0].value;
+  }
+  if (role !== kind) throw new HttpError(503, `This ${kind} deployment is connected to the ${role} database. Check DATABASE_URL for this environment in Vercel.`, "wrong_database");
+}
+
 /** Create the tables once per server process (an advisory lock keeps two cold starts from racing). */
 export function ready() {
   migrated ??= (async () => {
@@ -66,6 +95,7 @@ export function ready() {
     try {
       await c.query("select pg_advisory_lock(7310)");
       await c.query(SCHEMA);
+      await checkDatabaseRole(c);
     } finally {
       await c.query("select pg_advisory_unlock(7310)").catch(() => {});
       c.release();
@@ -115,4 +145,10 @@ export async function changeState<T>(fn: (draft: State) => T): Promise<{ result:
 
 export async function logAction(actor: string, action: string, ok: boolean, error?: string) {
   await q("insert into action_log (actor, action, ok, error) values ($1, $2, $3, $4)", [actor, action, ok, error ?? null]).catch(() => {});
+}
+
+/** Close the connection pool (tests and scripts; the Vercel function never needs it). */
+export async function closePool() {
+  const p = pool; pool = null; migrated = null;
+  await p?.end();
 }

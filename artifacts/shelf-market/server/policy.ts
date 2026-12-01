@@ -201,6 +201,11 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
       break;
     }
     case "confirmServiceFeePaid": admin(actor); run(() => ops.confirmServiceFeePaid(s, str(a0, "fee"), (args[1] ?? {}) as { method?: string; reference?: string })); break;
+    case "setFeature": {
+      const m = signedIn(actor); admin(actor);
+      run(() => ops.setFeature(s, str(a0, "feature"), args[1] === true, m.email));
+      break;
+    }
     case "waiveServiceFee": admin(actor); run(() => ops.waiveServiceFee(s, str(a0, "fee"), String(args[1] ?? ""))); break;
 
     case "setShelfSuspended": {
