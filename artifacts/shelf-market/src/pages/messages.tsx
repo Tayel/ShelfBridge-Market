@@ -82,7 +82,7 @@ function Composer({ agreed, onSend, placeholder }: { agreed: boolean; onSend: (b
   return (
     <div className="space-y-2">
       <textarea rows={3} maxLength={MAX} value={body} onChange={(e) => setBody(e.target.value)} placeholder={placeholder} className={inputCls} data-testid="input-message" />
-      {!agreed && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" data-testid="checkbox-message-terms" /><span>{MESSAGE_TERMS}</span></label>}
+      {!agreed && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" data-testid="checkbox-message-terms" /><span>{MESSAGE_TERMS} <Link href="/privacy" className="underline">Privacy Policy</Link> · <Link href="/terms" className="underline">Terms, section 9</Link></span></label>}
       <div className="flex items-center gap-2">
         <span className="flex-1 text-xs text-muted-foreground">{body.length}/{MAX}</span>
         <PrimaryButton disabled={busy || !body.trim() || (!agreed && !consent)} onClick={() => void send()} data-testid="button-send-message"><Send className="h-4 w-4" />Send</PrimaryButton>

@@ -105,14 +105,13 @@ server refuses the module's actions for everyone except the InRaf team, and the 
 | `salesReporting` | The shop reports each month's sales per shelf (owner portal → Orders & sales); the maker confirms or disputes (maker portal → Sales & orders); a disputed month can be corrected | `salesReports` in the document, `mkt_sales_reports` in the table copy |
 | `messaging` | Makers write to shops from the shop page; conversations at `/messages`; reported messages in Admin → Messages | Own tables `msg_threads`, `msg_messages`, `msg_reads` (`server/messages.ts`), never in the shared document |
 
-**Before switching on, on the live site:**
-- `map`: the map loads images from openstreetmap.org, which sees visitors' IP addresses. Add this to the Privacy
-  Policy first. OpenStreetMap's tile servers are for light use; if traffic grows, switch `TILE_URL` in
-  `src/components/street-map.tsx` to a paid tile provider.
-- `messaging`: the Privacy Policy and Terms should say that messages are stored, that the other side sees them, and
-  that the InRaf team may read a conversation when a message is reported or for legal duties. Every opening of a
-  conversation by the team is written to the action log. Include messages when answering access and erasure
-  requests. Deleting an account deletes its conversations.
+**Before switching on, on the live site:** the Privacy Policy and Terms version `2026-12-01.1` covers all four
+modules (drafted 1 December 2026). Have counsel review it first: the changes and open questions are in
+[docs/legal-review-2026-12.md](./docs/legal-review-2026-12.md). Then:
+- `map`: OpenStreetMap's tile servers are for light use; if traffic grows, switch `TILE_URL` in
+  `src/components/street-map.tsx` to a paid tile provider (and update Privacy §4).
+- `messaging`: every opening of a conversation by the team is written to the action log. Include messages when
+  answering access and erasure requests. Deleting an account deletes its conversations.
 - `makerProfiles`: published profiles are public by design. The maker can unpublish at any time.
 
 ## Tests

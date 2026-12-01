@@ -61,6 +61,8 @@ export function Terms() {
           <li>You may refuse products that break the law, your own rules or the contract.</li>
           <li>If you offer your own products or surplus stock, you confirm they are legal to sell, safe, correctly labelled and stored as their label requires. Expired products are never accepted; products with a date need at least 7 days of shelf life left, and food and beauty products need their expiry or best-before date. Applications are reviewed by InRaf before anything is offered for sale.</li>
           <li>Earnings shown while you apply are estimates from your own prices, not a promise.</li>
+          <li>If you place your shop on the map, the pin must show where the shop really is.</li>
+          <li><b>Monthly sales reports</b> you send a maker must be accurate and complete, including sales you did not record on InRaf. A report is your statement to the maker: InRaf does not audit it. The maker may confirm or dispute it, and you correct a disputed report in good faith. A confirmed report does not replace the payment terms of your contract.</li>
         </ul>
       </Section>
       <Section n={6} title="Makers">
@@ -68,6 +70,7 @@ export function Terms() {
           <li>You are responsible for your products: that they are legal where they are sold, safe, correctly labelled (including ingredients, origin and expiry dates) and that you hold any licence they need.</li>
           <li>You remove expired, recalled or rejected goods within 48 hours, and collect unsold stock when a contract ends.</li>
           <li>You are responsible for the taxes on your own sales.</li>
+          <li>If you publish a <b>brand profile</b>, it must be true and yours: your own brand, a logo and photos you have the right to use, and no misleading claims (for example “organic”, “handmade” or health benefits you can’t support). InRaf may hide a profile that breaks these rules. Shops that InRaf suggests for your products are a match by category and place, not a promise of sales.</li>
         </ul>
       </Section>
       <Section n={7} title="Shelf rental contracts">
@@ -91,13 +94,21 @@ export function Terms() {
         </ul>
         <p>We may remove content, suspend a store, product or account, or end a contract on the platform when these rules are broken.</p>
       </Section>
-      <Section n={9} title="Photos and content">
-        <p>You keep the rights to the photos and text you upload, and allow InRaf to show them on inraf.com to run and promote the marketplace while your listing is active.</p>
+      <Section n={9} title="Messages between makers and shops">
+        <ul>
+          <li>Use messages to discuss shelves, products and rentals on InRaf. Be honest and respectful: no harassment, spam or advertising for other services.</li>
+          <li>Don’t use messages to arrange payments, signatures or rentals outside InRaf to avoid a contract, a fee or a law, and don’t send or ask for bank details, passwords or identity documents.</li>
+          <li>Report a message that breaks these rules. The InRaf team may read a reported conversation, remove messages, and limit or suspend messaging or an account (see the <Link href="/privacy" className="text-primary underline">Privacy Policy</Link>).</li>
+          <li>To prevent abuse, there are limits on how many messages and new conversations an account can send.</li>
+        </ul>
       </Section>
-      <Section n={10} title="Liability">
+      <Section n={10} title="Photos and content">
+        <p>You keep the rights to the photos and text you upload, including your brand profile, and allow InRaf to show them on inraf.com to run and promote the marketplace while your listing or profile is published. Messages are only used to deliver them and as described in the Privacy Policy.</p>
+      </Section>
+      <Section n={11} title="Liability">
         <p>InRaf provides the platform with reasonable care but is not a party to sales between makers and shoppers, and is not responsible for a product’s quality or safety, or for a store owner’s or maker’s own obligations. Nothing in these terms limits rights you have under consumer protection law that cannot be limited.</p>
       </Section>
-      <Section n={11} title="Changes and contact">
+      <Section n={12} title="Changes and contact">
         <p>We may update these terms; we will show the new date here and ask you to agree again at your next sign-in when the change matters. Questions or complaints: <Mailto />.</p>
       </Section>
     </LegalPage>
@@ -115,19 +126,32 @@ export function Privacy() {
           <li><b>Account:</b> your email address and name.</li>
           <li><b>Store owners and makers:</b> business name, address, contact person, phone or WhatsApp number, registration number, shop, product and stock details, and photos.</li>
           <li><b>Activity:</b> contracts, signatures (typed names with time), invoices, orders, refunds, notifications and a record of actions taken.</li>
+          <li><b>Brand profile</b> (makers who publish one): brand name, logo, story, city and country, what you make, who your customers are, and your website and Instagram name.</li>
+          <li><b>Messages</b> between makers and shops: what you write, who sent it and when, whether it has been read, and any report made about a message.</li>
+          <li><b>Shop location:</b> the map pin a store owner places for their shop.</li>
+          <li><b>Monthly sales reports:</b> the sales a store reports to a maker for a shelf, and the maker’s confirmation or dispute.</li>
           <li><b>Technical:</b> two cookies that are needed for the site to work — one keeps you signed in, one links an anonymous shopper to their own orders — and the IP address used to request a sign-in link (to stop abuse). No advertising or tracking cookies.</li>
         </ul>
+        <p>We also keep a <b>history of changes</b> to marketplace records (what changed and when), so we can find mistakes and recover data.</p>
       </Section>
       <Section n={3} title="Why we use it">
         <ul>
           <li>To run your account and the contracts and orders you make (performing our agreement with you).</li>
           <li>To review stores before they are shown, keep the marketplace safe and screen store owners and makers against sanctions lists (legal obligations and legitimate interest).</li>
           <li>To send sign-in links and service messages. We do not send marketing without your consent.</li>
+          <li>To show your <b>brand profile</b> publicly, because you chose to publish it (your consent). You can withdraw it at any time by unpublishing it in your portal.</li>
+          <li>To deliver <b>messages</b> between makers and shops (performing our agreement with you). We do not read messages routinely and never use them for advertising. The InRaf team opens a conversation only when a message is reported to us, to prevent fraud, abuse or payments outside InRaf, or when the law requires it (legitimate interest and legal obligations, including anti-money-laundering rules). Every time the team opens a conversation, it is logged.</li>
+          <li>To let stores and makers agree each month’s <b>sales figures</b> (performing the rental contract).</li>
+          <li>To produce <b>statistics about the marketplace</b>, such as typical rents or what sells in an area (legitimate interest). We only publish figures for groups large enough that no single person, shop or maker can be identified.</li>
         </ul>
       </Section>
       <Section n={4} title="Who sees it">
         <ul>
           <li>The people you deal with see your name and the details needed for the contract or order. Registration numbers are only seen by you and InRaf.</li>
+          <li><b>Anyone</b> can see a published brand profile, and a shop’s map pin together with its listing. Your email address is never shown.</li>
+          <li><b>Messages</b> are seen by the maker and the shop in the conversation, and by the InRaf team only as described in section 3.</li>
+          <li><b>Sales reports</b> are seen by the store, the maker on that shelf and InRaf.</li>
+          <li><b>Maps:</b> when you open a map on InRaf, your browser loads the map images from OpenStreetMap (tile.openstreetmap.org), run by the OpenStreetMap Foundation, which receives your IP address and browser details to send them. Its <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noreferrer" className="text-primary underline">privacy policy</a> applies to that. Nothing is loaded from OpenStreetMap until you view a map.</li>
           <li>Service providers who host and run InRaf for us: Vercel (hosting), Neon (database) and Resend (email). They process data only on our instructions.</li>
           <li>Authorities, when the law requires it.</li>
         </ul>
@@ -135,9 +159,10 @@ export function Privacy() {
       </Section>
       <Section n={5} title="How long we keep it">
         <p>Account data while your account is open. Contracts, invoices and order records for as long as tax and commercial law require in the relevant country. Sign-in links expire after 15 minutes; sessions after 30 days.</p>
+        <p>A brand profile until you unpublish or delete it (a private draft stays with your account). Messages for as long as both accounts in the conversation exist; when either account is deleted, the conversation is deleted, unless we must keep a reported message for an investigation or a legal claim. Sales reports as long as the contract records they belong to. The history of changes is kept as long as the records it describes; when we erase your data at your request, we also remove your personal details from that history.</p>
       </Section>
       <Section n={6} title="Your rights">
-        <p>You can ask to access, correct or delete your data, to receive a copy, or to object to or restrict how we use it. Use the <Link href="/privacy/data-rights" className="text-primary underline">data rights form</Link> (you get a reference and the date we will answer by) or write to <Mailto />. We answer within one month; if a request is complex we may extend this once and will tell you why. Some records we must keep by law.</p>
+        <p>You can ask to access, correct or delete your data, to receive a copy, or to object to or restrict how we use it. Use the <Link href="/privacy/data-rights" className="text-primary underline">data rights form</Link> (you get a reference and the date we will answer by) or write to <Mailto />. We answer within one month; if a request is complex we may extend this once and will tell you why. Some records we must keep by law. A request for your data includes your messages and the history of changes about you. You can unpublish your brand profile yourself at any time.</p>
         <p>You can also complain to your data protection authority: in the UAE the UAE Data Office, in Egypt the Personal Data Protection Center, in Türkiye the Personal Data Protection Authority (KVKK), in Hungary the NAIH, and in Portugal the CNPD.</p>
       </Section>
       <Section n={7} title="Children">

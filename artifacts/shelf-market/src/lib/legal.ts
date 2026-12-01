@@ -18,5 +18,7 @@ export const COMPANY = {
 };
 
 /** Bump when the Terms or Privacy Policy change in substance: people agree again at their next sign-in. */
-export const TERMS_VERSION = "2026-11-27.1";
-export const TERMS_UPDATED = "30 November 2026";
+// 2026-12-01.1: brand profiles, messages, map pins and OpenStreetMap, monthly sales reports, history of changes,
+// marketplace statistics. Drafted for counsel's review (docs/legal-review-2026-12.md) before it goes live.
+export const TERMS_VERSION = "2026-12-01.1";
+export const TERMS_UPDATED = "1 December 2026";
