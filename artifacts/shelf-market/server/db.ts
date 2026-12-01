@@ -9,6 +9,7 @@ import type { State } from "../src/lib/types";
 import { seedState } from "../src/lib/seed";
 import { normalize } from "../src/lib/state";
 import { nowIso } from "../src/lib/util";
+import { MIRROR_SCHEMA, type MirrorReport, checkMirror, mirrorChange, mirrorStatus } from "./mirror";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }
@@ -96,6 +97,7 @@ export function ready() {
       await c.query("select pg_advisory_lock(7310)");
       await c.query(SCHEMA);
       await checkDatabaseRole(c);
+      await c.query(MIRROR_SCHEMA);
     } finally {
       await c.query("select pg_advisory_unlock(7310)").catch(() => {});
       c.release();
@@ -129,10 +131,14 @@ export async function changeState<T>(fn: (draft: State) => T): Promise<{ result:
   const c = await getPool().connect();
   try {
     await c.query("begin");
-    const r = await c.query<{ data: State }>("select data from app_state where id = 1 for update");
-    const draft = normalize(r.rows[0].data);
+    const r = await c.query<{ data: State; version: string }>("select data, version from app_state where id = 1 for update");
+    const stored = r.rows[0].data;
+    // normalize() reuses arrays of what it is given, so the stored copy is cloned first and stays as it was.
+    const draft = normalize(structuredClone(stored));
     const result = fn(draft);
     await c.query("update app_state set data = $1, version = version + 1, updated_at = now() where id = 1", [JSON.stringify(draft)]);
+    // The table copy (server/mirror.ts). It never fails the change: errors are recorded and caught up later.
+    await mirrorChange(c, stored as never, draft as never, Number(r.rows[0].version) + 1);
     await c.query("commit");
     return { result, state: draft };
   } catch (e) {
@@ -141,6 +147,36 @@ export async function changeState<T>(fn: (draft: State) => T): Promise<{ result:
   } finally {
     c.release();
   }
+}
+
+/**
+ * Compare the table copy with the marketplace document (the daily check, and the admin console's "Check now").
+ * Holds the document's row lock for the duration, so the two can't change underneath; brings a mirror that is
+ * merely behind in step, and with `repair` rebuilds it from the document.
+ */
+export async function runMirrorCheck(opts: { repair?: boolean } = {}): Promise<MirrorReport> {
+  await ready();
+  const c = await getPool().connect();
+  try {
+    await c.query("begin");
+    const r = await c.query<{ data: State; version: string }>("select data, version from app_state where id = 1 for update");
+    // No marketplace yet (a new database): nothing to compare, and a check never creates one.
+    if (!r.rows[0]) { await c.query("commit"); return { ok: true, documentVersion: 0, mirrorVersion: -1, caughtUp: false, repaired: false, records: 0, differences: [], differenceCount: 0 }; }
+    const report = await checkMirror(c, r.rows[0].data as never, Number(r.rows[0].version), opts);
+    await c.query("commit");
+    return report;
+  } catch (e) {
+    await c.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+export async function readMirrorStatus() {
+  await ready();
+  const c = await getPool().connect();
+  try { return await mirrorStatus(c); } finally { c.release(); }
 }
 
 export async function logAction(actor: string, action: string, ok: boolean, error?: string) {

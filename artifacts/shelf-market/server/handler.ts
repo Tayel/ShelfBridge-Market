@@ -16,6 +16,9 @@
  *   POST /api/admin/data-requests/:id { status?, note?, extend? }
  *   GET  /api/admin/accounts          accounts and freezes (InRaf team)
  *   POST /api/admin/freeze            { userId, on, reason } → silent MLRO freeze; nothing is sent to the account
+ *   GET  /api/admin/mirror            the table copy of the marketplace: in step? last daily check (InRaf team)
+ *   POST /api/admin/mirror            { repair? } → compare it with the document now (and rebuild it with repair)
+ *   GET  /api/cron/mirror-check       the daily comparison (Vercel Cron, Authorization: Bearer $CRON_SECRET)
  *   GET  /api/compliance/feed         the full compliance feed for the In-Raf FinCrime OS (server to server,
  *                                     Authorization: Bearer $COMPLIANCE_FEED_TOKEN)
  */
@@ -24,7 +27,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { buildComplianceFeed } from "../src/lib/feed";
 import * as ops from "../src/lib/ops";
 import { DemoError } from "../src/lib/ops";
-import { HttpError, changeState, databaseUrl, logAction, q, readState } from "./db";
+import { HttpError, changeState, databaseUrl, logAction, q, readMirrorStatus, readState, runMirrorCheck } from "./db";
 import { type Me, appOrigin, currentUser, logout, requestLink, updateName, verifyLink, visitorId } from "./auth";
 import { type Actor, applyAction, ensureHolder } from "./policy";
 import { viewFor } from "./view";
@@ -60,6 +63,15 @@ async function savedOf(me: Me | null) {
   return r.rows.map((x) => x.shop_id);
 }
 
+/** Vercel Cron sends `Authorization: Bearer $CRON_SECRET` when that variable is set on the project. */
+function checkCronKey(req: Req) {
+  const want = process.env.CRON_SECRET ?? "";
+  if (want.length < 16) throw new HttpError(503, "Scheduled checks aren't set up on this server (CRON_SECRET).");
+  const got = String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+  const h = (x: string) => createHash("sha256").update(x).digest();
+  if (!got || !timingSafeEqual(h(got), h(want))) throw new HttpError(401, "Wrong or missing cron key.");
+}
+
 /** The FinCrime OS reads the whole marketplace with a shared key, never with a browser session. */
 function checkFeedKey(req: Req) {
   const want = process.env.COMPLIANCE_FEED_TOKEN ?? "";
@@ -85,6 +97,11 @@ export default async function handler(req: Req, res: ServerResponse) {
       checkFeedKey(req);
       return send(res, 200, buildComplianceFeed(await readState(), { live: true }));
     }
+    if (path === "/api/cron/mirror-check" && method === "GET") {
+      checkCronKey(req);
+      const report = await runMirrorCheck();
+      return send(res, 200, { ok: report.ok, report });
+    }
     if (path === "/api/auth/verify" && method === "GET") {
       const r = await verifyLink(req, res, url.searchParams.get("token") ?? "");
       res.statusCode = 302;
@@ -104,6 +121,15 @@ export default async function handler(req: Req, res: ServerResponse) {
     const dr = path.match(/^\/api\/admin\/data-requests\/(\d+)$/);
     if (dr && method === "POST") { checkWrite(req); const m = isAdmin(); return send(res, 200, { ok: true, request: await updateDataRequest(m, dr[1], await readBody(req)) }); }
     if (path === "/api/admin/accounts" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, accounts: await listAccounts() }); }
+    if (path === "/api/admin/mirror" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, status: await readMirrorStatus() }); }
+    if (path === "/api/admin/mirror" && method === "POST") {
+      checkWrite(req);
+      const m = isAdmin();
+      const repair = (await readBody(req)).repair === true;
+      const report = await runMirrorCheck({ repair });
+      await logAction(m.email, repair ? "mirrorRepair" : "mirrorCheck", true);
+      return send(res, 200, { ok: true, report, status: await readMirrorStatus() });
+    }
     if (path === "/api/admin/freeze" && method === "POST") {
       checkWrite(req);
       const m = isAdmin();

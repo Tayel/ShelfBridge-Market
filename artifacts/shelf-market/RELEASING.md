@@ -72,6 +72,26 @@ The restore tool refuses a database that already has data and the database the b
 row counts and the marketplace document. Run the drill now and then into a throwaway database (not staging,
 which should never hold real people's data).
 
+## Moving the marketplace into tables (Stage 1)
+
+The marketplace is one JSON document in `app_state`, which the site reads. Since Stage 1 every change is also
+written record by record into `mkt_*` tables (shops, shelves, makers, contracts, invoices, products, orders,
+ledger, …) plus `mkt_history`, which can only be added to. This happens in the same transaction, in a savepoint:
+if the copy fails, the marketplace change still saves and the failure shows in Admin → Data copy.
+
+- **Nothing reads the tables yet.** Later stages switch reads over one module at a time, only after the nightly
+  check has matched for a good while (aim: 30 days without differences on production).
+- **First deploy:** the copy is empty until the first change after the deploy, which writes everything (marked
+  `catch-up` in the history). Or press "Check now" in Admin → Data copy, or run `DATABASE_URL=… pnpm db:mirror`.
+- **Nightly check:** Vercel Cron calls `/api/cron/mirror-check` at 03:30 UTC (`vercel.json`). Set `CRON_SECRET` in
+  Production first. Differences at the same version are reported, not silently fixed; "Rebuild" (or
+  `pnpm db:mirror --repair`) rebuilds the copy from the document, which is never changed.
+- **Emergency switch:** `MIRROR_WRITES=off` in Vercel stops the copy; the next check catches it up.
+- **History and erasure:** `mkt_history` refuses updates, deletes and truncation. The one exception is blanking a
+  record's personal details for an erasure request, which needs `set local inraf.history_redaction = 'on'` and
+  must set `redacted_at`. Copies of personal data are also kept in `mkt_history`; include it when answering
+  access and erasure requests.
+
 ## Tests
 
 ```bash

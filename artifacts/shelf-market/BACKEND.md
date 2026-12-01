@@ -16,6 +16,7 @@ The site has two modes, chosen at build time by `VITE_BACKEND`:
 | What each person may see | `server/view.ts` |
 | Sign-in (email magic link, 30-day HttpOnly session cookie) | `server/auth.ts` |
 | Database (Postgres; tables are created automatically on first request) | `server/db.ts` |
+| Table copy of the marketplace (Stage 1: `mkt_*` tables, append-only `mkt_history`, nightly check) | `server/mirror.ts`; status in Admin → Data copy |
 | Browser side | `src/lib/store.ts` (`call`, `refresh`, `useSession`, `auth`) and `src/pages/signin.tsx` |
 
 Locally, `pnpm dev` serves the API from the Vite dev server. Put these in `.env.development.local`, which git ignores:
@@ -38,6 +39,8 @@ Without `RESEND_API_KEY`, local sign-in shows the link on screen. In production 
 | `RESEND_API_KEY` | From resend.com, after verifying the inraf.com domain |
 | `EMAIL_FROM` | e.g. `InRaf <login@inraf.com>` (a verified sender) |
 | `VITE_BACKEND` | `api` |
+| `CRON_SECRET` | A long random value (at least 16 characters). Vercel Cron sends it to `/api/cron/mirror-check`, the nightly comparison of the table copy. Without it that check is refused, and nothing else is affected |
+| `MIRROR_WRITES` | Leave unset. `off` stops writing the table copy (an emergency switch; the next check catches it up) |
 
 Preview deployments must use their own staging database; see RELEASING.md. The server labels each database
 `production` or `staging` on first use and refuses to run on the wrong one.

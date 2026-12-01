@@ -13,7 +13,8 @@
     "check": "pnpm run typecheck && pnpm run typecheck:server && pnpm run typecheck:tests && pnpm test",
     "typecheck:tests": "tsc -p tests/tsconfig.json --noEmit",
     "db:backup": "node scripts/run-ts.mjs server/tools/backup.ts",
-    "db:restore": "node scripts/run-ts.mjs server/tools/restore.ts"
+    "db:restore": "node scripts/run-ts.mjs server/tools/restore.ts",
+    "db:mirror": "node scripts/run-ts.mjs server/tools/mirror.ts"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

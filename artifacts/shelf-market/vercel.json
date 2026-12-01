@@ -23,5 +23,11 @@
       "includeFiles": "server-dist/**",
       "maxDuration": 15
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/mirror-check",
+      "schedule": "30 3 * * *"
+    }
+  ]
 }

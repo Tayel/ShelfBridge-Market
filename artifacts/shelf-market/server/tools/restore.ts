@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { SCHEMA } from "../db";
 import { COMPLIANCE_SCHEMA } from "../compliance";
+import { MIRROR_SCHEMA } from "../mirror";
 import { identityOf } from "./shared";
 
 const file = process.argv[2];
@@ -26,7 +27,8 @@ if (identityOf(url) === b.source) { console.error("Refusing: the target is the s
 const ORDER = ["users", "login_tokens", "sessions", "saved_shops", "app_state", "action_log", "data_requests", "account_freezes"];
 const tables = [...ORDER.filter((t) => b.tables[t]), ...Object.keys(b.tables).filter((t) => !ORDER.includes(t)).sort()];
 const quote = (n: string) => `"${n.replace(/"/g, "")}"`;
-const cell = (v: unknown) => (v !== null && typeof v === "object" && !(v instanceof Date) ? JSON.stringify(v) : v);
+// JSON columns get their value as JSON text, even plain strings and numbers (a bare string isn't valid JSON input).
+const cell = (v: unknown, json: boolean) => (v === null || v === undefined ? null : json ? JSON.stringify(v) : typeof v === "object" && !(v instanceof Date) ? JSON.stringify(v) : v);
 
 const c = new pg.Client({ connectionString: url });
 await c.connect();
@@ -39,12 +41,15 @@ try {
   await c.query("begin");
   await c.query(SCHEMA);
   await c.query(COMPLIANCE_SCHEMA);
+  await c.query(MIRROR_SCHEMA);
   for (const t of tables) {
     const { columns, rows } = b.tables[t];
     if (!(await has(t))) { console.warn(`  skipping ${t}: the app doesn't create this table`); continue; }
+    const types = new Map((await c.query<{ column_name: string; data_type: string }>("select column_name, data_type from information_schema.columns where table_schema = 'public' and table_name = $1", [t])).rows.map((x) => [x.column_name, x.data_type]));
+    const json = columns.map((col) => ["json", "jsonb"].includes(types.get(col) ?? ""));
     for (let i = 0; i < rows.length; i += 200) {
       const vals: unknown[] = [];
-      const tuples = rows.slice(i, i + 200).map((r) => `(${r.map((v) => { vals.push(cell(v)); return `$${vals.length}`; }).join(", ")})`);
+      const tuples = rows.slice(i, i + 200).map((r) => `(${r.map((v, j) => { vals.push(cell(v, json[j])); return `$${vals.length}`; }).join(", ")})`);
       await c.query(`insert into ${quote(t)} (${columns.map(quote).join(", ")}) values ${tuples.join(", ")}`, vals);
     }
     // Keep auto-numbered ids moving on from the restored rows.
