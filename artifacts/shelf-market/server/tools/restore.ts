@@ -14,6 +14,7 @@ import { SCHEMA } from "../db";
 import { COMPLIANCE_SCHEMA } from "../compliance";
 import { MIRROR_SCHEMA } from "../mirror";
 import { MESSAGES_SCHEMA } from "../messages";
+import { ERRORS_SCHEMA } from "../errors";
 import { identityOf } from "./shared";
 
 const file = process.argv[2];
@@ -44,6 +45,7 @@ try {
   await c.query(COMPLIANCE_SCHEMA);
   await c.query(MIRROR_SCHEMA);
   await c.query(MESSAGES_SCHEMA);
+  await c.query(ERRORS_SCHEMA);
   for (const t of tables) {
     const { columns, rows } = b.tables[t];
     if (!(await has(t))) { console.warn(`  skipping ${t}: the app doesn't create this table`); continue; }

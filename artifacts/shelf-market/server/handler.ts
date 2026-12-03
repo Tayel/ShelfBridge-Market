@@ -25,6 +25,9 @@
  *   POST /api/messages/report         { messageId, reason }
  *   GET  /api/admin/messages          reported messages (InRaf team)
  *   POST /api/admin/messages/:id      mark a report reviewed
+ *   POST /api/client-errors           { message, stack?, path? } → a crash in a visitor's browser (server/errors.ts)
+ *   GET  /api/admin/errors            recorded errors, newest first (InRaf team)
+ *   POST /api/admin/errors/:id        { resolved } → mark fixed (an email comes again if it returns)
  *   GET  /api/compliance/feed         the full compliance feed for the In-Raf FinCrime OS (server to server,
  *                                     Authorization: Bearer $COMPLIANCE_FEED_TOKEN)
  */
@@ -38,6 +41,7 @@ import { type Me, appOrigin, currentUser, logout, requestLink, updateName, verif
 import { type Actor, applyAction, ensureHolder } from "./policy";
 import { viewFor } from "./view";
 import { getThread, listThreads, markReviewed, reportMessage, reportedMessages, sendMessage } from "./messages";
+import { listErrors, purgeOldErrors, recordBrowserError, recordError, setResolved } from "./errors";
 import { ALLOWED_WHILE_FROZEN, NEUTRAL_REFUSAL, frozenUserIds, listAccounts, listDataRequests, myDataRequests, setFreeze, submitDataRequest, updateDataRequest } from "./compliance";
 
 type Req = IncomingMessage & { body?: unknown };
@@ -107,6 +111,8 @@ export default async function handler(req: Req, res: ServerResponse) {
     if (path === "/api/cron/mirror-check" && method === "GET") {
       checkCronKey(req);
       const report = await runMirrorCheck();
+      if (!report.ok) await recordError({ source: "check", message: "Nightly check: the table copy differs from the marketplace", detail: JSON.stringify(report).slice(0, 3000), path: "/api/cron/mirror-check" });
+      await purgeOldErrors();
       return send(res, 200, { ok: report.ok, report });
     }
     if (path === "/api/auth/verify" && method === "GET") {
@@ -115,6 +121,8 @@ export default async function handler(req: Req, res: ServerResponse) {
       res.setHeader("Location", r.ok ? r.next : "/signin?expired=1");
       return res.end();
     }
+
+    if (path === "/api/client-errors" && method === "POST") { checkWrite(req); return send(res, 200, await recordBrowserError(await readBody(req))); }
 
     const principalVisitor = visitorId(req, res);
     const me = await currentUser(req);
@@ -137,6 +145,10 @@ export default async function handler(req: Req, res: ServerResponse) {
     if (path === "/api/admin/messages" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, reports: await reportedMessages(await readState()) }); }
     const rv = path.match(/^\/api\/admin\/messages\/(\d+)$/);
     if (rv && method === "POST") { checkWrite(req); await markReviewed(isAdmin(), rv[1]); return send(res, 200, { ok: true }); }
+
+    if (path === "/api/admin/errors" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, errors: await listErrors() }); }
+    const er = path.match(/^\/api\/admin\/errors\/(\d+)$/);
+    if (er && method === "POST") { checkWrite(req); const a = isAdmin(); await setResolved(er[1], a.email, (await readBody(req)).resolved === true); return send(res, 200, { ok: true, errors: await listErrors() }); }
 
     if (path === "/api/admin/mirror" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, status: await readMirrorStatus() }); }
     if (path === "/api/admin/mirror" && method === "POST") {
@@ -205,6 +217,7 @@ export default async function handler(req: Req, res: ServerResponse) {
   } catch (e) {
     if (e instanceof HttpError) return send(res, e.status, { ok: false, error: e.message, code: e.code });
     console.error("[api]", e);
+    await recordError({ source: "server", message: e instanceof Error ? e.message : String(e), detail: `${method} ${path}\n${e instanceof Error ? e.stack ?? "" : ""}`, path });
     return send(res, 500, { ok: false, error: "Something went wrong on our side. Please try again." });
   }
 }

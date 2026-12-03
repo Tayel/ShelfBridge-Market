@@ -21,4 +21,6 @@ export const COMPANY = {
 // 2026-12-01.1: brand profiles, messages, map pins and OpenStreetMap, monthly sales reports, history of changes,
 // marketplace statistics. Drafted for counsel's review (docs/legal-review-2026-12.md) before it goes live.
 export const TERMS_VERSION = "2026-12-01.1";
-export const TERMS_UPDATED = "1 December 2026";
+// 3 December 2026: Privacy Policy adds visit statistics (Vercel Web Analytics, no cookies) and error reports. No new
+// agreement needed: no new kind of personal data beyond technical data, and no new provider.
+export const TERMS_UPDATED = "3 December 2026";

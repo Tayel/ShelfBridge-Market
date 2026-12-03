@@ -131,6 +131,8 @@ export function Privacy() {
           <li><b>Shop location:</b> the map pin a store owner places for their shop.</li>
           <li><b>Monthly sales reports:</b> the sales a store reports to a maker for a shelf, and the maker’s confirmation or dispute.</li>
           <li><b>Technical:</b> two cookies that are needed for the site to work — one keeps you signed in, one links an anonymous shopper to their own orders — and the IP address used to request a sign-in link (to stop abuse). No advertising or tracking cookies.</li>
+          <li><b>Visit statistics:</b> Vercel Web Analytics counts page views: the page address (without anything after a “?”), the site you came from, your country, and your browser, device type and operating system. It sets no cookies and doesn’t identify you.</li>
+          <li><b>Error reports:</b> when a page fails in your browser or on our servers, we record the error message, where in our code it happened and the page address. Email addresses, sign-in links and anything after a “?” are removed before it is stored.</li>
         </ul>
         <p>We also keep a <b>history of changes</b> to marketplace records (what changed and when), so we can find mistakes and recover data.</p>
       </Section>
@@ -143,6 +145,7 @@ export function Privacy() {
           <li>To deliver <b>messages</b> between makers and shops (performing our agreement with you). We do not read messages routinely and never use them for advertising. The InRaf team opens a conversation only when a message is reported to us, to prevent fraud, abuse or payments outside InRaf, or when the law requires it (legitimate interest and legal obligations, including anti-money-laundering rules). Every time the team opens a conversation, it is logged.</li>
           <li>To let stores and makers agree each month’s <b>sales figures</b> (performing the rental contract).</li>
           <li>To produce <b>statistics about the marketplace</b>, such as typical rents or what sells in an area (legitimate interest). We only publish figures for groups large enough that no single person, shop or maker can be identified.</li>
+          <li>To keep InRaf working and improve it: <b>error reports</b> tell us when something breaks, and <b>visit statistics</b> tell us which pages are used (legitimate interest). Neither is used to build a profile of you or for advertising.</li>
         </ul>
       </Section>
       <Section n={4} title="Who sees it">
@@ -152,7 +155,7 @@ export function Privacy() {
           <li><b>Messages</b> are seen by the maker and the shop in the conversation, and by the InRaf team only as described in section 3.</li>
           <li><b>Sales reports</b> are seen by the store, the maker on that shelf and InRaf.</li>
           <li><b>Maps:</b> when you open a map on InRaf, your browser loads the map images from OpenStreetMap (tile.openstreetmap.org), run by the OpenStreetMap Foundation, which receives your IP address and browser details to send them. Its <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noreferrer" className="text-primary underline">privacy policy</a> applies to that. Nothing is loaded from OpenStreetMap until you view a map.</li>
-          <li>Service providers who host and run InRaf for us: Vercel (hosting), Neon (database) and Resend (email). They process data only on our instructions.</li>
+          <li>Service providers who host and run InRaf for us: Vercel (hosting and visit statistics), Neon (database) and Resend (email, including error alerts to our team). They process data only on our instructions.</li>
           <li>Authorities, when the law requires it.</li>
         </ul>
         <p>Our providers may store data outside your country (for example in the United States or the EU). Where the law requires, we use safeguards such as standard contractual clauses.</p>
@@ -160,6 +163,7 @@ export function Privacy() {
       <Section n={5} title="How long we keep it">
         <p>Account data while your account is open. Contracts, invoices and order records for as long as tax and commercial law require in the relevant country. Sign-in links expire after 15 minutes; sessions after 30 days.</p>
         <p>A brand profile until you unpublish or delete it (a private draft stays with your account). Messages for as long as both accounts in the conversation exist; when either account is deleted, the conversation is deleted, unless we must keep a reported message for an investigation or a legal claim. Sales reports as long as the contract records they belong to. The history of changes is kept as long as the records it describes; when we erase your data at your request, we also remove your personal details from that history.</p>
+        <p>Error reports for up to 6 months. Visit statistics are kept by Vercel only as counts and totals.</p>
       </Section>
       <Section n={6} title="Your rights">
         <p>You can ask to access, correct or delete your data, to receive a copy, or to object to or restrict how we use it. Use the <Link href="/privacy/data-rights" className="text-primary underline">data rights form</Link> (you get a reference and the date we will answer by) or write to <Mailto />. We answer within one month; if a request is complex we may extend this once and will tell you why. Some records we must keep by law. A request for your data includes your messages and the history of changes about you. You can unpublish your brand profile yourself at any time.</p>

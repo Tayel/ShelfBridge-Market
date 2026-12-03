@@ -116,6 +116,16 @@ modules (drafted 1 December 2026). Have counsel review it first: the changes and
   answering access and erasure requests. Deleting an account deletes its conversations.
 - `makerProfiles`: published profiles are public by design. The maker can unpublish at any time.
 
+## Error alerts and visit statistics
+
+- **Error alerts** (`server/errors.ts`): unexpected server errors (500s), crashes in visitors' browsers
+  (`src/lib/report-error.ts`) and nightly-check differences are grouped in `app_errors`, listed in Admin → Errors,
+  and emailed to `ADMIN_EMAILS` through Resend: the first time a kind appears, when it returns after "Mark fixed",
+  and at most once per kind every 6 hours (20 emails a day in total). Messages are stored without email addresses,
+  tokens or query strings. Rows older than 6 months are deleted by the nightly cron.
+- **Visit statistics:** Vercel Web Analytics (`<Analytics>` in `src/App.tsx`, live mode only), enabled on the
+  project. Query strings and fragments are stripped before sending. Vercel → shelf-market → Analytics.
+
 ## Tests
 
 ```bash

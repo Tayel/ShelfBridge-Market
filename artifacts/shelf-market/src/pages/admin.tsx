@@ -14,6 +14,7 @@ import { ServiceFeeList } from "@/components/service-fee";
 import { CaseCard } from "@/components/store-ops";
 import { DataRequestsPanel, FreezePanel } from "@/components/admin-compliance";
 import { MirrorPanel } from "@/components/admin-mirror";
+import { ErrorsPanel } from "@/components/admin-errors";
 import { AdminMessagesPanel } from "@/pages/messages";
 import {
   awaitingVersion, contractStatus, executedVersion, expiresSoon, holderMoney, invoiceStatus, isLowStock, reconcile, shelfBlockReason, shelfLabel, slotsOf,
@@ -272,7 +273,7 @@ export default function Admin() {
           { id: "pricing", label: "Pricing & fees", count: st.serviceFees.filter((f) => f.reported && !f.paidAt && !f.voidedAt && !f.waived).length },
           { id: "finance", label: "Finance", count: refunds },
           { id: "features", label: "Features" },
-          ...(LIVE ? [{ id: "data-requests", label: "Data requests" }, { id: "freezes", label: "Freezes" }, { id: "messages", label: "Messages" }, { id: "data-copy", label: "Data copy" }] : []),
+          ...(LIVE ? [{ id: "data-requests", label: "Data requests" }, { id: "freezes", label: "Freezes" }, { id: "messages", label: "Messages" }, { id: "data-copy", label: "Data copy" }, { id: "errors", label: "Errors" }] : []),
           { id: "audit", label: "Audit" },
         ]} />
       </PageTitle>
@@ -372,6 +373,7 @@ export default function Admin() {
         {LIVE && tab === "data-requests" && <DataRequestsPanel />}
         {LIVE && tab === "freezes" && <FreezePanel />}
         {LIVE && tab === "data-copy" && <MirrorPanel />}
+        {LIVE && tab === "errors" && <ErrorsPanel />}
         {LIVE && tab === "messages" && <AdminMessagesPanel />}
 
         {tab === "audit" && (

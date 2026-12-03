@@ -42,3 +42,17 @@ Four new features (each off until the team switches it on) and two background ch
 5. **Statistics.** Is "groups large enough that no one can be identified" sufficient, or should the policy state a minimum group size?
 6. **Erasure and the history.** The history keeps changes; on erasure, personal details are blanked and the rest kept. Is that acceptable, given that some records must be kept by law?
 7. **Company details.** The policy names "Qistas Chain" with no registered address or number (left blank in `src/lib/legal.ts` until confirmed). The controller's full identity normally has to be stated.
+
+## Addendum, 3 December 2026: visit statistics and error reports
+
+Added to the Privacy Policy (§2 Technical, §3, §4 providers, §5 retention). The version number was not changed,
+so nobody is asked to agree again; only the "last updated" date moved to 3 December 2026.
+
+| Change | What it does with personal data |
+|---|---|
+| Visit statistics | Vercel Web Analytics: page address without the query string, referrer, country, browser, device type, operating system. No cookies. Vercel counts visitors with a value derived from the request that it doesn't keep beyond a day. |
+| Error reports | Server errors and browser crashes: error message, code location, page path. Email addresses, long tokens and query strings are removed before storage. Kept up to 6 months; emailed to the team (ADMIN_EMAILS) through Resend. |
+
+8. **Analytics without consent.** Is cookieless, aggregate analytics on legitimate interest acceptable in each
+   country (in particular under the ePrivacy rules in Hungary and Portugal, and KVKK), or is a consent banner needed?
+9. **Version.** Is updating the date without asking everyone to agree again enough for this change?

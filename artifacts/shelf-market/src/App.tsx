@@ -1,4 +1,6 @@
 import { StagingBanner } from "@/components/staging-banner";
+import { Analytics, type BeforeSend } from "@vercel/analytics/react";
+import { LIVE } from "@/lib/store";
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -42,6 +44,12 @@ import {
 } from 'wouter';
 
 const queryClient = new QueryClient();
+
+/** Page views for the team (Vercel Web Analytics: no cookies, no personal data). Only the path is sent: query
+ *  strings and fragments are dropped, so links that carry a token or an email are never recorded. */
+const stripQuery: BeforeSend = (event) => {
+  try { const u = new URL(event.url); return { ...event, url: `${u.origin}${u.pathname}` }; } catch { return null; }
+};
 
 function Router() {
   return (
@@ -115,6 +123,7 @@ function App() {
           <StagingBanner />
           <LiveGate><Router /></LiveGate>
         </WouterRouter>
+        {LIVE && <Analytics beforeSend={stripQuery} />}
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
