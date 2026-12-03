@@ -5,3 +5,5 @@ server-dist/
 
 # database backups contain personal data: never commit them
 backups/
+.vercel
+.env*

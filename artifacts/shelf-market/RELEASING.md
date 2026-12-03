@@ -21,17 +21,19 @@ These steps need account access, so they aren't automated. Never paste connectio
      instead of emailing.
    - Do **not** give Preview the `COMPLIANCE_FEED_TOKEN` of production.
 3. **Protect `main`.** GitHub → the repository → Settings → Branches → add a rule for `main`: require a pull request
-   and require the **shelf-market checks** status check to pass.
+   and require the **`checks`** status check to pass (the job in the "shelf-market checks" workflow).
 4. **Backups on the provider side.** In Neon, confirm point-in-time restore is on for the production database and
    note how many days it keeps.
 
-Until step 2 is done, **don't push any branch other than `main` or `develop` to GitHub**: Vercel would build a
-preview with whatever `DATABASE_URL` Preview has today. The app also protects against this itself (below), but
-don't rely on that alone.
-
-`develop` itself is safe to push: `vercel.json` has `git.deploymentEnabled.develop = false`, so Vercel builds
-nothing from it and GitHub only runs the checks. **Once step 2 is done**, remove that `git` block so `develop`
-gets its staging deployment.
+**Status (3 December 2026):**
+- Steps 1 and 2 are done. `inraf-staging` (Neon, free plan) is connected to Preview only.
+- The production database (`neon-sky-ridge`) serves Production and Development.
+- Preview has `VITE_BACKEND=api` and `ADMIN_EMAILS`.
+- Every branch pushed to GitHub, `develop` included, now gets a staging deployment on that database.
+- `CRON_SECRET` is set in Production.
+- Step 3 is not yet in effect: GitHub reports `main` unprotected.
+- Step 4: production is on Neon's Free plan, which keeps only a 6-hour restore window (Launch keeps up to 7 days).
+  Take a `pnpm db:backup` before every release.
 
 ## Built-in safety nets
 
