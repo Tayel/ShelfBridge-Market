@@ -10,7 +10,7 @@ const d: Dict = {
   "Terms of use": "Termos de utilização",
   "The rules for store owners, makers and shoppers on InRaf.": "As regras para donos de lojas, criadores e clientes na InRaf.",
   "Who we are": "Quem somos",
-  "InRaf (inraf.com) is operated by {operator} (“InRaf”, “we”). Contact us at {email}.": "A InRaf (inraf.com) é gerido pela {operator} (“InRaf”, “nós”). Contacta-nos através de {email}.",
+  "InRaf (inraf.com) is operated by {operator} (“InRaf”, “we”). Contact us at {email}.": "A InRaf (inraf.com) é gerida pela {operator} (“InRaf”, “nós”). Contacta-nos através de {email}.",
   "What InRaf is": "O que é a InRaf",
   "InRaf is a marketplace that connects **store owners** who rent out shelf space with **makers** (token holders) who stock those shelves, and with the **shoppers** who buy from them.": "A InRaf é um marketplace que liga **donos de lojas** que arrendam espaço de prateleira a **criadores** (titulares de tokens) que abastecem essas prateleiras, e aos **clientes** que lhes compram.",
   "InRaf is not the seller of the products on a shelf: each product is sold by the maker who rents that shelf. The rental contract is between the store owner and the maker; InRaf provides the platform, the contract template and approvals.": "A InRaf não é o vendedor dos produtos numa prateleira: cada produto é vendido pelo criador que arrenda essa prateleira. O contrato de arrendamento é entre o dono da loja e o criador; a InRaf fornece a plataforma, o modelo de contrato e as aprovações.",
