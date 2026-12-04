@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+
 interface Props {
   width: number; depth: number;
   bricks: number[]; // selected (shelf) bricks
@@ -13,7 +15,7 @@ export function IsoFloor({ width, depth, bricks, onToggle, highlight, busy, onPi
   const size = Math.min(56, Math.floor(300 / Math.max(width, depth)));
   const sel = new Set(bricks);
   return (
-    <div className="iso-stage flex items-center justify-center py-10" style={{ minHeight: size * Math.max(width, depth) * 0.9 + 80 }}>
+    <div dir="ltr" className="iso-stage flex items-center justify-center py-10" style={{ minHeight: size * Math.max(width, depth) * 0.9 + 80 }}>
       <div className="iso-plane grid gap-1.5 rounded-2xl bg-muted p-3 shadow-[20px_20px_40px_-20px_rgba(60,40,20,.25)]"
         style={{ gridTemplateColumns: `repeat(${width}, ${size}px)` }}>
         {Array.from({ length: width * depth }).map((_, i) => {
@@ -23,7 +25,7 @@ export function IsoFloor({ width, depth, bricks, onToggle, highlight, busy, onPi
           const interactive = onToggle || (onPick && on && !full);
           return (
             <button key={i} type="button" data-testid={`brick-${i}`}
-              aria-label={on ? `Shelf spot ${i + 1}${full ? ", rented" : ""}` : `Floor ${i + 1}`}
+              aria-label={on ? (full ? t("Shelf spot {n}, rented", { n: i + 1 }) : t("Shelf spot {n}", { n: i + 1 })) : t("Floor {n}", { n: i + 1 })}
               aria-pressed={onToggle ? on : hl}
               disabled={!interactive}
               onClick={() => (onToggle ? onToggle(i) : onPick?.(i))}

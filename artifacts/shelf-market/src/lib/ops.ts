@@ -3,6 +3,7 @@
  * state and throws DemoError when a guard fails. Nothing here touches a server,
  * a payment provider, an e-signature service or a bank.
  */
+import { msg } from "../i18n/core";
 import { FEATURES, featureOn } from "./features";
 import type {
   Contract, ContractModel, ContractSnapshot, ContractVersion, Delivery, Holder, OpsActor, OpsCase, OpsStatus, StockMovement, LedgerEntry, LedgerType, Listing, Order, OwnerRequest, RentInvoice,
@@ -21,7 +22,7 @@ export class DemoError extends Error {}
 function fail(m: string): never { throw new DemoError(m); }
 
 export const YOU_HOLDER = "h-you";
-export const ROLE_LABEL: Record<Role, string> = { owner: "Store owner", holder: "Token holder", customer: "Customer", admin: "Platform admin" };
+export const ROLE_LABEL: Record<Role, string> = { owner: msg("Store owner"), holder: msg("Token holder"), customer: msg("Customer"), admin: msg("Platform admin") };
 
 // ---------- infra ----------
 const nextRef = (s: State, p: string) => { s.seq += 1; return `${p}-${String(s.seq).padStart(5, "0")}`; };
@@ -1013,17 +1014,17 @@ export function decideOwnerRequest(s: State, id: string, status: OwnerRequest["s
 
 // ---------- remote store operations: requests, incidents, deliveries, counts ----------
 export const TASK_TYPES: Record<string, string> = {
-  restock: "Restock products", rearrange: "Rearrange products", display: "Update the display", "stock-check": "Check physical stock",
-  photo: "Photograph the shelf", "expiry-check": "Check expiry dates", "remove-damaged": "Remove damaged products", clean: "Clean the shelf",
-  "price-update": "Update approved price labels", "receive-delivery": "Receive an incoming delivery", "prepare-collection": "Prepare stock for collection",
-  "missing-check": "Look for missing products", count: "Full physical stock count", "investigate-sales": "Investigate a sales discrepancy", maintenance: "Report a maintenance issue",
+  restock: msg("Restock products"), rearrange: msg("Rearrange products"), display: msg("Update the display"), "stock-check": msg("Check physical stock"),
+  photo: msg("Photograph the shelf"), "expiry-check": msg("Check expiry dates"), "remove-damaged": msg("Remove damaged products"), clean: msg("Clean the shelf"),
+  "price-update": msg("Update approved price labels"), "receive-delivery": msg("Receive an incoming delivery"), "prepare-collection": msg("Prepare stock for collection"),
+  "missing-check": msg("Look for missing products"), count: msg("Full physical stock count"), "investigate-sales": msg("Investigate a sales discrepancy"), maintenance: msg("Report a maintenance issue"),
 };
 export const INCIDENT_TYPES: Record<string, string> = {
-  missing: "Missing products", damaged: "Damaged products", theft: "Suspected theft", "wrong-attribution": "Sale attributed wrongly",
-  "wrong-price": "Wrong price", "unauthorised-removal": "Products removed without permission", expired: "Expired products on the shelf",
-  "customer-return": "Customer return", "refund-dispute": "Refund dispute", "delivery-discrepancy": "Delivery discrepancy",
-  "shelf-damage": "Shelf damage", "inventory-difference": "Inventory difference", "wrong-deduction": "Wrong financial deduction",
-  "payment-dispute": "Payment dispute", contract: "Contract disagreement",
+  missing: msg("Missing products"), damaged: msg("Damaged products"), theft: msg("Suspected theft"), "wrong-attribution": msg("Sale attributed wrongly"),
+  "wrong-price": msg("Wrong price"), "unauthorised-removal": msg("Products removed without permission"), expired: msg("Expired products on the shelf"),
+  "customer-return": msg("Customer return"), "refund-dispute": msg("Refund dispute"), "delivery-discrepancy": msg("Delivery discrepancy"),
+  "shelf-damage": msg("Shelf damage"), "inventory-difference": msg("Inventory difference"), "wrong-deduction": msg("Wrong financial deduction"),
+  "payment-dispute": msg("Payment dispute"), contract: msg("Contract disagreement"),
 };
 const OPEN: OpsStatus[] = ["submitted", "received", "in-progress", "on-hold", "awaiting-verification", "escalated"];
 export const caseIsOpen = (c: OpsCase) => OPEN.includes(c.status);

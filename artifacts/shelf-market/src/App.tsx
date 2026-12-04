@@ -1,7 +1,8 @@
 import { StagingBanner } from "@/components/staging-banner";
 import { Analytics, type BeforeSend } from "@vercel/analytics/react";
 import { LIVE } from "@/lib/store";
-import { type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
+import { t, tm, useLocale } from '@/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -109,19 +110,23 @@ function LiveGate({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-[100dvh] place-items-center px-6 text-center" data-testid="live-gate">
       {s.loaded && s.error
-        ? <div><p className="font-display text-2xl font-bold">InRaf can't load right now</p><p className="mt-2 text-muted-foreground">{s.error}</p><button className="mt-5 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground" onClick={() => window.location.reload()}>Try again</button></div>
-        : <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" aria-label="Loading" />}
+        ? <div><p className="font-display text-2xl font-bold">{t("InRaf can't load right now")}</p><p className="mt-2 text-muted-foreground">{tm(s.error)}</p><button className="mt-5 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground" onClick={() => window.location.reload()}>{t("Try again")}</button></div>
+        : <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" aria-label={t("Loading")} />}
     </div>
   );
 }
 
 function App() {
+  // Changing language re-renders every page in place (same address, same data).
+  const locale = useLocale();
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <StagingBanner />
-          <LiveGate><Router /></LiveGate>
+          <Fragment key={locale}>
+            <StagingBanner />
+            <LiveGate><Router /></LiveGate>
+          </Fragment>
         </WouterRouter>
         {LIVE && <Analytics beforeSend={stripQuery} />}
         <Toaster />

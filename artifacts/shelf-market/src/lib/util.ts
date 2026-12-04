@@ -1,3 +1,4 @@
+import { getLocale, intlTag } from "../i18n/core";
 export const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}${Date.now().toString(36).slice(-3)}`;
 export const nowIso = () => new Date().toISOString();
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -17,8 +18,16 @@ export const daysUntil = (dateIso: string) =>
   Math.round((new Date(`${dateIso.slice(0, 10)}T12:00:00Z`).getTime() - new Date(`${today()}T12:00:00Z`).getTime()) / 864e5);
 
 export const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
-export const fmtDate = (iso?: string) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
-export const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+export const fmtDate = (iso?: string) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(intlTag(), { day: "numeric", month: "short", year: "numeric" }) : "—");
+const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "4 December 2026" in English (as in agreements), the reader's own long date in other languages. */
+export const fmtLongDate = (iso?: string) => {
+  if (!iso) return "—";
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (getLocale() === "en") return `${d} ${LONG_MONTHS[m - 1]} ${y}`;
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(intlTag(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+};
+export const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString(intlTag(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
 
 export function downloadBlob(filename: string, content: string, type: string) {
   const blob = new Blob([content], { type });

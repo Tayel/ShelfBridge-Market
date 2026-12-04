@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Square } from "lucide-react";
+import { t } from "@/i18n";
 
 const canHover = () => typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
 
@@ -24,8 +25,8 @@ export function JourneyVideo({ img, video, label, active }: { img: string; video
   useEffect(() => {
     setTouch(!canHover());
     if (!canHover()) return;
-    const t = window.setTimeout(() => { const el = v.current; if (el && el.preload !== "auto") { el.preload = "auto"; el.load(); } }, 1200);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => { const el = v.current; if (el && el.preload !== "auto") { el.preload = "auto"; el.load(); } }, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export function JourneyVideo({ img, video, label, active }: { img: string; video
     if (pointer.current !== "touch" && pointer.current !== "pen") return;   // mouse: let the card link work
     e.preventDefault();
     e.stopPropagation();
-    setTapped((t) => !t);
+    setTapped((x) => !x);
   };
 
   return (
@@ -77,7 +78,7 @@ export function JourneyVideo({ img, video, label, active }: { img: string; video
       {touch && (
         <span className="pointer-events-none absolute bottom-1 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
           {tapped ? <Square className="h-3 w-3 fill-primary text-primary" /> : <Play className="h-3.5 w-3.5 fill-primary text-primary" />}
-          {tapped ? "Tap to stop" : "Tap to play"}
+          {tapped ? t("Tap to stop") : t("Tap to play")}
         </span>
       )}
     </div>

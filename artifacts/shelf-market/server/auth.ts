@@ -6,6 +6,8 @@
 import crypto from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { TERMS_VERSION } from "../src/lib/legal";
+import { type Locale, isLocale } from "../src/i18n/core";
+import { signInEmail } from "../src/i18n/email";
 import { HttpError, q } from "./db";
 
 export interface Me { id: string; email: string; name: string; isAdmin: boolean; holderId: string }
@@ -73,26 +75,23 @@ export async function currentUser(req: IncomingMessage): Promise<Me | null> {
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const safeNext = (n: unknown) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") && n.length < 300 ? n : "/");
 
-async function sendEmail(to: string, link: string) {
+async function sendEmail(to: string, link: string, lang: Locale) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   const from = process.env.EMAIL_FROM || "InRaf <login@inraf.com>";
-  const text = `Sign in to InRaf:\n\n${link}\n\nThis link works once and expires in ${LINK_MINUTES} minutes. If you didn't ask for it, ignore this email.`;
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#1f1a17">
-    <p>Tap the button to sign in to InRaf.</p>
-    <p><a href="${link}" style="display:inline-block;background:#d0532f;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Sign in to InRaf</a></p>
-    <p style="color:#6b625c;font-size:14px">This link works once and expires in ${LINK_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`;
+  // The email is written in the language the person was using on the site (English if unknown).
+  const { subject, text, html } = signInEmail(lang, link, LINK_MINUTES);
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [to], subject: "Your InRaf sign-in link", text, html }),
+    body: JSON.stringify({ from, to: [to], subject, text, html }),
   });
   if (!r.ok) throw new HttpError(502, "We couldn't send the email just now. Try again in a minute.");
   return true;
 }
 
 /** Email a sign-in link. In local development without an email key, the link is returned for testing. */
-export async function requestLink(req: IncomingMessage, body: { email?: unknown; name?: unknown; next?: unknown; acceptTerms?: unknown }) {
+export async function requestLink(req: IncomingMessage, body: { email?: unknown; name?: unknown; next?: unknown; acceptTerms?: unknown; lang?: unknown }) {
   const email = String(body.email ?? "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw new HttpError(400, "Enter a valid email address.");
   if (body.acceptTerms !== true) throw new HttpError(400, "Please agree to the Terms and the Privacy Policy to continue.");
@@ -110,7 +109,7 @@ export async function requestLink(req: IncomingMessage, body: { email?: unknown;
     [hash(t), email, name || null, safeNext(body.next), ip, TERMS_VERSION],
   );
   const link = `${appOrigin(req)}/api/auth/verify?token=${t}`;
-  const sent = await sendEmail(email, link);
+  const sent = await sendEmail(email, link, isLocale(body.lang) ? body.lang : "en");
   if (sent) return { ok: true as const };
   if (isProd()) throw new HttpError(503, "Sign-in email isn't set up on the server yet (RESEND_API_KEY).");
   console.log(`[auth] sign-in link for ${email}: ${link}`);

@@ -2,38 +2,39 @@ import {
   Coffee, ShoppingBasket, Pill, BookOpen, Shirt, Flower2, Croissant, Wrench, Gift, Plane, BedDouble, Factory,
   type LucideIcon,
 } from "lucide-react";
+import { msg } from "../i18n/core";
 
 export interface Business { code: string; label: string; icon: LucideIcon; }
 
 // Representative ISIC Rev.4 classes
 export const BUSINESSES: Business[] = [
-  { code: "4711", label: "Grocery", icon: ShoppingBasket },
-  { code: "5610", label: "Café", icon: Coffee },
-  { code: "1071", label: "Bakery", icon: Croissant },
-  { code: "4772", label: "Pharmacy", icon: Pill },
-  { code: "4761", label: "Books", icon: BookOpen },
-  { code: "4771", label: "Clothing", icon: Shirt },
-  { code: "4776", label: "Florist", icon: Flower2 },
-  { code: "4752", label: "Hardware", icon: Wrench },
-  { code: "4773", label: "Boutique & gifts", icon: Gift },
-  { code: "4719", label: "Airport & travel retail", icon: Plane },
-  { code: "5510", label: "Hotel", icon: BedDouble },
-  { code: "1079", label: "Factory & outlet", icon: Factory },
+  { code: "4711", label: msg("Grocery"), icon: ShoppingBasket },
+  { code: "5610", label: msg("Café"), icon: Coffee },
+  { code: "1071", label: msg("Bakery"), icon: Croissant },
+  { code: "4772", label: msg("Pharmacy"), icon: Pill },
+  { code: "4761", label: msg("Books"), icon: BookOpen },
+  { code: "4771", label: msg("Clothing"), icon: Shirt },
+  { code: "4776", label: msg("Florist"), icon: Flower2 },
+  { code: "4752", label: msg("Hardware"), icon: Wrench },
+  { code: "4773", label: msg("Boutique & gifts"), icon: Gift },
+  { code: "4719", label: msg("Airport & travel retail"), icon: Plane },
+  { code: "5510", label: msg("Hotel"), icon: BedDouble },
+  { code: "1079", label: msg("Factory & outlet"), icon: Factory },
 ];
 
 /** Priority markets first. Others are kept so earlier demo data stays readable. */
 export const COUNTRIES = [
-  { code: "EG", name: "Egypt", priority: true },
-  { code: "PT", name: "Portugal", priority: true },
-  { code: "HU", name: "Hungary", priority: true },
-  { code: "TR", name: "Türkiye", priority: true },
-  { code: "AE", name: "UAE", priority: true },
-  { code: "KE", name: "Kenya", priority: false },
-  { code: "JP", name: "Japan", priority: false },
-  { code: "MX", name: "Mexico", priority: false },
-  { code: "DE", name: "Germany", priority: false },
-  { code: "IN", name: "India", priority: false },
-  { code: "CA", name: "Canada", priority: false },
+  { code: "EG", name: msg("Egypt"), priority: true },
+  { code: "PT", name: msg("Portugal"), priority: true },
+  { code: "HU", name: msg("Hungary"), priority: true },
+  { code: "TR", name: msg("Türkiye"), priority: true },
+  { code: "AE", name: msg("UAE"), priority: true },
+  { code: "KE", name: msg("Kenya"), priority: false },
+  { code: "JP", name: msg("Japan"), priority: false },
+  { code: "MX", name: msg("Mexico"), priority: false },
+  { code: "DE", name: msg("Germany"), priority: false },
+  { code: "IN", name: msg("India"), priority: false },
+  { code: "CA", name: msg("Canada"), priority: false },
 ];
 export const PRIORITY_COUNTRIES = COUNTRIES.filter((c) => c.priority);
 /**
@@ -44,7 +45,7 @@ export const LOCAL_CURRENCY: Record<string, { code: string; perUsd: number }> = 
   AE: { code: "AED", perUsd: 3.67 }, EG: { code: "EGP", perUsd: 49 }, TR: { code: "TRY", perUsd: 41 },
   HU: { code: "HUF", perUsd: 350 }, PT: { code: "EUR", perUsd: 0.88 },
 };
-export const RATES_AS_OF = "November 2026";
+export const RATES_AS_OF = msg("November 2026");
 /** "≈ AED 110" for a USD amount in that country's currency, or "" where there's no local currency on file. */
 export function localApprox(usdAmount: number, country?: string): string {
   const c = country ? LOCAL_CURRENCY[country] : undefined;
@@ -66,20 +67,20 @@ export const PLATFORM_COMMISSION_PCT = 8;
 export const CUSTOMER_SERVICE_FEE = 0.35;
 
 export const CATEGORIES = [
-  { id: "food", label: "Packaged food" },
-  { id: "drinks", label: "Drinks" },
-  { id: "beauty", label: "Soap & beauty" },
-  { id: "craft", label: "Crafts & ceramics" },
-  { id: "textile", label: "Textiles" },
-  { id: "alcohol", label: "Alcohol" },
+  { id: "food", label: msg("Packaged food") },
+  { id: "drinks", label: msg("Drinks") },
+  { id: "beauty", label: msg("Soap & beauty") },
+  { id: "craft", label: msg("Crafts & ceramics") },
+  { id: "textile", label: msg("Textiles") },
+  { id: "alcohol", label: msg("Alcohol") },
 ];
 export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
 /** The two special shelf offers. Days are the "about to expire" window: stock must expire within it. */
 export const EXPIRING_WINDOW_DAYS = 45;
 export const OFFERS = [
-  { id: "expiring", title: "About to expire", tagline: "Good food from factories, close to its date.", sub: "Factories place stock that expires soon on neighbourhood shelves, at a lower price, so it sells instead of going to waste.", cta: "See near-date deals" },
-  { id: "flying", title: "About to Fly Inside", tagline: "National products from local manufacturers, at the airport.", sub: "A shared \"Made in Our Country\" shelf in airport shops: local makers split the cost of the space, each sells their own products to travellers and keeps their own sales.", cta: "See airport shelves" },
+  { id: "expiring", title: msg("About to expire"), tagline: msg("Good food from factories, close to its date."), sub: msg("Factories place stock that expires soon on neighbourhood shelves, at a lower price, so it sells instead of going to waste."), cta: msg("See near-date deals") },
+  { id: "flying", title: msg("About to Fly Inside"), tagline: msg("National products from local manufacturers, at the airport."), sub: msg("A shared \"Made in Our Country\" shelf in airport shops: local makers split the cost of the space, each sells their own products to travellers and keeps their own sales."), cta: msg("See airport shelves") },
 ] as const;
 export type ProductId = (typeof OFFERS)[number]["id"];
 export const isProductId = (x: unknown): x is ProductId => x === "expiring" || x === "flying";
@@ -98,91 +99,91 @@ export const PRODUCT_JOURNEY: Record<ProductId, {
   holder: { title: string; pitch: string; who: string; promises: { title: string; text: string }[]; cta: string };
 }> = {
   expiring: {
-    title: "About to Expire",
-    headline: ["Sell Closer,", "Waste Never."],
-    summary: "Local factories place soon-to-expire stock on neighbourhood shelves at lower prices, turning waste into shared value.",
+    title: msg("About to Expire"),
+    headline: [msg("Sell Closer,"), msg("Waste Never.")],
+    summary: msg("Local factories place soon-to-expire stock on neighbourhood shelves at lower prices, turning waste into shared value."),
     image: "images/product-expire.jpg",
     illustration: "images/near-date-grocery.jpg",
-    video: { preview: "videos/about-to-expire-preview.mp4", full: "videos/about-to-expire.mp4", label: "About to Expire promotional video" },
-    imageAlt: "About to Expire: a neighbourhood grocery with an About to Expire shelf, and the four steps — identify stock, price wisely, place locally, rescue and share.",
-    motto: "Source. Price. Place. Save.",
+    video: { preview: "videos/about-to-expire-preview.mp4", full: "videos/about-to-expire.mp4", label: msg("About to Expire promotional video") },
+    imageAlt: msg("About to Expire: a neighbourhood grocery with an About to Expire shelf, and the four steps — identify stock, price wisely, place locally, rescue and share."),
+    motto: msg("Source. Price. Place. Save."),
     steps: [
-      { title: "Identify stock", text: "Factories identify goods close to their expiry date." },
-      { title: "Price wisely", text: "Discounts are applied so the stock sells fast." },
-      { title: "Place locally", text: "Products are stocked on neighbourhood shelves." },
-      { title: "Rescue & share", text: "Neighbours buy affordable food, and less goes to waste." },
+      { title: msg("Identify stock"), text: msg("Factories identify goods close to their expiry date.") },
+      { title: msg("Price wisely"), text: msg("Discounts are applied so the stock sells fast.") },
+      { title: msg("Place locally"), text: msg("Products are stocked on neighbourhood shelves.") },
+      { title: msg("Rescue & share"), text: msg("Neighbours buy affordable food, and less goes to waste.") },
     ],
-    pillars: ["Empower communities", "Support local factories", "Affordable goods", "Zero waste"],
+    pillars: [msg("Empower communities"), msg("Support local factories"), msg("Affordable goods"), msg("Zero waste")],
     owner: {
-      pitch: "Host an About to Expire shelf: local factories fill it with near-date food and drinks at a discount, and your neighbours come in for the deals.",
-      who: "For neighbourhood groceries, minimarkets and pharmacies",
+      pitch: msg("Host an About to Expire shelf: local factories fill it with near-date food and drinks at a discount, and your neighbours come in for the deals."),
+      who: msg("For neighbourhood groceries, minimarkets and pharmacies"),
       promises: [
-        { title: "Stock arrives priced to move", text: "Every batch shows its usual price crossed out and the days left, so it sells before its date." },
-        { title: "More reasons to come in", text: "Near-date deals bring neighbours back every week, and they buy your own products too." },
-        { title: "You approve every batch", text: "You see the expiry date of every batch before it goes on your shelf, and the factory collects anything unsold before it expires." },
+        { title: msg("Stock arrives priced to move"), text: msg("Every batch shows its usual price crossed out and the days left, so it sells before its date.") },
+        { title: msg("More reasons to come in"), text: msg("Near-date deals bring neighbours back every week, and they buy your own products too.") },
+        { title: msg("You approve every batch"), text: msg("You see the expiry date of every batch before it goes on your shelf, and the factory collects anything unsold before it expires.") },
       ],
       faq: [
-        ["What if stock reaches its date on my shelf?", "Batches must expire within 45 days and are listed with their date. The factory collects anything unsold before it expires; sales after the date are flagged to compliance."],
-        ["Who sets the discount?", "The factory sets the offer price and the usual price. Shoppers see both, so the saving is clear."],
-        ["Do I need a fridge?", "Only for chilled goods. Most near-date stock is packaged food and drinks that keep on an ordinary shelf."],
-        ["How do I get paid?", "Monthly rent, a share of each sale, or both — you choose. Makers pay you directly and you confirm each payment on InRaf."],
+        [msg("What if stock reaches its date on my shelf?"), msg("Batches must expire within 45 days and are listed with their date. The factory collects anything unsold before it expires; sales after the date are flagged to compliance.")],
+        [msg("Who sets the discount?"), msg("The factory sets the offer price and the usual price. Shoppers see both, so the saving is clear.")],
+        [msg("Do I need a fridge?"), msg("Only for chilled goods. Most near-date stock is packaged food and drinks that keep on an ordinary shelf.")],
+        [msg("How do I get paid?"), msg("Monthly rent, a share of each sale, or both — you choose. Makers pay you directly and you confirm each payment on InRaf.")],
       ],
-      cta: "List your shop for About to Expire",
+      cta: msg("List your shop for About to Expire"),
     },
     holder: {
-      title: "Find a neighbourhood shelf for your near-date stock",
-      pitch: "Rent a shelf in a neighbourhood shop, stock it with products close to their date at a lower price, and sell them before they go to waste.",
-      who: "For factories and producers with short-dated stock",
+      title: msg("Find a neighbourhood shelf for your near-date stock"),
+      pitch: msg("Rent a shelf in a neighbourhood shop, stock it with products close to their date at a lower price, and sell them before they go to waste."),
+      who: msg("For factories and producers with short-dated stock"),
       promises: [
-        { title: "Recover value, not write-offs", text: "Sell stock you would otherwise destroy, at a discount you choose." },
-        { title: "Shops near the shoppers", text: "Only neighbourhood shops that take food or drinks are shown." },
-        { title: "Dates handled for you", text: "Each batch carries its expiry date; the shelf shows days left and you collect before the date." },
+        { title: msg("Recover value, not write-offs"), text: msg("Sell stock you would otherwise destroy, at a discount you choose.") },
+        { title: msg("Shops near the shoppers"), text: msg("Only neighbourhood shops that take food or drinks are shown.") },
+        { title: msg("Dates handled for you"), text: msg("Each batch carries its expiry date; the shelf shows days left and you collect before the date.") },
       ],
-      cta: "Find a neighbourhood shelf",
+      cta: msg("Find a neighbourhood shelf"),
     },
   },
   flying: {
-    title: "About to Fly Inside",
-    headline: ["Together, We Retail", "at the Airport."],
-    summary: "A shared airport shelf where local manufacturers split the cost of the space and each sells their own national products to travellers.",
+    title: msg("About to Fly Inside"),
+    headline: [msg("Together, We Retail"), msg("at the Airport.")],
+    summary: msg("A shared airport shelf where local manufacturers split the cost of the space and each sells their own national products to travellers."),
     image: "images/product-fly-inside.jpg",
     illustration: "images/airport-kiosk.jpg",
-    video: { preview: "videos/about-to-fly-preview.mp4", full: "videos/about-to-fly.mp4", label: "About to Fly Inside promotional video" },
-    imageAlt: "About to Fly Inside: a Made in Our Country shop at an airport gate, and four steps — share the space, make it local, retail together, get paid for your own sales.",
-    motto: "Share the space. Show your country. Sell to the world.",
+    video: { preview: "videos/about-to-fly-preview.mp4", full: "videos/about-to-fly.mp4", label: msg("About to Fly Inside promotional video") },
+    imageAlt: msg("About to Fly Inside: a Made in Our Country shop at an airport gate, and four steps — share the space, make it local, retail together, get paid for your own sales."),
+    motto: msg("Share the space. Show your country. Sell to the world."),
     steps: [
-      { title: "Share the space", text: "Each maker rents their own section of a shared display in an airport shop, so nobody pays for a whole shelf alone." },
-      { title: "Make it local", text: "Every product is made in the airport's country and carries the story of where it comes from." },
-      { title: "Retail together", text: "National products are shown under one retail brand at airport shops." },
-      { title: "Get paid for your own sales", text: "Each maker is paid in full for the products they sell: InRaf takes no commission on sales. Nobody shares in anyone else's profit." },
+      { title: msg("Share the space"), text: msg("Each maker rents their own section of a shared display in an airport shop, so nobody pays for a whole shelf alone.") },
+      { title: msg("Make it local"), text: msg("Every product is made in the airport's country and carries the story of where it comes from.") },
+      { title: msg("Retail together"), text: msg("National products are shown under one retail brand at airport shops.") },
+      { title: msg("Get paid for your own sales"), text: msg("Each maker is paid in full for the products they sell: InRaf takes no commission on sales. Nobody shares in anyone else's profit.") },
     ],
-    pillars: ["Empower communities", "Support local manufacturers", "Showcase national products", "Share the cost, not the risk"],
+    pillars: [msg("Empower communities"), msg("Support local manufacturers"), msg("Showcase national products"), msg("Share the cost, not the risk")],
     owner: {
-      pitch: "Host a \"Made in Our Country\" shelf for travellers: several local makers each rent a section of it, stock it with their own national products, and sell under one display.",
-      who: "For shops and kiosks inside airports",
+      pitch: msg("Host a \"Made in Our Country\" shelf for travellers: several local makers each rent a section of it, stock it with their own national products, and sell under one display."),
+      who: msg("For shops and kiosks inside airports"),
       promises: [
-        { title: "Rent from several makers", text: "Each section is rented by its own maker under its own contract, so one maker leaving doesn't empty the whole shelf." },
-        { title: "Products travellers want", text: "National products from vetted local manufacturers — the gifts people look for before they fly." },
-        { title: "One display, one contact", text: "The shelf looks like one \"Made in Our Country\" display, and InRaf is your single contact for every maker on it." },
+        { title: msg("Rent from several makers"), text: msg("Each section is rented by its own maker under its own contract, so one maker leaving doesn't empty the whole shelf.") },
+        { title: msg("Products travellers want"), text: msg("National products from vetted local manufacturers — the gifts people look for before they fly.") },
+        { title: msg("One display, one contact"), text: msg("The shelf looks like one \"Made in Our Country\" display, and InRaf is your single contact for every maker on it.") },
       ],
       faq: [
-        ["Does it have to be airside?", "Any shop inside an airport terminal works — before or after security. Your airport's own retail rules still apply."],
-        ["Who decides what goes on the shelf?", "Each maker proposes their own products; you approve every product before it goes on sale."],
-        ["How do I get paid?", "You receive the rent for each section (and a share of each sale if you choose). Each maker is paid only for their own sales. Payments are made directly and recorded on InRaf."],
-        ["What about duty-free rules?", "InRaf doesn't handle customs or duty-free licensing. Check with your airport operator."],
+        [msg("Does it have to be airside?"), msg("Any shop inside an airport terminal works — before or after security. Your airport's own retail rules still apply.")],
+        [msg("Who decides what goes on the shelf?"), msg("Each maker proposes their own products; you approve every product before it goes on sale.")],
+        [msg("How do I get paid?"), msg("You receive the rent for each section (and a share of each sale if you choose). Each maker is paid only for their own sales. Payments are made directly and recorded on InRaf.")],
+        [msg("What about duty-free rules?"), msg("InRaf doesn't handle customs or duty-free licensing. Check with your airport operator.")],
       ],
-      cta: "List your airport shop",
+      cta: msg("List your airport shop"),
     },
     holder: {
-      title: "Find a shelf at the airport",
-      pitch: "Rent your own section of a shared airport shelf, stock it with the national products you make, and sell to travellers.",
-      who: "For local manufacturers",
+      title: msg("Find a shelf at the airport"),
+      pitch: msg("Rent your own section of a shared airport shelf, stock it with the national products you make, and sell to travellers."),
+      who: msg("For local manufacturers"),
       promises: [
-        { title: "Share the space, not the risk", text: "Airport space is costly alone; a token is your right to use your own section of a shared shelf. It is not an investment." },
-        { title: "Made in Our Country", text: "Products must be made in the airport's country, each with the story of where it comes from." },
-        { title: "Your sales are yours", text: "You are paid in full for the products you sell: InRaf takes no commission on sales." },
+        { title: msg("Share the space, not the risk"), text: msg("Airport space is costly alone; a token is your right to use your own section of a shared shelf. It is not an investment.") },
+        { title: msg("Made in Our Country"), text: msg("Products must be made in the airport's country, each with the story of where it comes from.") },
+        { title: msg("Your sales are yours"), text: msg("You are paid in full for the products you sell: InRaf takes no commission on sales.") },
       ],
-      cta: "Find an airport shelf",
+      cta: msg("Find an airport shelf"),
     },
   },
 };
@@ -193,9 +194,9 @@ export const shopServes = (s: { venue?: string; categories: string[] }, p: Produ
 export const offerTitle = (id?: string) => OFFERS.find((o) => o.id === id)?.title ?? "";
 
 export const RESTRICTIONS = [
-  { id: "no-plastic", label: "No single-use plastic" },
-  { id: "fair-trade", label: "Fair-trade only" },
-  { id: "no-animal-test", label: "No animal testing" },
+  { id: "no-plastic", label: msg("No single-use plastic") },
+  { id: "fair-trade", label: msg("Fair-trade only") },
+  { id: "no-animal-test", label: msg("No animal testing") },
 ];
 
 export interface Product {
@@ -243,28 +244,28 @@ export const SHELF_CAPACITY = 40; // legacy default units per shelf (illustrativ
 export const SWATCHES = ["#B5834A", "#5E8FA8", "#C8412E", "#2F5E9E", "#D9799A", "#2C7DA0", "#8A5A3C", "#A9825A", "#9DB79A", "#E9A23B"];
 
 export const SHELF_TYPES: { id: import("./types").ShelfType; label: string; hint: string }[] = [
-  { id: "eye-level", label: "Eye-level", hint: "At the shopper's eye line on a main aisle" },
-  { id: "endcap", label: "Endcap", hint: "End of an aisle, seen from two directions" },
-  { id: "checkout", label: "By the till", hint: "Next to the checkout counter" },
-  { id: "fridge", label: "Fridge", hint: "Chilled cabinet space" },
-  { id: "window", label: "Window display", hint: "Street-facing window" },
+  { id: "eye-level", label: msg("Eye-level"), hint: msg("At the shopper's eye line on a main aisle") },
+  { id: "endcap", label: msg("Endcap"), hint: msg("End of an aisle, seen from two directions") },
+  { id: "checkout", label: msg("By the till"), hint: msg("Next to the checkout counter") },
+  { id: "fridge", label: msg("Fridge"), hint: msg("Chilled cabinet space") },
+  { id: "window", label: msg("Window display"), hint: msg("Street-facing window") },
 ];
 export const shelfTypeLabel = (id: string) => SHELF_TYPES.find((t) => t.id === id)?.label ?? id;
 
 export const FEATURES = [
-  { id: "chilled", label: "Chilled storage" },
-  { id: "cctv", label: "CCTV" },
-  { id: "restock", label: "Shop restocks for you" },
-  { id: "pos", label: "Sales logged at the till" },
+  { id: "chilled", label: msg("Chilled storage") },
+  { id: "cctv", label: msg("CCTV") },
+  { id: "restock", label: msg("Shop restocks for you") },
+  { id: "pos", label: msg("Sales logged at the till") },
 ];
 export const featureLabel = (id: string) => FEATURES.find((f) => f.id === id)?.label ?? id;
 
-export const PRICING_LABEL = { fixed: "Fixed rent", share: "Share of sales", hybrid: "Rent + share of sales" } as const;
+export const PRICING_LABEL = { fixed: msg("Fixed rent"), share: msg("Share of sales"), hybrid: msg("Rent + share of sales") } as const;
 
 export const CANCELLATION = {
-  flexible: { label: "Flexible", text: "Free to cancel any time before the contract is signed, then 30 days' notice." },
-  moderate: { label: "Moderate", text: "Free to cancel before signing. After that, 60 days' notice." },
-  strict: { label: "Strict", text: "Free to cancel before signing. After that, the rental runs to the end of the term." },
+  flexible: { label: msg("Flexible"), text: msg("Free to cancel any time before the contract is signed, then 30 days' notice.") },
+  moderate: { label: msg("Moderate"), text: msg("Free to cancel before signing. After that, 60 days' notice.") },
+  strict: { label: msg("Strict"), text: msg("Free to cancel before signing. After that, the rental runs to the end of the term.") },
 } as const;
 
 /** Rough city centres for the schematic map. Unknown cities fall back to the country. */
@@ -278,4 +279,4 @@ export const COUNTRY_GEO: Record<string, [number, number]> = {
 };
 
 /** Illustrative stand-ins for a real currency/token layer. */
-export const PREMIUM_TOKEN_NOTE = "Premium shelves need a Gold-tier token. Token tiers are illustrative in this demo.";
+export const PREMIUM_TOKEN_NOTE = msg("Premium shelves need a Gold-tier token. Token tiers are illustrative in this demo.");

@@ -1,13 +1,14 @@
+import { msg } from "../i18n/core";
 import type { Shop } from "./types";
 
 /** Sample reviews for seeded stores only. Not real renters. */
 export const SUB_SCORES = [
-  { id: "visibility", label: "Visibility" },
-  { id: "accuracy", label: "Accuracy" },
-  { id: "traffic", label: "Foot traffic" },
-  { id: "communication", label: "Communication" },
-  { id: "stock", label: "Stock handling" },
-  { id: "value", label: "Value" },
+  { id: "visibility", label: msg("Visibility") },
+  { id: "accuracy", label: msg("Accuracy") },
+  { id: "traffic", label: msg("Foot traffic") },
+  { id: "communication", label: msg("Communication") },
+  { id: "stock", label: msg("Stock handling") },
+  { id: "value", label: msg("Value") },
 ] as const;
 export type SubScore = (typeof SUB_SCORES)[number]["id"];
 

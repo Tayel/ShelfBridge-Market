@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, X } from "lucide-react";
+import { dictOf, getLocale, t, tm } from "@/i18n";
 
 export function Card({ children, className = "", testId }: { children: ReactNode; className?: string; testId?: string }) {
   return <div data-testid={testId} className={`rounded-[1.75rem] border border-border bg-background p-5 ${className}`}>{children}</div>;
@@ -15,16 +16,26 @@ const TONES: Record<string, string> = {
 };
 export type Tone = keyof typeof TONES;
 
+const GOOD = ["active", "approved", "captured", "settled", "paid", "executed", "live", "ok"];
+const WARN = ["awaiting", "pending", "requested", "processing", "due", "authorized", "expiring", "low"];
+const BAD = ["failed", "overdue", "rejected", "suspended", "terminated", "expired", "void", "refunded", "removed", "sold out", "blocked"];
+/** Matches the English status, or the same status already translated by the caller (so pills keep their colour in every language). */
+const inList = (list: string[], status: string) => {
+  if (list.includes(status)) return true;
+  const d = dictOf(getLocale());
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  return list.some((s) => [d[s], d[cap(s)]].some((v) => typeof v === "string" && v.toLowerCase() === status));
+};
 export const toneFor = (status: string): Tone => {
-  if (["active", "approved", "captured", "settled", "paid", "executed", "live", "ok"].includes(status)) return "good";
-  if (["awaiting", "pending", "requested", "processing", "due", "authorized", "expiring", "low"].includes(status)) return "warn";
-  if (["failed", "overdue", "rejected", "suspended", "terminated", "expired", "void", "refunded", "removed", "sold out", "blocked"].includes(status)) return "bad";
+  if (inList(GOOD, status)) return "good";
+  if (inList(WARN, status)) return "warn";
+  if (inList(BAD, status)) return "bad";
   return "mute";
 };
 
 export function Pill({ children, tone, testId }: { children: ReactNode; tone?: Tone; testId?: string }) {
-  const t = tone ?? toneFor(String(children).toLowerCase());
-  return <span data-testid={testId} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONES[t]}`}>{children}</span>;
+  const tn = tone ?? toneFor(String(children).toLowerCase());
+  return <span data-testid={testId} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONES[tn]}`}>{children}</span>;
 }
 
 export function Stat({ label, value, sub, testId }: { label: string; value: ReactNode; sub?: string; testId?: string }) {
@@ -42,8 +53,8 @@ export function ErrorNote({ error, onClose }: { error: string | null; onClose?: 
   return (
     <div role="alert" data-testid="text-error" className="flex items-start gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-      <span className="flex-1">{error}</span>
-      {onClose && <button onClick={onClose} aria-label="Dismiss" data-testid="button-dismiss-error"><X className="h-4 w-4" /></button>}
+      <span className="flex-1">{tm(error)}</span>
+      {onClose && <button onClick={onClose} aria-label={t("Dismiss")} data-testid="button-dismiss-error"><X className="h-4 w-4" /></button>}
     </div>
   );
 }
@@ -81,7 +92,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
             className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} rounded-[2rem] bg-background p-6 shadow-2xl md:p-8`}>
             <div className="mb-4 flex items-center justify-between gap-4">
               <h2 className="font-display text-2xl font-bold">{title}</h2>
-              <button onClick={onClose} aria-label="Close" className="rounded-full p-2 hover:bg-muted" data-testid="button-close-modal"><X className="h-4 w-4" /></button>
+              <button onClick={onClose} aria-label={t("Close")} className="rounded-full p-2 hover:bg-muted" data-testid="button-close-modal"><X className="h-4 w-4" /></button>
             </div>
             {children}
           </motion.div>
@@ -119,7 +130,7 @@ export function Tabs({ value, options, onChange }: { value: string; options: { i
         <button key={o.id} role="tab" aria-selected={value === o.id} onClick={() => onChange(o.id)} data-testid={`tab-${o.id}`}
           className={`relative shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${value === o.id ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           {value === o.id && <motion.span layoutId="kit-tab" className="absolute inset-0 rounded-full bg-background shadow-sm" />}
-          <span className="relative">{o.label}{o.count ? <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{o.count}</span> : null}</span>
+          <span className="relative">{o.label}{o.count ? <span className="ms-1.5 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{o.count}</span> : null}</span>
         </button>
       ))}
     </div>

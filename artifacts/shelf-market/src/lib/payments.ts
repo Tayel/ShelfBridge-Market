@@ -4,7 +4,8 @@
  * sale and settlement so both sides see the same figures. Set ONLINE_PAYMENTS once a licensed payment provider is
  * connected; the browser demo (no backend) keeps its simulated checkout either way.
  */
+import { msg } from "../i18n/core";
 export const ONLINE_PAYMENTS = false;
-export const PAYMENT_METHODS = ["Bank transfer", "Cash", "Card at the store", "Mobile wallet", "Cheque", "Other"] as const;
+export const PAYMENT_METHODS = [msg("Bank transfer"), msg("Cash"), msg("Card at the store"), msg("Mobile wallet"), msg("Cheque"), msg("Other")] as const;
 /** Days after the end of each month by which the store pays makers for that month's till sales (agreement clause 10). */
 export const SETTLEMENT_DAYS = 7;

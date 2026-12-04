@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600&family=Aref+Ruqaa:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@600;700;800&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -141,7 +141,7 @@
   --chart-4: 210 40% 50%;
   --chart-5: 330 40% 55%;
 
-  --app-font-sans: 'DM Sans', sans-serif;
+  --app-font-sans: 'DM Sans', 'IBM Plex Sans Arabic', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: 1rem; /* 8px */
@@ -434,6 +434,16 @@
 }
 
 .font-display { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+
+/* Arabic (right-to-left): Arabic letters must join, so no letter-spacing; a little more line height for
+   the taller script; directional icons (arrows, chevrons) point the way the page reads. */
+html[dir="rtl"] body { line-height: 1.7; }
+html[dir="rtl"] .font-display { font-family: 'Cairo', 'Bricolage Grotesque', sans-serif; line-height: 1.25; }
+html[dir="rtl"] :where(body *:not(.inraf-latin)) { letter-spacing: 0 !important; }
+html[dir="rtl"] :where(svg.lucide-arrow-left, svg.lucide-arrow-right, svg.lucide-chevron-left, svg.lucide-chevron-right,
+  svg.lucide-chevrons-left, svg.lucide-chevrons-right, svg.lucide-arrow-up-right, svg.lucide-external-link,
+  svg.lucide-move-right, svg.lucide-move-left, svg.lucide-undo-2, svg.lucide-redo-2, svg.lucide-log-out, svg.lucide-send,
+  svg.lucide-arrow-left-right, .rtl-flip) { transform: scaleX(-1); }
 .inraf-wordmark { display: inline-flex; flex-shrink: 0; align-items: baseline; direction: ltr; gap: 1px; padding: 0 4px 5px; text-decoration: none; }
 .inraf-latin { font-family: 'Bricolage Grotesque', sans-serif; font-size: 31px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
 .inraf-arabic { font-family: 'Aref Ruqaa', 'Traditional Arabic', serif; font-size: 39px; font-weight: 700; line-height: 1.1; color: hsl(var(--primary)); unicode-bidi: isolate; }

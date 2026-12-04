@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, Volume2, X } from "lucide-react";
+import { t, msg } from "@/i18n";
 
 const base = import.meta.env.BASE_URL;
 
@@ -18,11 +19,11 @@ type Country = {
  * story says "Story coming soon" until its film exists.
  */
 const COUNTRIES: Country[] = [
-  { id: "eg", name: "Egypt", x: 81, y: 50, story: { title: "Tita Samira's shelf", preview: `${base}videos/inraf-story-loop.mp4`, full: `${base}videos/inraf-story.mp4`, poster: `${base}videos/inraf-story-poster.jpg` } },
-  { id: "ae", name: "UAE", x: 77, y: 31, story: { title: "A Little Space in Karama", preview: `${base}videos/inraf-story-ae-loop.mp4`, full: `${base}videos/inraf-story-ae.mp4`, poster: `${base}videos/inraf-story-ae-poster.jpg` } },
-  { id: "tr", name: "Türkiye", x: 91, y: 60, story: { title: "A handful of hazelnuts", preview: `${base}videos/inraf-story-tr-loop.mp4`, full: `${base}videos/inraf-story-tr.mp4`, poster: `${base}videos/inraf-story-tr-poster.jpg` } },
-  { id: "pt", name: "Portugal", x: 51, y: 38, story: { title: "Ana's shelf in Alfama", preview: `${base}videos/inraf-story-pt-loop.mp4`, full: `${base}videos/inraf-story-pt.mp4`, poster: `${base}videos/inraf-story-pt-poster.jpg`, aspect: "1168 / 784" } },
-  { id: "hu", name: "Hungary", x: 26, y: 36, story: { title: "The Soul of the Countryside", preview: `${base}videos/inraf-story-hu-loop.mp4`, full: `${base}videos/inraf-story-hu.mp4`, poster: `${base}videos/inraf-story-hu-poster.jpg` } },
+  { id: "eg", name: msg("Egypt"), x: 81, y: 50, story: { title: msg("Tita Samira's shelf"), preview: `${base}videos/inraf-story-loop.mp4`, full: `${base}videos/inraf-story.mp4`, poster: `${base}videos/inraf-story-poster.jpg` } },
+  { id: "ae", name: msg("UAE"), x: 77, y: 31, story: { title: msg("A Little Space in Karama"), preview: `${base}videos/inraf-story-ae-loop.mp4`, full: `${base}videos/inraf-story-ae.mp4`, poster: `${base}videos/inraf-story-ae-poster.jpg` } },
+  { id: "tr", name: msg("Türkiye"), x: 91, y: 60, story: { title: msg("A handful of hazelnuts"), preview: `${base}videos/inraf-story-tr-loop.mp4`, full: `${base}videos/inraf-story-tr.mp4`, poster: `${base}videos/inraf-story-tr-poster.jpg` } },
+  { id: "pt", name: msg("Portugal"), x: 51, y: 38, story: { title: msg("Ana's shelf in Alfama"), preview: `${base}videos/inraf-story-pt-loop.mp4`, full: `${base}videos/inraf-story-pt.mp4`, poster: `${base}videos/inraf-story-pt-poster.jpg`, aspect: "1168 / 784" } },
+  { id: "hu", name: msg("Hungary"), x: 26, y: 36, story: { title: msg("The Soul of the Countryside"), preview: `${base}videos/inraf-story-hu-loop.mp4`, full: `${base}videos/inraf-story-hu.mp4`, poster: `${base}videos/inraf-story-hu-poster.jpg` } },
 ];
 
 /** Where a country's card opens: beside its pin on wide screens, below it on phones. */
@@ -85,19 +86,19 @@ export function CountryStreet() {
     <div ref={wrap} className="mx-auto w-full max-w-xl" data-testid="country-street">
       {/* The picture has wide white margins: negative margins (a % of this box's width, which equals the picture's height) trim them without clipping the cards. */}
       <div className="relative" style={{ marginTop: "-7%", marginBottom: "-9%" }}>
-        <img src={`${base}images/street.png`} alt="A street of small shops from the countries InRaf is open in" className="w-full select-none" draggable={false} />
+        <img src={`${base}images/street.png`} alt={t("A street of small shops from the countries InRaf is open in")} className="w-full select-none" draggable={false} />
 
         {COUNTRIES.map((p) => {
           const active = open === p.id;
           return (
-            <button key={p.id} type="button" aria-expanded={active} aria-label={p.story ? `${p.name}: ${p.story.title}` : `${p.name}: story coming soon`}
+            <button key={p.id} type="button" aria-expanded={active} aria-label={p.story ? `${t(p.name)}: ${t(p.story.title)}` : t("{country}: story coming soon", { country: t(p.name) })}
               onPointerEnter={hover.onPointerEnter(p.id)} onPointerLeave={hover.onPointerLeave}
               onClick={() => (active ? close() : show(p.id))} onFocus={() => show(p.id)}
               className="group absolute -translate-x-1/2 -translate-y-1/2 focus-visible:outline-none" style={{ left: `${p.x}%`, top: `${p.y}%`, zIndex: active ? 21 : 10 }}
               data-testid={`pin-${p.id}`}>
               {p.story && <span className="absolute inset-0 animate-ping rounded-full bg-primary/50 motion-reduce:animate-none" />}
               <span className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-white px-2 py-0.5 text-[11px] font-semibold shadow-[0_8px_20px_-6px_rgba(0,0,0,.45)] transition group-hover:scale-110 group-focus-visible:ring-4 group-focus-visible:ring-ring/40 sm:px-2.5 sm:py-1 sm:text-xs ${active ? "scale-110 " : ""}${p.story ? "bg-primary text-primary-foreground" : "bg-white/95 text-foreground"}`}>
-                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${p.story ? "bg-white" : "bg-primary/60"}`} />{p.name}
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${p.story ? "bg-white" : "bg-primary/60"}`} />{t(p.name)}
               </span>
             </button>
           );
@@ -110,7 +111,7 @@ export function CountryStreet() {
               transition={{ type: "spring", stiffness: 380, damping: 30 }}
               style={{ ...pos, width, transformOrigin: origin, zIndex: 20 }}
               onPointerEnter={hover.onPointerEnter(c.id)} onPointerLeave={hover.onPointerLeave}
-              className="absolute overflow-hidden rounded-3xl border border-border bg-card text-left shadow-[0_30px_60px_-20px_rgba(60,30,15,.45)]"
+              className="absolute overflow-hidden rounded-3xl border border-border bg-card text-start shadow-[0_30px_60px_-20px_rgba(60,30,15,.45)]"
               data-testid={`popup-${c.id}`}>
               {c.story ? (
                 <>
@@ -121,25 +122,25 @@ export function CountryStreet() {
                       <video key="preview" src={c.story.preview} poster={c.story.poster} muted loop autoPlay playsInline className="h-full w-full object-cover" aria-hidden="true" />
                     )}
                     {withSound && (
-                      <button type="button" onClick={close} aria-label="Close the story" className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white hover:bg-black/75" data-testid="story-close"><X className="h-4 w-4" /></button>
+                      <button type="button" onClick={close} aria-label={t("Close the story")} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white hover:bg-black/75" data-testid="story-close"><X className="h-4 w-4" /></button>
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-3 p-3">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">{c.name}</p>
-                      <p className="font-display text-base font-bold leading-tight">{c.story.title}</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">{t(c.name)}</p>
+                      <p className="font-display text-base font-bold leading-tight">{t(c.story.title)}</p>
                     </div>
                     {!withSound && (
                       <button type="button" onClick={() => setWithSound(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:gap-2" data-testid="story-sound">
-                        <Volume2 className="h-3.5 w-3.5" /> With sound
+                        <Volume2 className="h-3.5 w-3.5" /> {t("With sound")}
                       </button>
                     )}
                   </div>
                 </>
               ) : (
                 <div className="p-4 text-center">
-                  <p className="font-display font-bold">{c.name}</p>
-                  <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"><Play className="h-3 w-3" /> Story coming soon</p>
+                  <p className="font-display font-bold">{t(c.name)}</p>
+                  <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"><Play className="h-3 w-3" /> {t("Story coming soon")}</p>
                 </div>
               )}
             </motion.div>

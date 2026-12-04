@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Maximize2, Play, X } from "lucide-react";
 import { PRODUCT_JOURNEY, type ProductId } from "@/lib/data";
 import { asset } from "@/components/product-bits";
+import { t } from "@/i18n";
 
 const canHover = () => typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
 
@@ -57,8 +58,8 @@ export function ProductVideo({ product, active, className = "", imgClassName = "
   useEffect(() => {
     setTouch(!canHover());
     if (!canHover()) return;
-    const t = window.setTimeout(() => { const v = video.current; if (v && v.preload !== "auto") { v.preload = "auto"; v.load(); } }, 1200);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => { const v = video.current; if (v && v.preload !== "auto") { v.preload = "auto"; v.load(); } }, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -94,14 +95,14 @@ export function ProductVideo({ product, active, className = "", imgClassName = "
     enlarge();
   };
 
-  const hint = touch ? (tapped ? "Tap again to watch larger" : "Tap to play") : "Hover to play · click to watch larger";
+  const hint = touch ? (tapped ? t("Tap again to watch larger") : t("Tap to play")) : t("Hover to play · click to watch larger");
 
   return (
     <>
       <button
         ref={box}
         type="button"
-        aria-label={`Play the ${j.title} video`}
+        aria-label={t("Play the {product} video", { product: t(j.title) })}
         onPointerDown={(e) => { pointer.current = e.pointerType; }}
         onPointerEnter={(e) => { if (e.pointerType === "mouse") setOwnHover(true); }}
         onPointerLeave={(e) => { if (e.pointerType === "mouse") setOwnHover(false); }}
@@ -126,12 +127,12 @@ export function ProductVideo({ product, active, className = "", imgClassName = "
           onPlaying={() => setShowing(true)}
           className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${showing ? "opacity-100" : "opacity-0"}`}
         />
-        <span className={`pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm transition-opacity duration-300 ${showing && !touch ? "opacity-0" : "opacity-100"}`}>
+        <span className={`pointer-events-none absolute bottom-3 start-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm transition-opacity duration-300 ${showing && !touch ? "opacity-0" : "opacity-100"}`}>
           {tapped ? <Maximize2 className="h-3.5 w-3.5 text-primary" /> : <Play className="h-3.5 w-3.5 fill-primary text-primary" />}
           {hint}
         </span>
         {showing && !touch && (
-          <span className="pointer-events-none absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-background/90 text-foreground shadow-sm"><Maximize2 className="h-4 w-4" /></span>
+          <span className="pointer-events-none absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-background/90 text-foreground shadow-sm"><Maximize2 className="h-4 w-4" /></span>
         )}
       </button>
       {/* Rendered at the page root: a lifted (transformed) card would otherwise trap the fixed overlay inside it. */}
@@ -165,14 +166,14 @@ export function Player({ product, startAt, onClose, children }: { product: Produ
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-      role="dialog" aria-modal aria-label={j.video.label} data-testid="video-player"
+      role="dialog" aria-modal aria-label={t(j.video.label)} data-testid="video-player"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <motion.div initial={{ scale: 0.96, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.97, y: 8 }} transition={{ duration: 0.25 }} className="w-full max-w-5xl">
         <div className="mb-3 flex items-center justify-between text-white">
-          <p className="font-display text-xl font-bold md:text-2xl">{j.title}</p>
+          <p className="font-display text-xl font-bold md:text-2xl">{t(j.title)}</p>
           <button ref={close} onClick={onClose} className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" data-testid="button-close-video">
-            <X className="h-4 w-4" />Close
+            <X className="h-4 w-4" />{t("Close")}
           </button>
         </div>
         <video

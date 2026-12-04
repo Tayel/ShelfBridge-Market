@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Minus, Plus } from "lucide-react";
+import { t, tj } from "@/i18n";
 
 export interface MapPoint { id: string; lat: number; lng: number; label: string; sub?: string; approximate?: boolean }
 
@@ -87,7 +88,7 @@ export function StreetMap({ points, active, onPick, onPlace, height = 420, cente
 
   return (
     <div ref={box} className={`${className} relative select-none overflow-hidden rounded-[1.75rem] border border-border bg-muted ${onPlace ? "cursor-crosshair" : "cursor-grab"}`} style={{ height, touchAction: "none" }}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} data-testid={testId} role="application" aria-label="Street map">
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }} data-testid={testId} role="application" aria-label={t("Street map")} dir="ltr">
       {tiles.map((t) => (
         <img key={t.key} alt="" draggable={false} loading="lazy" className="pointer-events-none absolute max-w-none" width={TILE} height={TILE}
           style={{ left: t.x * TILE - left, top: t.y * TILE - top }} src={TILE_URL.replace("{z}", String(view.z)).replace("{x}", String(((t.x % n) + n) % n)).replace("{y}", String(t.y))} />
@@ -96,7 +97,7 @@ export function StreetMap({ points, active, onPick, onPlace, height = 420, cente
         const [x, y] = project(p.lat, p.lng, view.z);
         const on = active === p.id;
         return (
-          <button key={p.id} type="button" onClick={() => onPick?.(p.id)} data-testid={`map-pin-${p.id}`} title={p.approximate ? `${p.label}: approximate location` : p.label}
+          <button key={p.id} type="button" onClick={() => onPick?.(p.id)} data-testid={`map-pin-${p.id}`} title={p.approximate ? t("{name}: approximate location", { name: p.label }) : p.label}
             className={`absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full border-2 px-3 py-1 text-xs font-bold shadow-md transition ${on ? "z-10 border-foreground bg-foreground text-background" : "border-background bg-background text-foreground"} ${p.approximate ? "border-dashed opacity-80" : ""}`}
             style={{ left: x - left, top: y - top }}>
             {p.label}{p.sub && <span className="ml-1 font-normal opacity-70">{p.sub}</span>}
@@ -104,11 +105,11 @@ export function StreetMap({ points, active, onPick, onPlace, height = 420, cente
         );
       })}
       <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-xl border border-border bg-background shadow">
-        <button type="button" onClick={() => zoom(1)} className="p-2 hover:bg-muted" aria-label="Zoom in" data-testid="button-map-zoom-in"><Plus className="h-4 w-4" /></button>
-        <button type="button" onClick={() => zoom(-1)} className="border-t border-border p-2 hover:bg-muted" aria-label="Zoom out" data-testid="button-map-zoom-out"><Minus className="h-4 w-4" /></button>
+        <button type="button" onClick={() => zoom(1)} className="p-2 hover:bg-muted" aria-label={t("Zoom in")} data-testid="button-map-zoom-in"><Plus className="h-4 w-4" /></button>
+        <button type="button" onClick={() => zoom(-1)} className="border-t border-border p-2 hover:bg-muted" aria-label={t("Zoom out")} data-testid="button-map-zoom-out"><Minus className="h-4 w-4" /></button>
       </div>
       <p className="absolute bottom-0 right-0 rounded-tl-lg bg-background/85 px-2 py-0.5 text-[10px] text-muted-foreground">
-        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a> contributors · map images load from openstreetmap.org
+        <span dir="auto">{tj("© {osm} contributors · map images load from openstreetmap.org", { osm: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a> })}</span>
       </p>
     </div>
   );

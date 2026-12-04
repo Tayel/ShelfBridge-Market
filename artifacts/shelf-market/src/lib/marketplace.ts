@@ -4,6 +4,7 @@
  * and the maker confirms or disputes. Each module sits behind a feature switch (features.ts); the server checks
  * the switch, these rules don't.
  */
+import { msg } from "../i18n/core";
 import type { Holder, MakerProfile, SalesReport, SalesReportLine, Shop, State } from "./types";
 import { DemoError, audit, notify } from "./ops";
 import { contractStatus } from "./selectors";
@@ -15,26 +16,26 @@ const fail = (m: string): never => { throw new DemoError(m); };
 
 /** What makers make. Each kind belongs to one of the shop categories (data.ts CATEGORIES) that shops accept. */
 export const MAKER_KINDS = [
-  { id: "tinned-fish", label: "Tinned fish & preserves", shop: "food" },
-  { id: "honey-jam", label: "Honey & jams", shop: "food" },
-  { id: "olive-oil", label: "Olive oil & condiments", shop: "food" },
-  { id: "sweets", label: "Pastries & sweets", shop: "food" },
-  { id: "spices", label: "Spices, salt & herbs", shop: "food" },
-  { id: "coffee-tea", label: "Coffee & tea", shop: "drinks" },
-  { id: "soft-drinks", label: "Juices & soft drinks", shop: "drinks" },
-  { id: "wine", label: "Wine & port", shop: "alcohol" },
-  { id: "beer-spirits", label: "Craft beer & spirits", shop: "alcohol" },
-  { id: "soap", label: "Soap", shop: "beauty" },
-  { id: "skincare", label: "Skincare", shop: "beauty" },
-  { id: "candles", label: "Candles & home scent", shop: "beauty" },
-  { id: "ceramics", label: "Ceramics & tiles", shop: "craft" },
-  { id: "cork", label: "Cork goods", shop: "craft" },
-  { id: "jewellery", label: "Jewellery", shop: "craft" },
-  { id: "prints", label: "Prints, cards & stationery", shop: "craft" },
-  { id: "home-decor", label: "Home decor", shop: "craft" },
-  { id: "clothing", label: "Clothing", shop: "textile" },
-  { id: "accessories", label: "Bags & accessories", shop: "textile" },
-  { id: "home-textiles", label: "Home textiles", shop: "textile" },
+  { id: "tinned-fish", label: msg("Tinned fish & preserves"), shop: "food" },
+  { id: "honey-jam", label: msg("Honey & jams"), shop: "food" },
+  { id: "olive-oil", label: msg("Olive oil & condiments"), shop: "food" },
+  { id: "sweets", label: msg("Pastries & sweets"), shop: "food" },
+  { id: "spices", label: msg("Spices, salt & herbs"), shop: "food" },
+  { id: "coffee-tea", label: msg("Coffee & tea"), shop: "drinks" },
+  { id: "soft-drinks", label: msg("Juices & soft drinks"), shop: "drinks" },
+  { id: "wine", label: msg("Wine & port"), shop: "alcohol" },
+  { id: "beer-spirits", label: msg("Craft beer & spirits"), shop: "alcohol" },
+  { id: "soap", label: msg("Soap"), shop: "beauty" },
+  { id: "skincare", label: msg("Skincare"), shop: "beauty" },
+  { id: "candles", label: msg("Candles & home scent"), shop: "beauty" },
+  { id: "ceramics", label: msg("Ceramics & tiles"), shop: "craft" },
+  { id: "cork", label: msg("Cork goods"), shop: "craft" },
+  { id: "jewellery", label: msg("Jewellery"), shop: "craft" },
+  { id: "prints", label: msg("Prints, cards & stationery"), shop: "craft" },
+  { id: "home-decor", label: msg("Home decor"), shop: "craft" },
+  { id: "clothing", label: msg("Clothing"), shop: "textile" },
+  { id: "accessories", label: msg("Bags & accessories"), shop: "textile" },
+  { id: "home-textiles", label: msg("Home textiles"), shop: "textile" },
 ] as const;
 export type MakerKind = (typeof MAKER_KINDS)[number]["id"];
 export const makerKindLabel = (id: string) => MAKER_KINDS.find((k) => k.id === id)?.label ?? id;

@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { t } from "@/i18n";
 
 /** A small wooden shelf with a few makers' goods: the InRaf idea in one picture. Decorative. */
 export function LittleShelf({ className = "" }: { className?: string }) {
@@ -11,7 +12,7 @@ export function LittleShelf({ className = "" }: { className?: string }) {
     { x: 148, w: 20, h: 36, c: "#2F6F7E", r: 3, lid: "#1e4a54" }, // tea tin
   ];
   return (
-    <svg viewBox="0 0 190 72" role="img" aria-label="A small shelf stocked by local makers" className={className}>
+    <svg viewBox="0 0 190 72" role="img" aria-label={t("A small shelf stocked by local makers")} className={className}>
       {items.map((it, i) => (
         <motion.g key={i} initial={{ y: -14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 + i * 0.08, type: "spring", stiffness: 300, damping: 18 }}>
           <rect x={it.x} y={58 - it.h} width={it.w} height={it.h} rx={it.r} fill={it.c} />

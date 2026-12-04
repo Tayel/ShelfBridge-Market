@@ -7,6 +7,7 @@
  */
 import type { Contract, PlatformPricing, ServiceFeeTerms, State } from "./types";
 import { round2 } from "./util";
+import { t } from "../i18n/core";
 
 /** Amounts are in USD like every amount on InRaf. USD 6 is about EUR 5. */
 export const DEFAULT_PRICING: PlatformPricing = { feePct: 8, minMonthly: 6, firstContractFree: true };
@@ -50,6 +51,6 @@ export function amendedFee(prev: ServiceFeeTerms, rent: number): ServiceFeeTerms
 
 /** One-line description used on screens and in the agreement summary. */
 export function describeFee(f: ServiceFeeTerms, money: (n: number) => string) {
-  if (f.waived) return "No InRaf fee: first rental on InRaf";
-  return `${money(f.monthly)} a month (${f.pct}% of the monthly rent, minimum ${money(f.minMonthly)})`;
+  if (f.waived) return t("No InRaf fee: first rental on InRaf");
+  return t("{amount} a month ({pct}% of the monthly rent, minimum {min})", { amount: money(f.monthly), pct: f.pct, min: money(f.minMonthly) });
 }

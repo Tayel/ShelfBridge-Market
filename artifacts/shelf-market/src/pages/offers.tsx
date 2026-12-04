@@ -5,16 +5,17 @@ import { Shell } from "@/components/shell";
 import { Empty, ProductImage } from "@/components/kit";
 import { OfferNote } from "@/components/offer-bits";
 import { useStore, usd } from "@/lib/store";
-import { OFFERS, countryName } from "@/lib/data";
+import { OFFERS, countryName, offerTitle } from "@/lib/data";
 import { isExpired } from "@/lib/selectors";
 import { daysUntil } from "@/lib/util";
+import { intlTag, t } from "@/i18n";
 
 /** One page per special offer: every live product on it, across all shops. */
 export default function Offers() {
   const { id } = useParams<{ id: string }>();
   const st = useStore();
   const offer = OFFERS.find((o) => o.id === id);
-  if (!offer) return <Shell title="Not found" back="/"><Empty title="No such offer" text="Pick About to expire or About to fly from the home page." /></Shell>;
+  if (!offer) return <Shell title={t("Not found")} back="/"><Empty title={t("No such offer")} text={t("Pick {expiring} or {flying} from the home page.", { expiring: t(offerTitle("expiring")), flying: t(offerTitle("flying")) })} /></Shell>;
 
   const live = st.listings
     .filter((l) => l.offer === offer.id && l.status === "active" && l.available > 0 && !isExpired(l))
@@ -24,15 +25,15 @@ export default function Offers() {
   const other = OFFERS.find((o) => o.id !== offer.id)!;
 
   return (
-    <Shell title={offer.title} back="/">
+    <Shell title={t(offer.title)} back="/">
       <section className="flex flex-col items-center pt-4 text-center">
         <span className="grid h-14 w-14 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="h-7 w-7" /></span>
-        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="font-display mt-4 text-4xl font-extrabold md:text-6xl">{offer.title}</motion.h1>
-        <p className="mt-3 max-w-lg text-lg text-muted-foreground">{offer.sub}</p>
+        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="font-display mt-4 text-4xl font-extrabold md:text-6xl">{t(offer.title)}</motion.h1>
+        <p className="mt-3 max-w-lg text-lg text-muted-foreground">{t(offer.sub)}</p>
       </section>
 
       <div className="mx-auto mt-10 grid max-w-4xl gap-4 sm:grid-cols-2" data-testid={`list-offer-${offer.id}`}>
-        {live.length === 0 && <div className="sm:col-span-2"><Empty title="Nothing on this offer right now" text="When a maker lists a product under it, it shows up here." /></div>}
+        {live.length === 0 && <div className="sm:col-span-2"><Empty title={t("Nothing on this offer right now")} text={t("When a maker lists a product under it, it shows up here.")} /></div>}
         {live.map((l, i) => {
           const shop = shopOf(l.shopId);
           return (
@@ -48,7 +49,7 @@ export default function Offers() {
                       {l.offer === "expiring" && l.wasPrice && <span className="text-xs text-muted-foreground line-through tabular-nums">{usd(l.wasPrice)}</span>}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{shop?.name} · {shop?.city} · made in {countryName(l.origin)}</p>
+                  <p className="text-xs text-muted-foreground">{shop?.name} · {shop?.city} · {t("made in {country}", { country: t(countryName(l.origin)) })}</p>
                   <OfferNote l={l} />
                 </div>
               </Link>
@@ -58,15 +59,15 @@ export default function Offers() {
       </div>
 
       <div className="mx-auto mt-10 max-w-4xl rounded-[2rem] border border-border p-6 text-sm text-muted-foreground">
-        <p className="font-display text-base font-bold text-foreground">{offer.id === "expiring" ? "For factories" : "For local manufacturers and participants"}</p>
+        <p className="font-display text-base font-bold text-foreground">{offer.id === "expiring" ? t("For factories") : t("For local manufacturers and participants")}</p>
         <p className="mt-1">
           {offer.id === "expiring"
-            ? "Rent a shelf, add the product and choose \"About to expire\": set the batch expiry (within 45 days) and the usual price, and shoppers see the saving."
-            : "Rent a section of a shared shelf in an airport shop, add a product made in that country and choose \"About to Fly Inside\": travellers read its story before they buy."}
+            ? t("Rent a shelf, add the product and choose \"{offer}\": set the batch expiry (within 45 days) and the usual price, and shoppers see the saving.", { offer: t(offer.title) })
+            : t("Rent a section of a shared shelf in an airport shop, add a product made in that country and choose \"{offer}\": travellers read its story before they buy.", { offer: t(offer.title) })}
         </p>
-        <Link href={`/start?as=holder&product=${offer.id}`} className="mt-3 inline-flex items-center gap-1 font-semibold text-primary">Find a shelf <ArrowRight className="h-4 w-4" /></Link>
+        <Link href={`/start?as=holder&product=${offer.id}`} className="mt-3 inline-flex items-center gap-1 font-semibold text-primary">{t("Find a shelf")} <ArrowRight className="h-4 w-4" /></Link>
       </div>
-      <p className="mt-6 text-center text-sm"><Link href={`/offers/${other.id}`} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">See {other.title.toLowerCase()} too</Link></p>
+      <p className="mt-6 text-center text-sm"><Link href={`/offers/${other.id}`} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{t("See {offer} too", { offer: t(other.title).toLocaleLowerCase(intlTag()) })}</Link></p>
     </Shell>
   );
 }

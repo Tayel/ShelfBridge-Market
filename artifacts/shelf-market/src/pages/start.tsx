@@ -7,10 +7,11 @@ import { HowItWorks, JourneySteps, asset, nextStep, type JourneyRole } from "@/c
 import { PRODUCT_JOURNEY, isProductId, type ProductId } from "@/lib/data";
 import OwnerJourney from "./owner-journey";
 import { HolderDiscovery } from "@/components/holder-discovery";
+import { t, msg } from "@/i18n";
 
 const ROLE: Record<JourneyRole, { label: string; ask: string; next: string }> = {
-  owner: { label: "Apply as store owner", ask: "Which product will your shelves host?", next: "See what your shelves could earn" },
-  holder: { label: "Apply to hold a token", ask: "Which product do you want to sell?", next: "Find a shelf" },
+  owner: { label: msg("Apply as store owner"), ask: msg("Which product will your shelves host?"), next: msg("See what your shelves could earn") },
+  holder: { label: msg("Apply to hold a token"), ask: msg("Which product do you want to sell?"), next: msg("Find a shelf") },
 };
 
 /**
@@ -34,13 +35,13 @@ function HolderStart() {
   const url = (p: ProductId | null, r: JourneyRole = role) => `/start?as=${r}${p ? `&product=${p}` : ""}`;
 
   return (
-    <Shell title={ROLE[role].label} back={product ? url(null) : "/"}>
+    <Shell title={t(ROLE[role].label)} back={product ? url(null) : "/"}>
       <div className="flex flex-col items-center gap-4 text-center">
-        <div role="tablist" aria-label="I am" className="inline-flex rounded-full bg-muted p-1 text-sm">
+        <div role="tablist" aria-label={t("I am")} className="inline-flex rounded-full bg-muted p-1 text-sm">
           {(["owner", "holder"] as JourneyRole[]).map((r) => (
             <button key={r} role="tab" aria-selected={role === r} onClick={() => go(url(product, r), { replace: true })} data-testid={`switch-role-${r}`}
               className={`rounded-full px-4 py-1.5 font-semibold transition ${role === r ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-              {r === "owner" ? "I have a shop" : "I make or supply products"}
+              {r === "owner" ? t("I have a shop") : t("I make or supply products")}
             </button>
           ))}
         </div>
@@ -65,18 +66,18 @@ function ProductCard({ product, role, href }: { product: ProductId; role: Journe
   const j = PRODUCT_JOURNEY[product];
   const Icon = product === "expiring" ? Clock : Plane;
   const { hovered, bind } = useMouseHover();
-  const tag = product === "expiring" ? (role === "owner" ? "Neighbourhood shops" : "Factories & producers") : (role === "owner" ? "Airport shops" : "Local manufacturers");
+  const tag = product === "expiring" ? (role === "owner" ? t("Neighbourhood shops") : t("Factories & producers")) : (role === "owner" ? t("Airport shops") : t("Local manufacturers"));
   return (
     <div {...bind} className="group flex h-full flex-col overflow-hidden rounded-[2rem] border border-border transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(120,60,30,.35)]" data-testid={`card-product-${product}`}>
       <ProductVideo product={product} active={hovered} className="h-52" imgClassName="transition duration-500 group-hover:scale-[1.03]"
-        playerExtra={<Link href={href} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground">See how it works <ArrowRight className="h-4 w-4" /></Link>} />
+        playerExtra={<Link href={href} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground">{t("See how it works")} <ArrowRight className="h-4 w-4" /></Link>} />
       <Link href={href} data-testid={`choose-product-${product}`}
         className="flex flex-1 flex-col items-center p-7 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring/30">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"><Icon className="h-3.5 w-3.5" />{tag}</span>
-        <h2 className="font-display mt-3 text-3xl font-bold">{j.title}</h2>
-        <p className="mt-2 text-muted-foreground">{j.summary}</p>
+        <h2 className="font-display mt-3 text-3xl font-bold">{t(j.title)}</h2>
+        <p className="mt-2 text-muted-foreground">{t(j.summary)}</p>
         <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground transition group-hover:gap-3">
-          See how it works <ArrowRight className="h-4 w-4" />
+          {t("See how it works")} <ArrowRight className="h-4 w-4" />
         </span>
       </Link>
     </div>
@@ -90,39 +91,39 @@ function Explain({ product, role, onBack, onOther, onNext }: { product: ProductI
   return (
     <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3 }} className="mt-8" data-testid={`explain-${product}`}>
       <div className="text-center">
-        <h1 className="font-display text-4xl font-extrabold leading-[1] md:text-6xl">{j.title}</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-lg text-muted-foreground">Here is how it works. Take a look, then continue when you're ready.</p>
+        <h1 className="font-display text-4xl font-extrabold leading-[1] md:text-6xl">{t(j.title)}</h1>
+        <p className="mx-auto mt-3 max-w-2xl text-lg text-muted-foreground">{t("Here is how it works. Take a look, then continue when you're ready.")}</p>
       </div>
 
       <figure className="mx-auto mt-8 max-w-5xl overflow-hidden rounded-[2rem] border border-border bg-card shadow-[0_30px_60px_-40px_rgba(120,60,30,.45)]">
-        <a href={asset(j.image)} target="_blank" rel="noopener" aria-label={`Open the ${j.title} explanation full size`}>
-          <img src={asset(j.image)} alt={j.imageAlt} className="w-full" data-testid={`image-explain-${product}`} />
+        <a href={asset(j.image)} target="_blank" rel="noopener" aria-label={t("Open the {product} explanation full size", { product: t(j.title) })}>
+          <img src={asset(j.image)} alt={t(j.imageAlt)} className="w-full" data-testid={`image-explain-${product}`} />
         </a>
-        <figcaption className="px-4 py-2 text-center text-xs text-muted-foreground md:hidden">Tap the picture to open it full size</figcaption>
+        <figcaption className="px-4 py-2 text-center text-xs text-muted-foreground md:hidden">{t("Tap the picture to open it full size")}</figcaption>
       </figure>
       {/* On phones the picture is small, so the same four steps follow as text. */}
       <div className="mx-auto mt-8 max-w-5xl md:hidden"><HowItWorks product={product} compact /></div>
 
       <div className="mx-auto mt-10 grid max-w-5xl gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="rounded-[2rem] border border-border p-7">
-          <p className="text-sm text-muted-foreground">{side.who}</p>
-          <p className="font-display mt-1 text-2xl font-bold">What it means for you</p>
+          <p className="text-sm text-muted-foreground">{t(side.who)}</p>
+          <p className="font-display mt-1 text-2xl font-bold">{t("What it means for you")}</p>
           <ul className="mt-4 space-y-3">
             {side.promises.map((x) => (
               <li key={x.title} className="flex gap-3">
                 <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Check className="h-3.5 w-3.5" /></span>
-                <span><b>{x.title}.</b> <span className="text-muted-foreground">{x.text}</span></span>
+                <span><b>{t(x.title)}.</b> <span className="text-muted-foreground">{t(x.text)}</span></span>
               </li>
             ))}
           </ul>
         </div>
         <div className="flex flex-col justify-center rounded-[2rem] bg-muted/60 p-7 text-center">
-          <p className="font-display text-xl font-bold">Ready to apply?</p>
-          <p className="mt-1 text-sm text-muted-foreground">{side.pitch}</p>
-          <PrimaryButton className="mt-5" onClick={onNext} data-testid="button-continue">{ROLE[role].next} <ArrowRight className="h-4 w-4" /></PrimaryButton>
+          <p className="font-display text-xl font-bold">{t("Ready to apply?")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t(side.pitch)}</p>
+          <PrimaryButton className="mt-5" onClick={onNext} data-testid="button-continue">{t(ROLE[role].next)} <ArrowRight className="h-4 w-4" /></PrimaryButton>
           <div className="mt-3 flex flex-wrap justify-center gap-1">
-            <GhostButton onClick={onBack} data-testid="button-back-to-products"><ArrowLeft className="h-4 w-4" />Both products</GhostButton>
-            <GhostButton onClick={onOther} data-testid="button-other-product">See {other.title} instead</GhostButton>
+            <GhostButton onClick={onBack} data-testid="button-back-to-products"><ArrowLeft className="h-4 w-4" />{t("Both products")}</GhostButton>
+            <GhostButton onClick={onOther} data-testid="button-other-product">{t("See {product} instead", { product: t(other.title) })}</GhostButton>
           </div>
         </div>
       </div>

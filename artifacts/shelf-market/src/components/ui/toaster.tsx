@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import {
   Toast,
   ToastClose,
@@ -27,7 +28,7 @@ export function Toaster() {
           </Toast>
         );
       })}
-      <ToastViewport />
+      <ToastViewport label={t("Notifications ({hotkey})")} />
     </ToastProvider>
   );
 }

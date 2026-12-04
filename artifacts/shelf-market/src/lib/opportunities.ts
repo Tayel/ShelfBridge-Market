@@ -3,6 +3,7 @@
  * belong to each. Everything is derived from the marketplace data (stores, contracts, products), so a category
  * with no store yet is shown as "Coming soon" rather than with made-up listings.
  */
+import { msg } from "../i18n/core";
 import type { ProductId } from "./data";
 import { executedVersion, contractStatus, slotsOf, takenSlots } from "./selectors";
 import { daysUntil } from "./util";
@@ -11,12 +12,12 @@ import type { Shop, State, VenueType } from "./types";
 export type OpportunityId = "airport" | "mall" | "independent" | "expiring-rentals" | "fashion" | "outlet";
 
 export const OPPORTUNITIES: { id: OpportunityId; title: string; tagline: string; text: string; scene: VenueType; video?: ProductId }[] = [
-  { id: "airport", title: "Airport retail shelves", tagline: "Travellers about to board", text: "Shelf space inside airport shops, duty-free and departure areas.", scene: "airport", video: "flying" },
-  { id: "mall", title: "Shopping mall shelves", tagline: "High footfall, every day", text: "Display space inside mall stores, kiosks and pop-up corners.", scene: "mall" },
-  { id: "independent", title: "Independent stores & boutiques", tagline: "Neighbourhood regulars", text: "Shelves inside existing shops, boutiques, cafés and hotels.", scene: "street" },
-  { id: "expiring-rentals", title: "Shelves freeing up soon", tagline: "Book the next term", text: "Shelves whose current rental ends within 60 days, so you can line up the next term.", scene: "supermarket" },
-  { id: "fashion", title: "Fashion brand space", tagline: "Rails, windows and corners", text: "Stores that accept clothing, textiles and accessories.", scene: "street" },
-  { id: "outlet", title: "Outlet & near-date stock", tagline: "A second chance to sell", text: "Factory outlets and near-date shelves for excess and outlet stock.", scene: "factory", video: "expiring" },
+  { id: "airport", title: msg("Airport retail shelves"), tagline: msg("Travellers about to board"), text: msg("Shelf space inside airport shops, duty-free and departure areas."), scene: "airport", video: "flying" },
+  { id: "mall", title: msg("Shopping mall shelves"), tagline: msg("High footfall, every day"), text: msg("Display space inside mall stores, kiosks and pop-up corners."), scene: "mall" },
+  { id: "independent", title: msg("Independent stores & boutiques"), tagline: msg("Neighbourhood regulars"), text: msg("Shelves inside existing shops, boutiques, cafés and hotels."), scene: "street" },
+  { id: "expiring-rentals", title: msg("Shelves freeing up soon"), tagline: msg("Book the next term"), text: msg("Shelves whose current rental ends within 60 days, so you can line up the next term."), scene: "supermarket" },
+  { id: "fashion", title: msg("Fashion brand space"), tagline: msg("Rails, windows and corners"), text: msg("Stores that accept clothing, textiles and accessories."), scene: "street" },
+  { id: "outlet", title: msg("Outlet & near-date stock"), tagline: msg("A second chance to sell"), text: msg("Factory outlets and near-date shelves for excess and outlet stock."), scene: "factory", video: "expiring" },
 ];
 export const opportunityOf = (id: string) => OPPORTUNITIES.find((o) => o.id === id);
 

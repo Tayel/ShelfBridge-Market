@@ -12,6 +12,7 @@ import { DemoError, YOU_HOLDER } from "./ops";
 import { seedOffers, seedState } from "./seed";
 import { normalize, migrateV1 } from "./state";
 import { nowIso, today } from "./util";
+import { getLocale, msg } from "../i18n/core";
 
 export type { Shop, Token, State } from "./types";
 export { usd } from "./util";
@@ -73,13 +74,13 @@ function readLatest(): State {
 let busy = false;
 /** Apply a guarded mutation against the latest saved state. Errors are returned, never thrown. */
 export function run(fn: (draft: State) => string | void): Result {
-  if (busy) return { ok: false, error: "Another action is still being applied. Try again." };
+  if (busy) return { ok: false, error: msg("Another action is still being applied. Try again.") };
   busy = true;
   try {
     const draft: State = JSON.parse(JSON.stringify(readLatest()));
     const id = fn(draft);
     try { localStorage.setItem(KEY, JSON.stringify(draft)); }
-    catch { return { ok: false, error: "Browser storage is full or blocked — the change was not saved." }; }
+    catch { return { ok: false, error: msg("Browser storage is full or blocked — the change was not saved.") }; }
     state = draft; emit();
     return { ok: true, id: id || undefined };
   } catch (e) {
@@ -131,9 +132,9 @@ export async function refresh() {
   try {
     const r = await api<{ me: Me | null; state: State }>("/state");
     if (r.state) adopt(r.state, r.me);
-    else if (!everLoaded) { loadError = r.error ?? "Couldn't load the marketplace."; loaded = true; emit(); }
+    else if (!everLoaded) { loadError = r.error ?? msg("Couldn't load the marketplace."); loaded = true; emit(); }
   } catch {
-    if (!everLoaded) { loadError = "You're offline or the server can't be reached."; loaded = true; emit(); }
+    if (!everLoaded) { loadError = msg("You're offline or the server can't be reached."); loaded = true; emit(); }
   }
 }
 
@@ -146,15 +147,15 @@ if (LIVE && typeof window !== "undefined") {
 /** Live mode: send one action to the server. Browser-only mode: apply it here. */
 export async function call(name: string, args: unknown[], local: (d: State) => string | void): Promise<ApiResult> {
   if (!LIVE) return run(local);
-  if (busy) return { ok: false, error: "Another action is still being applied. Try again." };
+  if (busy) return { ok: false, error: msg("Another action is still being applied. Try again.") };
   busy = true;
   try {
     const r = await api<{ id?: string; state?: State }>(`/actions/${name}`, { method: "POST", body: JSON.stringify({ args }) });
     if (r.state) adopt(r.state);
     if (r.ok) return { ok: true, id: r.id };
-    return { ok: false, error: r.error ?? "That didn't work.", code: r.code };
+    return { ok: false, error: r.error ?? msg("That didn't work."), code: r.code };
   } catch {
-    return { ok: false, error: "You're offline or the server can't be reached. Nothing was changed." };
+    return { ok: false, error: msg("You're offline or the server can't be reached. Nothing was changed.") };
   } finally {
     busy = false;
   }
@@ -170,7 +171,7 @@ export function setViewRole(role: Role) {
 
 export const auth = {
   async requestLink(email: string, name: string, next: string, acceptTerms: boolean) {
-    return api<{ devLink?: string }>("/auth/request", { method: "POST", body: JSON.stringify({ email, name, next, acceptTerms }) });
+    return api<{ devLink?: string }>("/auth/request", { method: "POST", body: JSON.stringify({ email, name, next, acceptTerms, lang: getLocale() }) });
   },
   async logout() {
     await api("/auth/logout", { method: "POST", body: "{}" });
@@ -204,7 +205,7 @@ export const getState = () => state;
 
 /** Explicit, user-confirmed reset of the v2 demo data. The original v1 key is left untouched. */
 export function resetDemo(): Result {
-  if (LIVE) return { ok: false, error: "Resetting isn't available on the live site." };
+  if (LIVE) return { ok: false, error: msg("Resetting isn't available on the live site.") };
   return run((d) => { const fresh = seedState(); Object.assign(d, fresh); });
 }
 

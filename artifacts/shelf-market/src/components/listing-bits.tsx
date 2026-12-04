@@ -7,10 +7,11 @@ import { usd } from "@/lib/util";
 import type { Shop } from "@/lib/types";
 import { useFeature } from "@/hooks/use-feature";
 import { StreetMap, type MapPoint } from "@/components/street-map";
+import { t } from "@/i18n";
 
 export function SaveHeart({ shopId, saved, className = "" }: { shopId: string; saved: boolean; className?: string }) {
   return (
-    <button type="button" aria-label={saved ? "Remove from saved" : "Save shelf"} aria-pressed={saved} data-testid={`button-save-${shopId}`}
+    <button type="button" aria-label={saved ? t("Remove from saved") : t("Save shelf")} aria-pressed={saved} data-testid={`button-save-${shopId}`}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); actions.toggleSaved(shopId); }}
       className={`grid h-9 w-9 place-items-center rounded-full bg-background/90 shadow-sm transition hover:scale-110 active:scale-90 ${className}`}>
       <Heart className={`h-4.5 w-4.5 ${saved ? "fill-primary text-primary" : "text-foreground/70"}`} strokeWidth={2} />
@@ -20,7 +21,7 @@ export function SaveHeart({ shopId, saved, className = "" }: { shopId: string; s
 
 export function Rating({ shop, compact }: { shop: Shop; compact?: boolean }) {
   const r = ratingOf(shop);
-  if (!r) return <span className="text-xs font-semibold text-primary">New</span>;
+  if (!r) return <span className="text-xs font-semibold text-primary">{t("New")}</span>;
   return (
     <span className="inline-flex items-center gap-1 text-sm" data-testid={`rating-${shop.id}`}>
       <Star className="h-3.5 w-3.5 fill-foreground" />
@@ -33,9 +34,9 @@ export function Rating({ shop, compact }: { shop: Shop; compact?: boolean }) {
 export function ListingBadges({ shop }: { shop: Shop }) {
   return (
     <>
-      {isFavourite(shop) && <span className="rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm">Maker favourite</span>}
-      {shop.listing.access === "premium" && <span className="rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background">Premium</span>}
-      {shop.listing.instantBook && <span className="inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm"><Zap className="h-3 w-3 text-primary" />Instant</span>}
+      {isFavourite(shop) && <span className="rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm">{t("Maker favourite")}</span>}
+      {shop.listing.access === "premium" && <span className="rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background">{t("Premium")}</span>}
+      {shop.listing.instantBook && <span className="inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm"><Zap className="h-3 w-3 text-primary" />{t("Instant")}</span>}
     </>
   );
 }
@@ -56,8 +57,9 @@ function placed<T extends { p: number[] }>(items: T[], height = 520): T[] {
 /** "$29/mo", "15% of sales" or "$34/mo + 10% of sales". */
 export function priceText(s: Shop) {
   const L = s.listing;
-  if (L.pricing === "share") return `${L.salesSharePct}% of sales`;
-  return `${usd(rentOf(s))}/mo${L.pricing === "hybrid" ? ` + ${L.salesSharePct}% of sales` : ""}`;
+  if (L.pricing === "share") return t("{pct}% of sales", { pct: L.salesSharePct });
+  if (L.pricing === "hybrid") return t("{amount}/mo + {pct}% of sales", { amount: usd(rentOf(s)), pct: L.salesSharePct });
+  return t("{amount}/mo", { amount: usd(rentOf(s)) });
 }
 
 export const geoOf =(s: Shop): [number, number] => s.listing.geo ?? CITY_GEO[s.city] ?? COUNTRY_GEO[s.country] ?? [35, 20];
@@ -76,7 +78,7 @@ export function ShopsMap({ shops, active, onPick }: { shops: Shop[]; active: str
   return (
     <div className="flex h-full min-h-[460px] flex-col gap-1">
       <StreetMap points={mapPoints(shops)} active={active} onPick={onPick} height="auto" className="min-h-[420px] flex-1" />
-      <p className="px-2 text-[11px] text-muted-foreground">{map.preview && <b>Preview (map is switched off for everyone else). </b>}Dashed pins are approximate: the shop hasn't placed its pin yet.</p>
+      <p className="px-2 text-[11px] text-muted-foreground">{map.preview && <b>{t("Preview (map is switched off for everyone else).")} </b>}{t("Dashed pins are approximate: the shop hasn't placed its pin yet.")}</p>
     </div>
   );
 }
@@ -97,7 +99,7 @@ export function ShopMap({ shops, active, onPick }: { shops: Shop[]; active: stri
   const xy = (g: [number, number]) => [ox + (g[1] - minLng) * k, oy + (maxLat - g[0]) * k];
   return (
     <div className="relative overflow-hidden rounded-[1.75rem] border border-border" style={{ background: "hsl(var(--muted))" }} data-testid="shop-map">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-full w-full" role="img" aria-label="Map of shops in these results">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-full w-full" role="img" aria-label={t("Map of shops in these results")}>
         {Array.from({ length: 9 }).map((_, i) => <line key={`v${i}`} x1={(i * W) / 8} x2={(i * W) / 8} y1={0} y2={H} stroke="hsl(var(--border))" />)}
         {Array.from({ length: 9 }).map((_, i) => <line key={`h${i}`} y1={(i * H) / 8} y2={(i * H) / 8} x1={0} x2={W} stroke="hsl(var(--border))" />)}
         {placed(pts.map(({ s, g }) => ({ s, p: xy(g) }))).map(({ s, p: [x, y] }) => {
@@ -113,7 +115,7 @@ export function ShopMap({ shops, active, onPick }: { shops: Shop[]; active: stri
           );
         })}
       </svg>
-      <p className="absolute bottom-2 left-3 text-[10px] text-muted-foreground">Schematic map, not to scale. Rent per shelf per month; % = share of sales only.</p>
+      <p className="absolute bottom-2 start-3 text-[10px] text-muted-foreground">{t("Schematic map, not to scale. Rent per shelf per month; % = share of sales only.")}</p>
     </div>
   );
 }
