@@ -5,7 +5,8 @@ import { seedState } from "@/lib/seed";
 import { realState, sampleState, sampleIds, sampleCounts } from "@/lib/samples";
 import { buildComplianceFeed, ILLUSTRATION_NOTE, type ComplianceFeed } from "@/lib/feed";
 import { today } from "@/lib/util";
-import { world } from "./helpers";
+import { person, world } from "./helpers";
+import { viewFor } from "../server/view";
 
 test("realState holds no sample store, maker or anything linked to them", () => {
   const s = seedState();
@@ -49,4 +50,19 @@ test("browser demo feed keeps everything in the main lists", () => {
   const feed = buildComplianceFeed(s) as Record<string, unknown>;
   assert.equal((feed.shops as unknown[]).length, s.shops.filter((x) => x.status !== "pending" || x.seeded).length);
   assert.ok(!("illustration" in feed));
+});
+
+test("live site: only the InRaf team receives sample stores and makers", () => {
+  const s = seedState();
+  const ids = sampleIds(s);
+  const admin = person("admin", true), user = person("user");
+  for (const v of [viewFor(s, null, "v:visitor", []), viewFor(s, user.me, user.principal, [])]) {
+    assert.equal(v.shops.filter((x) => ids.shops.has(x.id)).length, 0);
+    assert.equal(v.holders.filter((x) => ids.makers.has(x.id)).length, 0);
+    assert.equal(v.listings.length, 0);
+    assert.equal(v.contracts.length, 0);
+  }
+  const a = viewFor(s, admin.me, admin.principal, []);
+  assert.equal(a.shops.length, s.shops.length);
+  assert.equal(a.holders.length, s.holders.length);
 });

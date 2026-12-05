@@ -1,11 +1,13 @@
 /**
  * What each person is allowed to see of the shared marketplace. Everyone sees approved stores, products on
  * sale and which shelves are taken; contracts, invoices, orders, money and notices are only sent to the
- * people involved; the audit log only to the InRaf team. Sample stores are hidden from everyone but the InRaf team.
+ * people involved; the audit log only to the InRaf team. Sample stores and sample makers (illustration only, see src/lib/samples.ts)
+ * are sent to the InRaf team only: visitors and signed-in users never receive them.
  */
 import type { State } from "../src/lib/types";
 import { type Me, userIdOfHolder } from "./auth";
 import { featureOn } from "../src/lib/features";
+import { sampleIds } from "../src/lib/samples";
 
 export function viewFor(s: State, me: Me | null, principal: string, saved: string[], frozen: Set<string> = new Set()): State {
   if (me?.isAdmin) return { ...s, saved };
@@ -16,6 +18,7 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
   const myShops = new Set(s.shops.filter((x) => me && x.ownerUserId === me.id).map((x) => x.id));
   const myHolder = me?.holderId ?? "\u0000";
   const profilesOn = featureOn(s, "makerProfiles");
+  const samples = sampleIds(s);
   const shops = s.shops
     // Sample stores (seed data that shows how InRaf works) are only shown to the InRaf team on the live site.
     .filter((x) => (x.status === "approved" && !x.seeded) || myShops.has(x.id))
@@ -28,7 +31,7 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
     ...s,
     shops,
     // Other makers' brand profiles only while published and while the module is switched on.
-    holders: s.holders.map((h) => (h.id === myHolder ? h : { ...h, registration: "", profile: profilesOn && h.profile?.published && !frozenHolder(h.id) ? h.profile : undefined })),
+    holders: s.holders.filter((h) => !samples.makers.has(h.id) || h.id === myHolder).map((h) => (h.id === myHolder ? h : { ...h, registration: "", profile: profilesOn && h.profile?.published && !frozenHolder(h.id) ? h.profile : undefined })),
     tokens: s.tokens
       .filter((t) => visibleShops.has(t.shopId))
       .map((t) => (party(t.shopId, t.holderId) ? t : { ...t, revenue: 0, sales: [], stockCost: undefined })),
