@@ -51,5 +51,8 @@ Preview deployments must use their own staging database; see RELEASING.md. The s
 - Shop photos are stored as compressed images inside the database. Move them to Vercel Blob before uploads grow.
 - The marketplace is one shared JSON document, changed under a row lock. That suits launch volumes (thousands of
   stores and orders); split it into tables before it grows past a few MB.
-- Sample stores stay visible as examples but can't be rented on the live site.
+- Sample stores stay visible as examples but can't be rented on the live site. They are illustration only and are
+  kept out of the real data: the compliance feed lists them under `illustration`, Admin → Overview counts real
+  records only, and anything built for analysis (InRaf Intelligence, queries on the `mkt_*` tables) must apply the
+  same rule. The rule lives in `src/lib/samples.ts` (`realState` / `sampleState`; SQL version in its comment).
 - The In-Raf FinCrime OS link is hidden in production unless `VITE_FINCRIME_OS_URL` points to a deployed instance.

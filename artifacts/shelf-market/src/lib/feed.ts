@@ -15,16 +15,32 @@ import { nowIso, today } from "./util";
  * makers owe InRaf and what was paid. Readers that don't know these fields ignore them.
  */
 import { feeStatus } from "./ops";
+import { realState, sampleState } from "./samples";
 export const FEED_SCHEMA = "inraf.shelf-market.compliance-feed/v3";
+
+/**
+ * Since 5 Dec 2026 (still v3, additive): on the live site the main lists hold real records only. The sample stores
+ * and makers shown on the site as examples, and their activity, move to `illustration`, so nothing downstream
+ * (screening, monitoring, InRaf Intelligence) counts them as real. Readers that don't know `illustration` ignore it.
+ * The browser-only demo keeps everything in the main lists, as before. Rule: src/lib/samples.ts.
+ */
+export const ILLUSTRATION_NOTE = "Sample stores and makers shown on inraf.com as examples. Fictional, for illustration only: not real businesses, not for screening, monitoring or statistics.";
 
 /** `live`: the hosted server builds it, so it is labelled live and includes stores still waiting for approval (they need screening most). */
 export function buildComplianceFeed(s: State, opts: { live?: boolean } = {}) {
-  const contractOf = (id: string) => s.contracts.find((c) => c.id === id);
-  return {
+  const head = {
     schema: FEED_SCHEMA,
     source: opts.live ? "InRaf Shelf Market (live — payments made directly between parties, recorded on InRaf)" : "InRaf Shelf Market (demo — simulated money)",
     generatedAt: nowIso(),
     currency: "USD",
+  };
+  if (!opts.live) return { ...head, ...feedLists(s, opts) };
+  return { ...head, ...feedLists(realState(s), opts), illustration: { note: ILLUSTRATION_NOTE, ...feedLists(sampleState(s), opts) } };
+}
+
+function feedLists(s: State, opts: { live?: boolean }) {
+  const contractOf = (id: string) => s.contracts.find((c) => c.id === id);
+  return {
     shops: s.shops.filter((x) => opts.live || x.status !== "pending" || x.seeded).map((x) => ({
       id: x.id, name: x.name, country: x.country, city: x.city, address: x.address, registration: x.registration,
       ownerName: x.ownerName.replace(/\s*\(sample\)$/, ""), business: x.business, status: x.status, createdAt: x.createdAt,
@@ -86,4 +102,4 @@ export function buildComplianceFeed(s: State, opts: { live?: boolean } = {}) {
   };
 }
 
-export type ComplianceFeed = ReturnType<typeof buildComplianceFeed>;
+export type ComplianceFeed = ReturnType<typeof buildComplianceFeed> & { illustration?: ReturnType<typeof feedLists> & { note: string } };

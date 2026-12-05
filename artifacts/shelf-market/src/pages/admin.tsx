@@ -23,8 +23,12 @@ import {
 import { countryName } from "@/lib/data";
 import { daysUntil, downloadBlob, fmtDate, fmtTime, round2, toCsv } from "@/lib/util";
 import type { State } from "@/lib/types";
+import { realState, sampleCounts } from "@/lib/samples";
 
-function Overview({ st }: { st: State }) {
+/** Live: figures count real stores, makers and activity only; the sample stores shown on the site are set aside (src/lib/samples.ts). */
+function Overview({ st: all }: { st: State }) {
+  const st = LIVE ? realState(all) : all;
+  const samples = LIVE ? sampleCounts(all) : null;
   const m = holderMoney(st);
   const occupied = st.tokens.filter((x) => !x.released).length;
   const total = st.shops.reduce((a, s) => a + slotsOf(s), 0);
@@ -39,6 +43,11 @@ function Overview({ st }: { st: State }) {
   const owners = new Set(st.shops.filter((s) => s.status === "approved").map((s) => s.ownerName));
   return (
     <div className="space-y-6">
+      {samples && samples.shops + samples.makers > 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="text-samples-set-aside">
+          {t("Real data only. {shops} sample stores, {makers} sample makers and their {contracts} contracts and {sales} sales are shown on the site as examples and are not counted here.", samples)}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label={t("Stores")} value={st.shops.length} sub={t("{pending} pending · {suspended} suspended", { pending: st.shops.filter((s) => s.status === "pending").length, suspended: st.shops.filter((s) => s.status === "suspended").length })} testId="text-stat-stores" />
         <Stat label={t("Active owners / holders")} value={`${owners.size} / ${holders.size}`} />
@@ -187,7 +196,7 @@ function Finance({ st }: { st: State }) {
         <Tabs value={view} onChange={setView} options={[{ id: "orders", label: t("Transactions") }, { id: "ledger", label: t("Ledger") }, { id: "rec", label: t("Reconciliation"), count: rec.filter((r) => !r.ok).length }]} />
         <div className="flex flex-wrap gap-2">
           {view !== "rec" && <SmallButton onClick={exportCsv} testId="button-export-csv"><Download className="h-4 w-4" />{t("Export CSV")}</SmallButton>}
-          <SmallButton onClick={() => downloadBlob(`inraf-shelf-market-feed-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(buildComplianceFeed(st), null, 2), "application/json")} testId="button-export-feed"><Download className="h-4 w-4" />{t("Compliance feed (JSON)")}</SmallButton>
+          <SmallButton onClick={() => downloadBlob(`inraf-shelf-market-feed-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(buildComplianceFeed(st, { live: LIVE }), null, 2), "application/json")} testId="button-export-feed"><Download className="h-4 w-4" />{t("Compliance feed (JSON)")}</SmallButton>
           {FINCRIME_OS_URL && <a href={FINCRIME_OS_URL} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-medium transition hover:border-primary/40" data-testid="link-fincrime-os">{t("Open In-Raf FinCrime OS ↗")}</a>}
         </div>
       </div>

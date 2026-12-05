@@ -3,6 +3,7 @@ import type { Dict } from "../../core";
 /** Admin console, contract page, agreement view and the guide. Key = the English text exactly as written in the code. */
 const d: Dict = {
   "Stores": "المحلات",
+  "Real data only. {shops} sample stores, {makers} sample makers and their {contracts} contracts and {sales} sales are shown on the site as examples and are not counted here.": "بيانات حقيقية بس. {shops} محلات تجريبية و{makers} منتجين تجريبيين و{contracts} عقود و{sales} مبيعات بتوعهم معروضين على الموقع كأمثلة ومش محسوبين هنا.",
   "{pending} pending · {suspended} suspended": "{pending} مستني المراجعة · {suspended} موقوف",
   "Active owners / holders": "أصحاب محلات / أصحاب توكن نشطين",
   "Shelf occupancy": "نسبة إشغال الرفوف",
