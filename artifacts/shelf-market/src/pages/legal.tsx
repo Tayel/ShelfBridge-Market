@@ -4,7 +4,9 @@ import { Mail, MapPin, ShieldCheck, Store, Users } from "lucide-react";
 import { Shell, PageTitle } from "@/components/shell";
 import { Card, Notice } from "@/components/kit";
 import { COMPANY, TERMS_UPDATED } from "@/lib/legal";
-import { intlTag, t, useLocale } from "@/i18n";
+import { intlTag, msg, t, useLocale } from "@/i18n";
+import { pricingOf } from "@/lib/pricing";
+import { usd, useStore } from "@/lib/store";
 
 /** "Qistas Chain, registered in …, address" in the current language (company details themselves are data). */
 const operatorLine = () =>
@@ -219,15 +221,64 @@ export function Privacy() {
   );
 }
 
+/** Figures from InRaf's pitch deck, each with its public source. Numbers and source titles are data, not translated. */
+const ABOUT_FACTS = [
+  { value: "120,000+", caption: msg("small grocers and kiosks in Egypt, carrying about three quarters of its retail sales"), source: "BCG, The Future of Traditional Retail in Africa, 2022" },
+  { value: null, millions: "3.4", caption: msg("micro businesses in Egypt, and most have no shop of their own"), source: "CAPMAS, c. 2020" },
+  { value: "AED 40,000–200,000", caption: msg("a year for a 100 sq ft kiosk in a Dubai mall, before fit-out and staff"), source: "Cushman & Wakefield, Dubai retail rents, Dec 2025" },
+] as const;
+
+const ABOUT_STEPS = [
+  { title: msg("The shop lists its shelf, free"), body: msg("Size, monthly rent or a share of sales, and its house rules.") },
+  { title: msg("A maker finds it and asks"), body: msg("Shops are on a map, close to the maker’s customers. The shop decides whom it accepts and approves every product.") },
+  { title: msg("Both sign online"), body: msg("A written agreement with rent, deposit and notice period, built for each country’s law.") },
+  { title: msg("Stock sells, both confirm"), body: msg("Customers pay at the shop’s till. Each month the shop reports sales and the maker confirms. Money moves directly between them; InRaf holds none.") },
+] as const;
+
+const ABOUT_TEAM = [
+  { initials: "MT", name: "Mohamed Tayel", role: msg("Product development") },
+  { initials: "AT", name: "Amr Tayel", role: msg("Business & sales") },
+  { initials: "JR", name: "Joana Ramos", role: msg("Marketing") },
+] as const;
+
 export function About() {
+  const p = pricingOf(useStore());
   return (
     <Shell title={t("About InRaf")} back="/">
       <PageTitle title={t("About InRaf")} sub={t("A little shelf, anywhere: neighbourhood shops share space, small makers fill it.")} />
       <div className="mx-auto mt-6 grid max-w-3xl gap-4 md:grid-cols-2">
-        <Card className="md:col-span-2">
-          <p className="font-display text-xl font-bold">{t("Why we started")}</p>
+        <Card className="md:col-span-2" testId="about-story">
+          <p className="font-display text-xl font-bold">{t("The shelf that sells nothing")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("Every neighbourhood grocery, pharmacy or café has a shelf that sells little or nothing, while the shop still pays rent, electricity and staff for it. Down the street, a home baker or soap maker has good products and nowhere to sell them every day.")}</p>
+          <p className="font-display mt-4 text-xl font-bold">{t("Why we started")}</p>
           <p className="mt-2 text-sm text-muted-foreground">{t("Many neighbourhood shops have a shelf they don’t use, and many small makers can’t afford a shop of their own. InRaf brings them together: the shop earns rent from space it already has, the maker gets a place in the neighbourhood, and neighbours find local products.")}</p>
         </Card>
+
+        <div className="md:col-span-2" data-testid="about-facts">
+          <p className="font-display text-xl font-bold">{t("The numbers behind it")}</p>
+          <div className="mt-3 grid gap-3 md:grid-cols-3">
+            {ABOUT_FACTS.map((f) => (
+              <Card key={f.source}>
+                <p className="font-display whitespace-nowrap text-xl font-extrabold text-primary" dir="ltr">{f.value ?? t("{n} million", { n: f.millions })}</p>
+                <p className="mt-1 text-sm">{t(f.caption)}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t("Source: {source}", { source: f.source })}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        <Card className="md:col-span-2" testId="about-steps">
+          <p className="font-display text-xl font-bold">{t("How it works, in four steps")}</p>
+          <ol className="mt-3 grid gap-4 md:grid-cols-2">
+            {ABOUT_STEPS.map((s, i) => (
+              <li key={s.title} className="flex gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{i + 1}</span>
+                <span><span className="block font-semibold">{t(s.title)}</span><span className="mt-0.5 block text-sm text-muted-foreground">{t(s.body)}</span></span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+
         <Card>
           <Store className="h-6 w-6 text-primary" />
           <p className="font-display mt-2 font-bold">{t("For store owners")}</p>
@@ -240,6 +291,15 @@ export function About() {
           <p className="mt-1 text-sm text-muted-foreground">{t("Rent a shelf near your customers and stock it. Shoppers pay at the store’s till and the store pays you for every sale. InRaf takes no commission on sales; you pay a small monthly service fee on signed rentals, and your first rental is free.")}</p>
           <Link href="/start?as=holder" className="mt-3 inline-block text-sm font-semibold text-primary underline">{t("Find a shelf")}</Link>
         </Card>
+
+        <Card className="md:col-span-2" testId="about-model">
+          <p className="font-display text-xl font-bold">{t("How InRaf earns")}</p>
+          <p className="mt-2 text-sm"><b>{t("What does it cost a shop?")}</b> <span className="text-muted-foreground">{t("Nothing. Listing shelves is free, and the shop keeps all the rent. InRaf charges shops no fee and takes no commission on sales.")}</span></p>
+          <p className="mt-2 text-sm"><b>{t("What does it cost a maker?")}</b> <span className="text-muted-foreground">{p.firstContractFree
+            ? t("Browsing and sending requests is free. When a rental is signed, the maker pays the shop's rent directly to the shop, plus InRaf's service fee of {pct}% of the monthly rent (at least {amount} a month). Each maker's first rental on InRaf has no fee. The exact fee is in the offer before you accept.", { pct: p.feePct, amount: usd(p.minMonthly) })
+            : t("Browsing and sending requests is free. When a rental is signed, the maker pays the shop's rent directly to the shop, plus InRaf's service fee of {pct}% of the monthly rent (at least {amount} a month). The exact fee is in the offer before you accept.", { pct: p.feePct, amount: usd(p.minMonthly) })}</span></p>
+        </Card>
+
         <Card>
           <MapPin className="h-6 w-6 text-primary" />
           <p className="font-display mt-2 font-bold">{t("Where we are")}</p>
@@ -250,6 +310,19 @@ export function About() {
           <p className="font-display mt-2 font-bold">{t("How we keep it safe")}</p>
           <p className="mt-1 text-sm text-muted-foreground">{t("Every store is reviewed before it’s shown, accounts are screened against sanctions lists, and contracts, orders and earnings are only visible to the people involved.")}</p>
         </Card>
+
+        <Card className="md:col-span-2" testId="about-team">
+          <p className="font-display text-xl font-bold">{t("The team")}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {ABOUT_TEAM.map((m) => (
+              <div key={m.name} className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{m.initials}</span>
+                <span><span className="block font-semibold">{m.name}</span><span className="block text-sm text-muted-foreground">{t(m.role)}</span></span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
         <Card className="md:col-span-2">
           <p className="font-display text-xl font-bold">{t("Talk to us")}</p>
           <p className="mt-2 flex items-center gap-2 text-sm"><Mail className="h-4 w-4 text-primary" /><Mailto /></p>
