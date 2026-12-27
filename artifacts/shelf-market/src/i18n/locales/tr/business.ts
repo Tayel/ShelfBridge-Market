@@ -332,7 +332,6 @@ const d: Dict = {
   "InRaf may contact me about the launch. My details are kept for up to 12 months and deleted whenever I ask. See the {link}.": "InRaf açılışla ilgili benimle iletişime geçebilir. Bilgilerim en fazla 12 ay saklanır ve istediğim zaman silinir. Ayrıntılar: {link}.",
   "Turn Empty Shelves Into New Opportunities.": "Boş Rafları Yeni Fırsatlara Çevir.",
   "Connect independent shops with creative brands. Help local makers reach new customers while shops earn more from their retail space.": "Bağımsız dükkânlarla yaratıcı markaları buluştur. Yerel üreticiler yeni müşterilere ulaşsın, dükkânlar da satış alanından daha çok kazansın.",
-  "Launching in Lisbon. Free to list, free to apply.": "Lizbon'da açılıyoruz. Listelemek ücretsiz, başvurmak ücretsiz.",
   "Point at a country to watch a short animated story. The characters are invented.": "Kısa bir animasyon izlemek için bir ülkenin üzerine gel. Karakterler kurgudur.",
   "Many shops have a shelf that sells little. Many makers can't afford a shop. A shelf rental helps both, if the terms are clear.": "Birçok dükkânda az satan bir raf var. Birçok üreticinin de dükkân açmaya gücü yetmiyor. Şartlar netse raf kiralamak ikisine de yarar.",
   "Photos, size, monthly rent and what the shop would like to sell on it.": "Fotoğraflar, ölçüler, aylık kira ve dükkânın o rafta ne satılsın istediği.",

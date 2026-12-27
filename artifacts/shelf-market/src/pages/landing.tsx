@@ -44,7 +44,6 @@ export default function Landing() {
           {t("A little shelf.")}<br /><span className="text-primary">{t("Anywhere.")}</span>
         </motion.h1>
         <p className="mt-5 max-w-md text-lg text-muted-foreground">{t("Neighborhood shops share space. Small makers fill it.")}</p>
-        <p className="mt-3 text-sm font-semibold text-primary">{t("Launching in Lisbon. Free to list, free to apply.")}</p>
       </section>
       <div className="mx-auto mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
         {JOURNEYS.map((j, i) => <JourneyCard key={j.id} j={j} i={i} />)}

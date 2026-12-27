@@ -332,7 +332,6 @@ const d: Dict = {
   "InRaf may contact me about the launch. My details are kept for up to 12 months and deleted whenever I ask. See the {link}.": "InRaf يقدر يتواصل معايا بخصوص الانطلاقة. بياناتي بتتحفظ لمدة أقصاها 12 شهر، وبتتمسح في أي وقت أطلب. شوف {link}.",
   "Turn Empty Shelves Into New Opportunities.": "حوّل الرفوف الفاضية لفرص جديدة.",
   "Connect independent shops with creative brands. Help local makers reach new customers while shops earn more from their retail space.": "بنوصّل المحلات المستقلة بالبراندات المبدعة. الصنّاع المحليين يوصلوا لزباين جداد، والمحلات تكسب أكتر من مساحتها.",
-  "Launching in Lisbon. Free to list, free to apply.": "بننطلق في لشبونة. العرض ببلاش والتقديم ببلاش.",
   "Point at a country to watch a short animated story. The characters are invented.": "أشّر على أي بلد وشوف قصة قصيرة متحركة. الشخصيات من خيالنا.",
   "Many shops have a shelf that sells little. Many makers can't afford a shop. A shelf rental helps both, if the terms are clear.": "محلات كتير عندها رف بيبيع قليل. وصنّاع كتير مش قادرين على تمن محل. إيجار الرف بيساعد الاتنين، لو الشروط واضحة.",
   "Photos, size, monthly rent and what the shop would like to sell on it.": "صور، ومقاس، وإيجار شهري، والحاجات اللي المحل يحب يبيعها عليه.",

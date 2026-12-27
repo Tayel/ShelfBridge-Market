@@ -332,7 +332,6 @@ const d: Dict = {
   "InRaf may contact me about the launch. My details are kept for up to 12 months and deleted whenever I ask. See the {link}.": "A InRaf pode contactar-me sobre o lançamento. Os meus dados são guardados até 12 meses e apagados quando eu pedir. Consulta a {link}.",
   "Turn Empty Shelves Into New Opportunities.": "Transforma prateleiras vazias em novas oportunidades.",
   "Connect independent shops with creative brands. Help local makers reach new customers while shops earn more from their retail space.": "Juntamos lojas independentes e marcas criativas. Os criadores locais chegam a novos clientes e as lojas ganham mais com o seu espaço.",
-  "Launching in Lisbon. Free to list, free to apply.": "Lançamento em Lisboa. Publicar é grátis, candidatares-te também.",
   "Point at a country to watch a short animated story. The characters are invented.": "Aponta para um país para veres uma pequena história animada. As personagens são inventadas.",
   "Many shops have a shelf that sells little. Many makers can't afford a shop. A shelf rental helps both, if the terms are clear.": "Muitas lojas têm uma prateleira que vende pouco. Muitos criadores não têm dinheiro para abrir uma loja. Alugar uma prateleira ajuda os dois, se as condições forem claras.",
   "Photos, size, monthly rent and what the shop would like to sell on it.": "Fotos, medidas, renda mensal e o que a loja gostava de vender nela.",
