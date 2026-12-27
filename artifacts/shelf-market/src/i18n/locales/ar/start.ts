@@ -97,7 +97,6 @@ const d: Dict = {
   "Which product will your shelves host?": "رفوفك هتستضيف أنهي منتج؟",
   "See what your shelves could earn": "شوف رفوفك ممكن تكسب كام",
   "Which product do you want to sell?": "عايز تبيع أنهي منتج؟",
-  "I am": "أنا",
   "I make or supply products": "أنا بصنع أو بورّد منتجات",
   "Neighbourhood shops": "محلات الحتة",
   "Factories & producers": "مصانع ومنتجين",

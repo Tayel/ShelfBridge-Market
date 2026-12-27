@@ -97,7 +97,6 @@ const d: Dict = {
   "Which product will your shelves host?": "Que produto vão receber as tuas prateleiras?",
   "See what your shelves could earn": "Vê quanto podem render as tuas prateleiras",
   "Which product do you want to sell?": "Que produto queres vender?",
-  "I am": "Sou",
   "I make or supply products": "Faço ou forneço produtos",
   "Neighbourhood shops": "Lojas de bairro",
   "Factories & producers": "Fábricas e produtores",

@@ -32,19 +32,12 @@ function HolderStart() {
   const role: JourneyRole = q.get("as") === "owner" ? "owner" : "holder";
   const pq = q.get("product");
   const product: ProductId | null = isProductId(pq) ? pq : null;
-  const url = (p: ProductId | null, r: JourneyRole = role) => `/start?as=${r}${p ? `&product=${p}` : ""}`;
+  const url = (p: ProductId | null) => `/start?as=${role}${p ? `&product=${p}` : ""}`;
 
   return (
     <Shell title={t(ROLE[role].label)} back={product ? url(null) : "/"}>
       <div className="flex flex-col items-center gap-4 text-center">
-        <div role="tablist" aria-label={t("I am")} className="inline-flex rounded-full bg-muted p-1 text-sm">
-          {(["owner", "holder"] as JourneyRole[]).map((r) => (
-            <button key={r} role="tab" aria-selected={role === r} onClick={() => go(url(product, r), { replace: true })} data-testid={`switch-role-${r}`}
-              className={`rounded-full px-4 py-1.5 font-semibold transition ${role === r ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-              {r === "owner" ? t("I have a shop") : t("I make or supply products")}
-            </button>
-          ))}
-        </div>
+        <p className="inline-flex rounded-full bg-muted p-1 text-sm" data-testid="start-role-holder"><span className="rounded-full bg-background px-4 py-1.5 font-semibold shadow-sm">{t("I make or supply products")}</span></p>
         {product && <JourneySteps at={2} />}
       </div>
 

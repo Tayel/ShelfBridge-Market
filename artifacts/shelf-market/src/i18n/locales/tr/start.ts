@@ -97,7 +97,6 @@ const d: Dict = {
   "Which product will your shelves host?": "Rafların hangi ürünü ağırlayacak?",
   "See what your shelves could earn": "Raflarının ne kazandırabileceğini gör",
   "Which product do you want to sell?": "Hangi ürünü satmak istiyorsun?",
-  "I am": "Ben",
   "I make or supply products": "Ürün üretiyorum ya da tedarik ediyorum",
   "Neighbourhood shops": "Mahalle dükkânları",
   "Factories & producers": "Fabrikalar ve üreticiler",

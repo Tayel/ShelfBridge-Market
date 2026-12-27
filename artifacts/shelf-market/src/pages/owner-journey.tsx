@@ -574,10 +574,7 @@ export default function OwnerJourney() {
   return (
     <Shell title={t("Apply as store owner")} back="/" wide>
       <div className="flex flex-col items-center gap-4 text-center">
-        <div role="tablist" aria-label={t("I am")} className="inline-flex rounded-full bg-muted p-1 text-sm">
-          <button role="tab" aria-selected className="rounded-full bg-background px-4 py-1.5 font-semibold shadow-sm">{t("I have a shop")}</button>
-          <button role="tab" aria-selected={false} onClick={() => go("/start?as=holder", { replace: true })} className="rounded-full px-4 py-1.5 font-semibold text-muted-foreground hover:text-foreground" data-testid="switch-role-holder">{t("I make or supply products")}</button>
-        </div>
+        <p className="inline-flex rounded-full bg-muted p-1 text-sm" data-testid="start-role-owner"><span className="rounded-full bg-background px-4 py-1.5 font-semibold shadow-sm">{t("I have a shop")}</span></p>
         <ol className="flex flex-wrap justify-center gap-1.5" aria-label={t("Step {step} of {total}", { step: at + 1, total: steps.length })} data-testid="journey-steps">
           {steps.map((s, i) => (
             <li key={s}>
