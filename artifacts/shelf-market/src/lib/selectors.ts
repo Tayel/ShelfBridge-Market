@@ -127,3 +127,6 @@ export function reconcile(s: State): RecCheck[] {
     return { orderRef: o.ref, orderId: o.id, ok: issues.length === 0, note: issues.length ? issues.join("; ") : "Ledger ties to order" };
   });
 }
+/** Shelves held by a request that isn't signed yet. The API marks them, because visitors don't receive contracts. */
+export const pendingSlots = (st: State, shopId: string) => st.tokens.filter((x) => x.shopId === shopId && !x.released
+  && (x.pending ?? (() => { const c = contractOfToken(st, x.id); return !!c && contractStatus(c) === "awaiting"; })())).length;

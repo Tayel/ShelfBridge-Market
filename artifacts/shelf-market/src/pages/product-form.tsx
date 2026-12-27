@@ -8,7 +8,7 @@ import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { CATEGORIES, COUNTRIES, EXPIRING_WINDOW_DAYS, OFFERS, SWATCHES, categoryLabel, countryName, offerTitle } from "@/lib/data";
 import { shelfLabel, shelfUnits } from "@/lib/selectors";
-import { addDays, today, usd } from "@/lib/util";
+import { addDays, today, eur } from "@/lib/util";
 import type { ListingInput } from "@/lib/ops";
 import { t, tj, tm } from "@/i18n";
 
@@ -72,7 +72,7 @@ export default function ProductForm() {
             </select>
           </Field>
           {f.offer === "expiring" && (
-            <Field label={t("Usual price (USD)")} hint={t("Shown crossed out next to the offer price. The batch must expire within {count} days.", { count: EXPIRING_WINDOW_DAYS })}>
+            <Field label={t("Usual price (EUR)")} hint={t("Shown crossed out next to the offer price. The batch must expire within {count} days.", { count: EXPIRING_WINDOW_DAYS })}>
               <input type="number" step="0.1" min={0} value={f.wasPrice ?? ""} onChange={(e) => set("wasPrice", e.target.value === "" ? undefined : Number(e.target.value))} className={inputCls} data-testid="input-was-price" />
             </Field>
           )}
@@ -83,8 +83,8 @@ export default function ProductForm() {
           )}
           <Field label={t("Description")}><textarea rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} className={inputCls} data-testid="input-description" /></Field>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label={t("Retail (USD)")}><input type="number" step="0.1" min={0} value={f.retail} onChange={num("retail")} className={inputCls} data-testid="input-retail" /></Field>
-            <Field label={t("Unit cost (USD)")}><input type="number" step="0.1" min={0} value={f.cost} onChange={num("cost")} className={inputCls} data-testid="input-cost" /></Field>
+            <Field label={t("Retail (EUR)")}><input type="number" step="0.1" min={0} value={f.retail} onChange={num("retail")} className={inputCls} data-testid="input-retail" /></Field>
+            <Field label={t("Unit cost (EUR)")}><input type="number" step="0.1" min={0} value={f.cost} onChange={num("cost")} className={inputCls} data-testid="input-cost" /></Field>
             <Field label={t("Tax % (illustrative)")}><input type="number" step="0.5" min={0} max={40} value={f.taxRate} onChange={num("taxRate")} className={inputCls} data-testid="input-tax" /></Field>
             <Field label={t("Batch")}><input value={f.batch} onChange={(e) => set("batch", e.target.value)} className={inputCls} data-testid="input-batch" /></Field>
             <Field label={f.offer === "expiring" ? t("Expiry") : t("Expiry (optional)")}><input type="date" min={today()} value={f.expiry ?? ""} onChange={(e) => set("expiry", e.target.value)} className={inputCls} data-testid="input-expiry" /></Field>
@@ -106,7 +106,7 @@ export default function ProductForm() {
             <ProductImage color={f.color} url={f.imageUrl || undefined} name={f.name || t("Preview")} className="h-28 w-28" />
             <p className="font-display mt-3 text-lg font-bold">{f.name || t("Your product")}</p>
             <p className="text-sm text-muted-foreground">{t(countryName(f.origin))} · {t(categoryLabel(f.category))}</p>
-            {f.offer && <p className="mt-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{t(offerTitle(f.offer))}{f.offer === "expiring" && f.wasPrice ? ` · ${t("{price} instead of {was}", { price: usd(Number(f.retail)), was: usd(Number(f.wasPrice)) })}` : ""}</p>}
+            {f.offer && <p className="mt-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{t(offerTitle(f.offer))}{f.offer === "expiring" && f.wasPrice ? ` · ${t("{price} instead of {was}", { price: eur(Number(f.retail)), was: eur(Number(f.wasPrice)) })}` : ""}</p>}
           </Card>
           <Card>
             <p className="font-display font-bold">{t("Sample compatibility checks")}</p>

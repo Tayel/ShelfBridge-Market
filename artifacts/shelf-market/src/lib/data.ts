@@ -38,19 +38,19 @@ export const COUNTRIES = [
 ];
 export const PRIORITY_COUNTRIES = COUNTRIES.filter((c) => c.priority);
 /**
- * Local currency for each market, so owners see money the way they think about it. Amounts on InRaf are set in USD;
+ * Local currency for each market, so owners see money the way they think about it. Amounts on InRaf are set in EUR;
  * these are approximate conversions for display only. Update RATES_AS_OF when the rates are refreshed.
  */
-export const LOCAL_CURRENCY: Record<string, { code: string; perUsd: number }> = {
-  AE: { code: "AED", perUsd: 3.67 }, EG: { code: "EGP", perUsd: 49 }, TR: { code: "TRY", perUsd: 41 },
-  HU: { code: "HUF", perUsd: 350 }, PT: { code: "EUR", perUsd: 0.88 },
+export const LOCAL_CURRENCY: Record<string, { code: string; perEur: number }> = {
+  AE: { code: "AED", perEur: 4.17 }, EG: { code: "EGP", perEur: 55.7 }, TR: { code: "TRY", perEur: 46.6 },
+  HU: { code: "HUF", perEur: 398 },
 };
 export const RATES_AS_OF = msg("November 2026");
-/** "≈ AED 110" for a USD amount in that country's currency, or "" where there's no local currency on file. */
-export function localApprox(usdAmount: number, country?: string): string {
+/** "≈ AED 110" for a EUR amount in that country's currency, or "" where there's no local currency on file. */
+export function localApprox(eurAmount: number, country?: string): string {
   const c = country ? LOCAL_CURRENCY[country] : undefined;
-  if (!c || !usdAmount) return "";
-  const v = usdAmount * c.perUsd;
+  if (!c || !eurAmount) return "";
+  const v = eurAmount * c.perEur;
   const rounded = v >= 1000 ? Math.round(v / 10) * 10 : v >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
   return `≈ ${c.code} ${rounded.toLocaleString("en-US")}`;
 }

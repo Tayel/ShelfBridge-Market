@@ -28,16 +28,17 @@ const COUNTRIES: Country[] = [
 
 /** Where a country's card opens: beside its pin on wide screens, below it on phones. */
 type Place = "left" | "right" | "below";
-const placeFor = (x: number, narrow: boolean): Place => (narrow ? "below" : x > 55 ? "left" : "right");
+/** Beside the headline (wide screens) the card always opens over the text side, so it never runs off the page. */
+const placeFor = (x: number, narrow: boolean, beside: boolean): Place => (narrow ? "below" : beside ? (document.documentElement.dir === "rtl" ? "right" : "left") : x > 55 ? "left" : "right");
 
-function useNarrow() {
+function useMedia(query: string) {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px)");
+    const mq = window.matchMedia(query);
     const set = () => setNarrow(mq.matches);
     set(); mq.addEventListener("change", set);
     return () => mq.removeEventListener("change", set);
-  }, []);
+  }, [query]);
   return narrow;
 }
 
@@ -51,7 +52,8 @@ export function CountryStreet() {
   const [withSound, setWithSound] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
-  const narrow = useNarrow();
+  const narrow = useMedia("(max-width: 639px)");
+  const beside = useMedia("(min-width: 768px)");
 
   const show = (id: string) => { window.clearTimeout(closeTimer.current); if (open !== id) setWithSound(false); setOpen(id); };
   const hideSoon = () => { if (withSound) return; window.clearTimeout(closeTimer.current); closeTimer.current = window.setTimeout(() => setOpen(null), 250); };
@@ -72,7 +74,7 @@ export function CountryStreet() {
   }, [open]);
 
   const c = COUNTRIES.find((x) => x.id === open);
-  const place = c ? placeFor(c.x, narrow) : "right";
+  const place = c ? placeFor(c.x, narrow, beside) : "right";
   const width = c?.story ? (withSound ? (narrow ? "100%" : "min(480px, 46vw)") : narrow ? "100%" : "300px") : narrow ? "12rem" : "12rem";
   // Card position inside the picture, measured from the pin.
   const pos: React.CSSProperties = !c ? {} :

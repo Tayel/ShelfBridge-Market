@@ -6,7 +6,7 @@ import { fmtLongDate } from "@/lib/util";
 import { Link } from "wouter";
 import { Check, Clock, FileSignature, Link2 } from "lucide-react";
 import { Card, Pill } from "@/components/kit";
-import { usd } from "@/lib/store";
+import { eur } from "@/lib/store";
 import { buildAgreement } from "@/lib/agreement";
 import { caseIsOpen, offerExpired } from "@/lib/ops";
 import { invoiceStatus } from "@/lib/selectors";
@@ -130,11 +130,11 @@ export function SharedRecord({ st, c, side }: { st: State; c: Contract; side: "o
   const overdueN = by("overdue").length;
   const rows: [string, string, string?][] = [
     [msg("Rent and fees"), overdueN
-      ? t("{paid} paid ({paidAmount}) · {due} to come · {overdue} overdue ({overdueAmount})", { paid: by("paid").length, paidAmount: usd(sum(by("paid"))), due: by("due").length, overdue: overdueN, overdueAmount: usd(sum(by("overdue"))) })
-      : t("{paid} paid ({paidAmount}) · {due} to come · {overdue} overdue", { paid: by("paid").length, paidAmount: usd(sum(by("paid"))), due: by("due").length, overdue: overdueN })],
-    [msg("Security deposit"), dep ? `${usd(dep.total)} · ${t(invoiceStatus(dep))}` : t("none")],
+      ? t("{paid} paid ({paidAmount}) · {due} to come · {overdue} overdue ({overdueAmount})", { paid: by("paid").length, paidAmount: eur(sum(by("paid"))), due: by("due").length, overdue: overdueN, overdueAmount: eur(sum(by("overdue"))) })
+      : t("{paid} paid ({paidAmount}) · {due} to come · {overdue} overdue", { paid: by("paid").length, paidAmount: eur(sum(by("paid"))), due: by("due").length, overdue: overdueN })],
+    [msg("Security deposit"), dep ? `${eur(dep.total)} · ${t(invoiceStatus(dep))}` : t("none")],
     [msg("Products"), t("{onSale} on sale · {awaiting} awaiting store approval · {units} units on the shelf", { onSale: listings.filter((l) => l.status === "active").length, awaiting: listings.filter((l) => l.status === "pending").length, units: listings.reduce((a, l) => a + l.available, 0) })],
-    [msg("Sales"), t("{count} completed · {amount} before tax", { count: orders.length, amount: usd(orders.reduce((a, o) => a + o.subtotal, 0)) }) + (orders.some((o) => o.shopShare) ? ` · ${t("store's share {amount}", { amount: usd(orders.reduce((a, o) => a + (o.shopShare ?? 0), 0)) })}` : "")],
+    [msg("Sales"), t("{count} completed · {amount} before tax", { count: orders.length, amount: eur(orders.reduce((a, o) => a + o.subtotal, 0)) }) + (orders.some((o) => o.shopShare) ? ` · ${t("store's share {amount}", { amount: eur(orders.reduce((a, o) => a + (o.shopShare ?? 0), 0)) })}` : "")],
     [msg("Deliveries"), t("{expected} expected · {received} received", { expected: deliveries.filter((d) => d.status === "expected").length, received: deliveries.filter((d) => d.status === "received" || d.status === "partial").length })],
     [msg("Requests and incidents"), t("{open} open · {closed} closed", { open: cases.filter(caseIsOpen).length, closed: cases.length - cases.filter(caseIsOpen).length })],
     [msg("Last stock change"), moves[0] ? `${t(moves[0].type.replace(/-/g, " "))} · ${fmtTime(moves[0].at)}` : t("none yet")],

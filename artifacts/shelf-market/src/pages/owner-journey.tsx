@@ -11,7 +11,7 @@ import { PhotoUploader, photosComplete } from "@/components/photos";
 import { ErrorNote, Field, inputCls } from "@/components/kit";
 import { PRIORITY_COUNTRIES, countryName, localApprox, RATES_AS_OF, PLATFORM_COMMISSION_PCT } from "@/lib/data";
 import { ONLINE_PAYMENTS } from "@/lib/payments";
-import { LIVE, usd, useSession, useStore } from "@/lib/store";
+import { LIVE, eur, useSession, useStore } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { useToast } from "@/hooks/use-toast";
@@ -134,7 +134,7 @@ function Earnings({ j }: { j: J }) {
   const Row = ({ label, value, sub, testId }: { label: string; value: number; sub?: string; testId: string }) => (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
       <span className="text-sm text-muted-foreground">{label}{sub && <span className="block text-xs">{sub}</span>}</span>
-      <span className="text-end font-semibold tabular-nums" data-testid={testId}>{usd(value)}{loc(value) && <span className="block text-xs font-normal text-muted-foreground">{loc(value)}</span>}</span>
+      <span className="text-end font-semibold tabular-nums" data-testid={testId}>{eur(value)}{loc(value) && <span className="block text-xs font-normal text-muted-foreground">{loc(value)}</span>}</span>
     </div>
   );
   return (
@@ -150,7 +150,7 @@ function Earnings({ j }: { j: J }) {
       {(j.offers.includes("rent") || m.services > 0) && (
         <div className="mt-2 flex items-baseline justify-between border-t border-border pt-3">
           <span className="font-semibold">{t("Possible monthly income")}</span>
-          <span className="font-display text-2xl font-bold tabular-nums" data-testid="est-monthly">{usd(m.monthly)}</span>
+          <span className="font-display text-2xl font-bold tabular-nums" data-testid="est-monthly">{eur(m.monthly)}</span>
         </div>
       )}
       {(j.offers.includes("sell") || j.offers.includes("surplus")) && (
@@ -368,7 +368,7 @@ export default function OwnerJourney() {
               <button key={a.id} type="button" onClick={() => setSelected(a.id)} data-testid={`area-row-${a.id}`}
                 className={`flex items-center gap-3 rounded-2xl border p-3 text-start text-sm transition ${selected === a.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold text-white ${a.active ? "bg-primary" : "bg-foreground/70"}`}>{i + 1}</span>
-                <span className="min-w-0 flex-1"><b className="block truncate">{t(a.label)}</b><span className="text-xs text-muted-foreground">{a.active ? t("{units} × {amount}/mo", { units: a.units, amount: usd(a.price) }) : t("Not offered")}</span></span>
+                <span className="min-w-0 flex-1"><b className="block truncate">{t(a.label)}</b><span className="text-xs text-muted-foreground">{a.active ? t("{units} × {amount}/mo", { units: a.units, amount: eur(a.price) }) : t("Not offered")}</span></span>
               </button>
             ))}
           </div>
@@ -400,10 +400,10 @@ export default function OwnerJourney() {
                   </button>
                   <div className={`mt-4 space-y-4 ${a.active ? "" : "pointer-events-none opacity-40"}`}>
                     <div className="flex items-center justify-between"><span className="text-sm">{t("Units available")}</span><Stepper label={msg("units")} value={a.units} set={(n) => setArea(a.id, { units: n })} min={1} max={40} /></div>
-                    <Field label={t("Monthly price per unit (USD)")} hint={j.country && localApprox(a.price, j.country) ? t("{amount} a month", { amount: localApprox(a.price, j.country) }) : t("Set your own price. This is a suggestion.")}>
+                    <Field label={t("Monthly price per unit (EUR)")} hint={j.country && localApprox(a.price, j.country) ? t("{amount} a month", { amount: localApprox(a.price, j.country) }) : t("Set your own price. This is a suggestion.")}>
                       <input type="number" min={1} max={5000} value={a.price || ""} onChange={(e) => setArea(a.id, { price: Math.min(5000, num(e.target.value)) })} className={inputCls} data-testid="input-area-price" />
                     </Field>
-                    <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm">{tj("This area: {amount} a month if every unit is rented.", { amount: <b data-testid="area-total">{usd(a.units * a.price)}</b> })}</p>
+                    <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm">{tj("This area: {amount} a month if every unit is rented.", { amount: <b data-testid="area-total">{eur(a.units * a.price)}</b> })}</p>
                   </div>
                 </motion.div>
               );
@@ -443,7 +443,7 @@ export default function OwnerJourney() {
                     <Field label={t("Product")}><input value={p.name} onChange={(e) => upd({ name: e.target.value.slice(0, 80) })} className={inputCls} placeholder={t("e.g. Olive-oil soap")} data-testid={`product-name-${i}`} /></Field>
                     <Field label={t("Category")}><select value={p.category} onChange={(e) => upd({ category: e.target.value })} className={inputCls}>{CATS.map((c) => <option key={c.id} value={c.id}>{t(c.title)}</option>)}</select></Field>
                     <Field label={t("Quantity")}><input type="number" min={1} value={p.qty || ""} onChange={(e) => upd({ qty: num(e.target.value) })} className={inputCls} data-testid={`product-qty-${i}`} /></Field>
-                    <Field label={t("Price (USD)")}><input type="number" min={0} step="0.5" value={p.price || ""} onChange={(e) => upd({ price: num(e.target.value) })} className={inputCls} data-testid={`product-price-${i}`} /></Field>
+                    <Field label={t("Price (EUR)")}><input type="number" min={0} step="0.5" value={p.price || ""} onChange={(e) => upd({ price: num(e.target.value) })} className={inputCls} data-testid={`product-price-${i}`} /></Field>
                     <button type="button" aria-label={t("Remove product")} onClick={() => set({ products: j.products.filter((_, k) => k !== i) })} className="grid h-11 w-11 place-items-center rounded-full hover:bg-muted"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 );
@@ -474,8 +474,8 @@ export default function OwnerJourney() {
                       <div className="sm:col-span-2"><Field label={t("Product name")}><input value={it.name} onChange={(e) => upd({ name: e.target.value.slice(0, 80) })} className={inputCls} placeholder={t("e.g. Date-filled biscuits 250 g")} data-testid={`surplus-name-${i}`} /></Field></div>
                       <Field label={t("Category")}><select value={it.category} onChange={(e) => upd({ category: e.target.value })} className={inputCls} data-testid={`surplus-cat-${i}`}>{CATS.map((c) => <option key={c.id} value={c.id}>{t(c.title)}</option>)}</select></Field>
                       <Field label={t("Quantity")}><input type="number" min={1} value={it.qty || ""} onChange={(e) => upd({ qty: num(e.target.value) })} className={inputCls} data-testid={`surplus-qty-${i}`} /></Field>
-                      <Field label={t("Original price (USD)")}><input type="number" min={0} step="0.5" value={it.originalPrice || ""} onChange={(e) => upd({ originalPrice: num(e.target.value) })} className={inputCls} data-testid={`surplus-orig-${i}`} /></Field>
-                      <Field label={t("Selling price (USD)")}><input type="number" min={0} step="0.5" value={it.price || ""} onChange={(e) => upd({ price: num(e.target.value) })} className={inputCls} data-testid={`surplus-price-${i}`} /></Field>
+                      <Field label={t("Original price (EUR)")}><input type="number" min={0} step="0.5" value={it.originalPrice || ""} onChange={(e) => upd({ originalPrice: num(e.target.value) })} className={inputCls} data-testid={`surplus-orig-${i}`} /></Field>
+                      <Field label={t("Selling price (EUR)")}><input type="number" min={0} step="0.5" value={it.price || ""} onChange={(e) => upd({ price: num(e.target.value) })} className={inputCls} data-testid={`surplus-price-${i}`} /></Field>
                       <Field label={t("Made on (optional)")}><input type="date" value={it.made ?? ""} max={t0} onChange={(e) => upd({ made: e.target.value || undefined })} className={inputCls} /></Field>
                       <Field label={DATED_CATEGORIES.includes(it.category) ? t("Expiry / best before") : t("Expiry (if any)")}><input type="date" value={it.expiry ?? ""} onChange={(e) => upd({ expiry: e.target.value || undefined })} className={inputCls} data-testid={`surplus-expiry-${i}`} /></Field>
                       <Field label={t("Condition")}><select value={it.condition} onChange={(e) => upd({ condition: e.target.value as SurplusItem["condition"] })} className={inputCls}>
@@ -509,7 +509,7 @@ export default function OwnerJourney() {
                 </label>
                 {cur && (
                   <div className="mt-3 flex items-center gap-2 text-sm">
-                    <span className="text-muted-foreground">{t("USD / month")}</span>
+                    <span className="text-muted-foreground">{t("EUR / month")}</span>
                     <input type="number" min={0} value={cur.price} onChange={(e) => set({ services: j.services.map((x) => (x.id === sv.id ? { ...x, price: num(e.target.value) } : x)) })} className={`${inputCls} w-28`} data-testid={`price-service-${sv.id}`} />
                   </div>
                 )}
@@ -555,14 +555,14 @@ export default function OwnerJourney() {
         {j.offers.includes("rent") && (
           <div className="rounded-[2rem] border border-border p-6">
             <p className="font-semibold">{t("Space offered")}</p>
-            <ul className="mt-2 divide-y divide-border text-sm">{m.areas.map((a) => <li key={a.id} className="flex justify-between py-2"><span>{t(a.label)} <span className="text-muted-foreground">· {t(a.dims)}</span></span><span className="tabular-nums">{t("{units} × {amount}/mo", { units: a.units, amount: usd(a.price) })}</span></li>)}</ul>
+            <ul className="mt-2 divide-y divide-border text-sm">{m.areas.map((a) => <li key={a.id} className="flex justify-between py-2"><span>{t(a.label)} <span className="text-muted-foreground">· {t(a.dims)}</span></span><span className="tabular-nums">{t("{units} × {amount}/mo", { units: a.units, amount: eur(a.price) })}</span></li>)}</ul>
             {j.venue === "airport" && <p className="mt-2 text-sm text-muted-foreground">{[j.airport.terminal && t("Terminal {name}", { name: j.airport.terminal }), j.airport.zone, j.airport.side === "airside" ? t("after security") : t("before security"), j.airport.departures && t("facing departures"), t(j.airport.format)].filter(Boolean).join(" · ")}</p>}
-            <p className="mt-2 text-xs text-muted-foreground">{t("Makers see one monthly price per unit on your listing: the average of your areas, {amount}. You can change it in shop settings.", { amount: usd(Math.round(m.rent / Math.max(1, m.units))) })}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("Makers see one monthly price per unit on your listing: the average of your areas, {amount}. You can change it in shop settings.", { amount: eur(Math.round(m.rent / Math.max(1, m.units))) })}</p>
           </div>
         )}
-        {j.offers.includes("sell") && j.products.length > 0 && <div className="rounded-[2rem] border border-border p-6"><p className="font-semibold">{t("Products")}</p><ul className="mt-2 text-sm">{j.products.map((p, i) => <li key={i} className="flex justify-between py-1"><span>{p.name}</span><span className="tabular-nums">{p.qty} × {usd(p.price)}</span></li>)}</ul></div>}
-        {j.offers.includes("surplus") && j.surplus.length > 0 && <div className="rounded-[2rem] border border-border p-6"><p className="font-semibold">{t("Surplus stock")}</p><ul className="mt-2 text-sm">{j.surplus.map((p, i) => <li key={i} className="flex justify-between gap-3 py-1"><span>{p.name}{p.expiry && <span className="text-muted-foreground"> · {t("{count} day left", { count: daysLeft(p.expiry, t0) }, "{count} days left")}</span>}</span><span className="tabular-nums">{p.qty} × {usd(p.price)} <s className="text-muted-foreground">{usd(p.originalPrice)}</s></span></li>)}</ul></div>}
-        {j.services.length > 0 && <div className="rounded-[2rem] border border-border p-6"><p className="font-semibold">{t("Services")}</p><p className="mt-1 text-sm">{j.services.map((s) => t("{service} ({amount}/mo)", { service: t(SERVICES.find((x) => x.id === s.id)?.label ?? s.id), amount: usd(s.price) })).join(" · ")}</p></div>}
+        {j.offers.includes("sell") && j.products.length > 0 && <div className="rounded-[2rem] border border-border p-6"><p className="font-semibold">{t("Products")}</p><ul className="mt-2 text-sm">{j.products.map((p, i) => <li key={i} className="flex justify-between py-1"><span>{p.name}</span><span className="tabular-nums">{p.qty} × {eur(p.price)}</span></li>)}</ul></div>}
+        {j.offers.includes("surplus") && j.surplus.length > 0 && <div className="rounded-[2rem] border border-border p-6"><p className="font-semibold">{t("Surplus stock")}</p><ul className="mt-2 text-sm">{j.surplus.map((p, i) => <li key={i} className="flex justify-between gap-3 py-1"><span>{p.name}{p.expiry && <span className="text-muted-foreground"> · {t("{count} day left", { count: daysLeft(p.expiry, t0) }, "{count} days left")}</span>}</span><span className="tabular-nums">{p.qty} × {eur(p.price)} <s className="text-muted-foreground">{eur(p.originalPrice)}</s></span></li>)}</ul></div>}
+        {j.services.length > 0 && <div className="rounded-[2rem] border border-border p-6"><p className="font-semibold">{t("Services")}</p><p className="mt-1 text-sm">{j.services.map((s) => t("{service} ({amount}/mo)", { service: t(SERVICES.find((x) => x.id === s.id)?.label ?? s.id), amount: eur(s.price) })).join(" · ")}</p></div>}
         <ErrorNote error={error ? tm(error) : null} />
         <p className="text-center text-xs text-muted-foreground">{tj("By submitting you confirm the details are accurate and you're allowed to offer this space and stock, under the {terms}.", { terms: <Link href="/terms" className="underline">{t("Terms")}</Link> })} {t("The InRaf team reviews every application before anything goes live.")} {LIVE ? "" : t("This is the demo: nothing is sent.")}</p>
       </div>

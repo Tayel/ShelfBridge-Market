@@ -108,9 +108,9 @@ function Form({ shop }: { shop: Shop }) {
         <Card className="space-y-4">
           <p className="font-display text-lg font-bold">{t("Rental terms")}</p>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label={t("Rent USD / month")} hint={localApprox(info.price, shop.country) || undefined}><input disabled={ro} type="number" value={info.price} onChange={(e) => setInfo({ ...info, price: n(e.target.value) })} className={inputCls} data-testid="input-price" /></Field>
+            <Field label={t("Rent EUR / month")} hint={localApprox(info.price, shop.country) || undefined}><input disabled={ro} type="number" value={info.price} onChange={(e) => setInfo({ ...info, price: n(e.target.value) })} className={inputCls} data-testid="input-price" /></Field>
             <Field label={t("Duration (months)")}><input disabled={ro} type="number" value={terms.months} onChange={(e) => setTerms({ ...terms, months: n(e.target.value) })} className={inputCls} data-testid="input-months" /></Field>
-            <Field label={t("Deposit USD")}><input disabled={ro} type="number" value={terms.deposit} onChange={(e) => setTerms({ ...terms, deposit: n(e.target.value) })} className={inputCls} data-testid="input-deposit" /></Field>
+            <Field label={t("Deposit EUR")}><input disabled={ro} type="number" value={terms.deposit} onChange={(e) => setTerms({ ...terms, deposit: n(e.target.value) })} className={inputCls} data-testid="input-deposit" /></Field>
             <Field label={t("Tax % (illustrative)")}><input disabled={ro} type="number" value={terms.taxRate} onChange={(e) => setTerms({ ...terms, taxRate: n(e.target.value) })} className={inputCls} data-testid="input-tax" /></Field>
             <Field label={t("Late fee %")}><input disabled={ro} type="number" value={terms.lateFeePct} onChange={(e) => setTerms({ ...terms, lateFeePct: n(e.target.value) })} className={inputCls} data-testid="input-late" /></Field>
             <Field label={t("Grace days")}><input disabled={ro} type="number" value={terms.graceDays} onChange={(e) => setTerms({ ...terms, graceDays: n(e.target.value) })} className={inputCls} data-testid="input-grace" /></Field>

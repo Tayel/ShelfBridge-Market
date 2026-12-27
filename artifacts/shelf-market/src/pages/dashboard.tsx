@@ -14,7 +14,7 @@ import { MakerSalesReports } from "@/components/sales-reports";
 import { useFeature } from "@/hooks/use-feature";
 import { CaseCard, DeliveryCard, NewCase, NewDelivery, caseLabel } from "@/components/store-ops";
 import { categoryLabel, countryName, featureLabel, shelfTypeLabel } from "@/lib/data";
-import { useSession, useStore, usd } from "@/lib/store";
+import { useSession, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { caseIsOpen, feeStatus, holderOf, offerExpired, offerNeeded } from "@/lib/ops";
@@ -153,7 +153,7 @@ function useBusiness(st: State, holderId: string) {
     const partialDeliveries = deliveries.filter((x) => x.status === "partial");
 
     const attention: { text: string; go: Sec; href?: string; tone: "warn" | "bad" }[] = [
-      ...overdue.map((i) => ({ text: t("Rent overdue: {label} ({amount})", { label: tm(i.label), amount: usd(i.total + lateFeeFor(st, i)) }), go: "money" as Sec, tone: "bad" as const })),
+      ...overdue.map((i) => ({ text: t("Rent overdue: {label} ({amount})", { label: tm(i.label), amount: eur(i.total + lateFeeFor(st, i)) }), go: "money" as Sec, tone: "bad" as const })),
       ...pendingSign.map((c) => { const v = awaitingVersion(c)!; return { text: offerNeeded(v) ? t("{ref} is waiting for the store owner's formal offer", { ref: c.ref }) : !v.adminApproval ? t("{ref}: offer {no} received, InRaf is reviewing it", { ref: c.ref, no: v.offer?.no ?? "" }) : t("{ref}: accept offer {no} by {date}", { ref: c.ref, no: v.offer?.no ?? "", date: fmtLongDate(v.offer?.validUntil) }), go: "contracts" as Sec, href: `/contracts/${c.id}`, tone: "warn" as const }; }),
       ...cases.filter((c) => c.status === "awaiting-verification").map((c) => ({ text: t("{ref} ({type}): the store says it's done — check the evidence", { ref: c.ref, type: t(caseLabel(c)) }), go: "requests" as Sec, tone: "warn" as const })),
       ...openIncidents.map((c) => ({ text: t("Open incident {ref}: {type}", { ref: c.ref, type: t(caseLabel(c)) }), go: "requests" as Sec, tone: "bad" as const })),
@@ -198,23 +198,23 @@ function Business({ st, d, go }: { st: State; d: B; go: (s: Sec) => void }) {
   }
   const health: { ok: boolean; title: string; detail: string; go: Sec }[] = [
     { ok: d.active.length > 0 && d.expiring.length === 0, title: msg("Rental agreements"), detail: d.active.length ? (d.expiring.length ? t("{count} active, {soon} ending within 30 days", { count: d.active.length, soon: d.expiring.length }) : t("{count} active", { count: d.active.length })) : t("No active agreement"), go: "contracts" },
-    { ok: d.overdue.length === 0, title: msg("Rent payments"), detail: d.overdue.length ? t("{count} overdue ({amount} incl. late fees)", { count: d.overdue.length, amount: usd(d.owed) }) : d.nextRent ? t("Up to date · next {amount} on {date}", { amount: usd(d.nextRent.total), date: fmtDate(d.nextRent.dueDate) }) : t("Nothing due"), go: "money" },
+    { ok: d.overdue.length === 0, title: msg("Rent payments"), detail: d.overdue.length ? t("{count} overdue ({amount} incl. late fees)", { count: d.overdue.length, amount: eur(d.owed) }) : d.nextRent ? t("Up to date · next {amount} on {date}", { amount: eur(d.nextRent.total), date: fmtDate(d.nextRent.dueDate) }) : t("Nothing due"), go: "money" },
     { ok: !d.live.some((tk) => tk.suspended), title: msg("Shelf status"), detail: d.live.some((tk) => tk.suspended) ? t("A shelf is suspended") : t("{count} shelf open for sales", { count: d.live.length }, "{count} shelves open for sales"), go: "shelves" },
     { ok: d.out.length === 0 && d.expired.length === 0, title: msg("Stock"), detail: t("{units} units on sale · {low} low · {out} out · {expired} expired", { units, low: d.low.length, out: d.out.length, expired: d.expired.length }), go: "products" },
     { ok: !d.listings.some((l) => l.status === "pending" || l.status === "rejected"), title: msg("Product approvals"), detail: t("{waiting} waiting · {rejected} rejected", { waiting: d.listings.filter((l) => l.status === "pending").length, rejected: d.listings.filter((l) => l.status === "rejected").length }), go: "products" },
     { ok: d.unappliedCounts.length === 0 && d.partialDeliveries.length === 0, title: msg("Stock differences"), detail: `${t("{count} count to reconcile", { count: d.unappliedCounts.length }, "{count} counts to reconcile")} · ${t("{count} delivery difference", { count: d.partialDeliveries.length }, "{count} delivery differences")}`, go: "requests" },
     { ok: d.cases.filter((c) => c.status === "awaiting-verification").length === 0, title: msg("Store requests"), detail: t("{open} open · {check} waiting for your check", { open: d.openTasks.length, check: d.cases.filter((c) => c.status === "awaiting-verification").length }), go: "requests" },
     { ok: d.openIncidents.length === 0, title: msg("Incidents"), detail: d.openIncidents.length ? t("{count} open", { count: d.openIncidents.length }) : t("None open"), go: "requests" },
-    { ok: d.money.recovery === 0, title: msg("Settlements"), detail: d.money.recovery ? t("{settled} settled · {unpaid} not yet paid out · {owed} owed back", { settled: usd(d.money.settled), unpaid: usd(d.money.pending + d.money.processing), owed: usd(d.money.recovery) }) : t("{settled} settled · {unpaid} not yet paid out", { settled: usd(d.money.settled), unpaid: usd(d.money.pending + d.money.processing) }), go: "money" },
+    { ok: d.money.recovery === 0, title: msg("Settlements"), detail: d.money.recovery ? t("{settled} settled · {unpaid} not yet paid out · {owed} owed back", { settled: eur(d.money.settled), unpaid: eur(d.money.pending + d.money.processing), owed: eur(d.money.recovery) }) : t("{settled} settled · {unpaid} not yet paid out", { settled: eur(d.money.settled), unpaid: eur(d.money.pending + d.money.processing) }), go: "money" },
   ];
   const bad = health.filter((h) => !h.ok).length;
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label={t("Gross product sales")} value={usd(d.sum(d.captured, "subtotal"))} sub={t("{units} units · {count} paid order", { units: d.sum(d.captured, "qty"), count: d.captured.length }, "{units} units · {count} paid orders")} onClick={() => go("sales")} testId="kpi-gross" />
-        <Kpi label={t("Net earnings")} value={usd(d.sum(d.captured, "net"))} sub={d.shopShare ? t("after {commission} commission and {share} store share", { commission: usd(d.sum(d.captured, "commission")), share: usd(d.shopShare) }) : t("after {commission} commission", { commission: usd(d.sum(d.captured, "commission")) })} onClick={() => go("money")} testId="kpi-net" />
-        <Kpi label={t("Not yet paid out")} value={usd(round2(d.money.pending + d.money.processing))} sub={t("{amount} already settled", { amount: usd(d.money.settled) })} onClick={() => go("money")} testId="kpi-pending" />
-        <Kpi label={t("Rent owed now")} value={usd(d.owed)} sub={d.nextRent ? t("next {amount} on {date}", { amount: usd(d.nextRent.total), date: fmtDate(d.nextRent.dueDate) }) : t("no rent scheduled")} onClick={() => go("money")} testId="kpi-rent" tone={d.overdue.length ? "bad" : undefined} />
+        <Kpi label={t("Gross product sales")} value={eur(d.sum(d.captured, "subtotal"))} sub={t("{units} units · {count} paid order", { units: d.sum(d.captured, "qty"), count: d.captured.length }, "{units} units · {count} paid orders")} onClick={() => go("sales")} testId="kpi-gross" />
+        <Kpi label={t("Net earnings")} value={eur(d.sum(d.captured, "net"))} sub={d.shopShare ? t("after {commission} commission and {share} store share", { commission: eur(d.sum(d.captured, "commission")), share: eur(d.shopShare) }) : t("after {commission} commission", { commission: eur(d.sum(d.captured, "commission")) })} onClick={() => go("money")} testId="kpi-net" />
+        <Kpi label={t("Not yet paid out")} value={eur(round2(d.money.pending + d.money.processing))} sub={t("{amount} already settled", { amount: eur(d.money.settled) })} onClick={() => go("money")} testId="kpi-pending" />
+        <Kpi label={t("Rent owed now")} value={eur(d.owed)} sub={d.nextRent ? t("next {amount} on {date}", { amount: eur(d.nextRent.total), date: fmtDate(d.nextRent.dueDate) }) : t("no rent scheduled")} onClick={() => go("money")} testId="kpi-rent" tone={d.overdue.length ? "bad" : undefined} />
         <Kpi label={t("Active shelves")} value={String(d.live.length)} sub={`${t("in {count} store", { count: stores }, "in {count} stores")} · ${t("{count} active contract", { count: d.active.length }, "{count} active contracts")}`} onClick={() => go("shelves")} testId="kpi-shelves" />
         <Kpi label={t("Products")} value={`${d.onSale.length} / ${d.listings.length}`} sub={t("on sale / registered")} onClick={() => go("products")} testId="kpi-products" />
         <Kpi label={t("Units available")} value={String(units)} sub={t("{low} low · {out} out of stock", { low: d.low.length, out: d.out.length })} onClick={() => go("products")} testId="kpi-units" tone={d.out.length ? "warn" : undefined} />
@@ -254,11 +254,11 @@ function Business({ st, d, go }: { st: State; d: B; go: (s: Sec) => void }) {
 
 function ActivityFeed({ st, d, go }: { st: State; d: B; go: (s: Sec) => void }) {
   const items: { at: string; text: string; go: Sec; href?: string; icon: LucideIcon }[] = [
-    ...d.orders.filter((o) => o.payment === "captured" || o.payment === "refunded").map((o) => ({ at: o.refundedAt ?? o.capturedAt ?? o.createdAt, text: o.payment === "refunded" ? t("Refund: {ref} · {qty} × {product}", { ref: o.ref, qty: o.qty, product: o.productName }) : t("Sale {ref}: {qty} × {product} · {amount}", { ref: o.ref, qty: o.qty, product: o.productName, amount: usd(o.subtotal) }), go: "sales" as Sec, icon: Receipt })),
+    ...d.orders.filter((o) => o.payment === "captured" || o.payment === "refunded").map((o) => ({ at: o.refundedAt ?? o.capturedAt ?? o.createdAt, text: o.payment === "refunded" ? t("Refund: {ref} · {qty} × {product}", { ref: o.ref, qty: o.qty, product: o.productName }) : t("Sale {ref}: {qty} × {product} · {amount}", { ref: o.ref, qty: o.qty, product: o.productName, amount: eur(o.subtotal) }), go: "sales" as Sec, icon: Receipt })),
     ...d.movements.map((m) => ({ at: m.at, text: `${t("{movement}: {qty} × {product}", { movement: m.type === "restock" ? t("Stock added") : m.type === "delivery-received" ? t("Stock received") : m.type === "delivery-damaged" ? t("Damaged on arrival") : t("Count adjustment"), qty: m.type === "delivery-damaged" ? m.units : m.qty > 0 ? `+${m.qty}` : m.qty, product: st.listings.find((l) => l.id === m.listingId)?.name ?? t("product") })}${m.ref ? ` (${m.ref})` : ""}`, go: "products" as Sec, icon: Boxes })),
     ...d.deliveries.map((x) => ({ at: x.receivedAt ?? x.createdAt, text: x.status === "expected" ? t("{ref} registered", { ref: x.ref }) : x.status === "cancelled" ? t("{ref} cancelled", { ref: x.ref }) : t("{ref} received by the store", { ref: x.ref }), go: "deliveries" as Sec, icon: Truck })),
     ...d.cases.flatMap((c) => c.events.map((e) => ({ at: e.at, text: t("{ref} {type}: {action} by {name}", { ref: c.ref, type: t(caseLabel(c)), action: tm(e.action), name: e.byName }), go: "requests" as Sec, icon: ClipboardList }))),
-    ...st.ledger.filter((e) => e.holderId === d.holderId && ["rent_paid", "deposit_paid", "payout_settled", "payout_failed"].includes(e.type)).map((e) => ({ at: e.at, text: t("{entry}: {amount}", { entry: e.type === "rent_paid" ? t("Rent paid") : e.type === "deposit_paid" ? t("Deposit paid") : e.type === "payout_settled" ? t("Payout settled") : t("Payout failed"), amount: usd(Math.abs(e.amount)) }), go: "money" as Sec, icon: Wallet })),
+    ...st.ledger.filter((e) => e.holderId === d.holderId && ["rent_paid", "deposit_paid", "payout_settled", "payout_failed"].includes(e.type)).map((e) => ({ at: e.at, text: t("{entry}: {amount}", { entry: e.type === "rent_paid" ? t("Rent paid") : e.type === "deposit_paid" ? t("Deposit paid") : e.type === "payout_settled" ? t("Payout settled") : t("Payout failed"), amount: eur(Math.abs(e.amount)) }), go: "money" as Sec, icon: Wallet })),
     ...d.contracts.flatMap((c) => c.versions.filter((v) => v.holderSig).map((v) => ({ at: v.holderSig!.at, text: t("{ref} v{v}: offer accepted", { ref: c.ref, v: v.v }), go: "contracts" as Sec, href: `/contracts/${c.id}`, icon: FileText }))),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
   return (
@@ -311,10 +311,10 @@ function Shelves({ st, d, act, pending, go }: { st: State; d: B; act: Act; pendi
               <div className="space-y-1 text-sm">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Rental")}</p>
                 {v ? <>
-                  <p>{c!.ref} · {c!.model === "consignment" ? t("consignment, {pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : t("{amount}/month", { amount: usd(v.snapshot.terms.monthlyRent) })}{v.snapshot.terms.pricing === "hybrid" ? ` + ${t("{pct}% of sales", { pct: v.snapshot.terms.salesSharePct })}` : ""}</p>
+                  <p>{c!.ref} · {c!.model === "consignment" ? t("consignment, {pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : t("{amount}/month", { amount: eur(v.snapshot.terms.monthlyRent) })}{v.snapshot.terms.pricing === "hybrid" ? ` + ${t("{pct}% of sales", { pct: v.snapshot.terms.salesSharePct })}` : ""}</p>
                   <p>{t("{start} → {end} · paid monthly", { start: fmtDate(v.snapshot.terms.start), end: fmtDate(v.snapshot.terms.end) })}</p>
-                  <p>{t("Deposit {amount} · {days} days' notice · renewal {renewal}", { amount: usd(v.snapshot.terms.deposit), days: v.snapshot.terms.noticeDays ?? 30, renewal: t(v.snapshot.terms.renewal) })}</p>
-                  <p className={owed ? "font-semibold text-destructive" : ""}>{t("Owed now: {amount}", { amount: usd(round2(owed)) })}</p>
+                  <p>{t("Deposit {amount} · {days} days' notice · renewal {renewal}", { amount: eur(v.snapshot.terms.deposit), days: v.snapshot.terms.noticeDays ?? 30, renewal: t(v.snapshot.terms.renewal) })}</p>
+                  <p className={owed ? "font-semibold text-destructive" : ""}>{t("Owed now: {amount}", { amount: eur(round2(owed)) })}</p>
                   {c && <Link href={`/contracts/${c.id}`} className="text-sm font-semibold text-primary underline">{t("Open contract")}</Link>}
                 </> : <p className="text-muted-foreground">{t("No contract.")}</p>}
               </div>
@@ -382,7 +382,7 @@ function Products({ st, d }: { st: State; d: B }) {
               return (
                 <tr key={l.id} className="border-t border-border align-top" data-testid={`row-stock-${l.id}`}>
                   <td className="p-3"><div className="flex items-center gap-2"><ProductImage color={l.color} url={l.imageUrl} name={l.name} className="h-9 w-9" /><div><Link href={`/shelf/${l.tokenId}`} className="font-medium hover:underline">{l.name}</Link><p className="text-xs text-muted-foreground">{l.sku} · {t(categoryLabel(l.category))} · {s && tk ? shelfLabel(s, tk.slot) : ""}</p></div></div></td>
-                  <td className="p-3 tabular-nums">{usd(l.retail)}{l.wasPrice ? <span className="block text-xs text-muted-foreground line-through">{usd(l.wasPrice)}</span> : null}</td>
+                  <td className="p-3 tabular-nums">{eur(l.retail)}{l.wasPrice ? <span className="block text-xs text-muted-foreground line-through">{eur(l.wasPrice)}</span> : null}</td>
                   <td className="p-3 tabular-nums">{k.opening}</td><td className="p-3 tabular-nums">{k.received}{k.damaged ? <span className="block text-xs text-destructive">{t("{count} damaged", { count: k.damaged })}</span> : null}</td>
                   <td className="p-3 tabular-nums">{k.restocked}</td><td className="p-3 tabular-nums">{l.sold}{l.returned ? <span className="block text-xs text-muted-foreground">{t("{count} returned", { count: l.returned })}</span> : null}</td>
                   <td className="p-3 tabular-nums">{k.adjusted > 0 ? `+${k.adjusted}` : k.adjusted}</td>
@@ -449,27 +449,27 @@ function Sales({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-4">
-        <Stat label={t("Today")} value={usd(d.sum(d.captured.filter((o) => day(o) === today()), "subtotal"))} />
-        <Stat label={t("Last 7 days")} value={usd(d.sum(d.captured.filter((o) => day(o) >= dayOffset(6)), "subtotal"))} />
-        <Stat label={t("Last 30 days")} value={usd(d.sum(d.captured.filter((o) => day(o) >= dayOffset(29)), "subtotal"))} />
-        <Stat label={t("Average order")} value={usd(d.captured.length ? round2(d.sum(d.captured, "subtotal") / d.captured.length) : 0)} sub={t("product value per paid order")} />
+        <Stat label={t("Today")} value={eur(d.sum(d.captured.filter((o) => day(o) === today()), "subtotal"))} />
+        <Stat label={t("Last 7 days")} value={eur(d.sum(d.captured.filter((o) => day(o) >= dayOffset(6)), "subtotal"))} />
+        <Stat label={t("Last 30 days")} value={eur(d.sum(d.captured.filter((o) => day(o) >= dayOffset(29)), "subtotal"))} />
+        <Stat label={t("Average order")} value={eur(d.captured.length ? round2(d.sum(d.captured, "subtotal") / d.captured.length) : 0)} sub={t("product value per paid order")} />
       </div>
       <Card testId="card-sales-range">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs text-muted-foreground">{t("From")}<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1 block rounded-xl border border-input bg-background px-3 py-1.5 text-sm" data-testid="input-sales-from" /></label>
           <label className="text-xs text-muted-foreground">{t("To")}<input type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} className="mt-1 block rounded-xl border border-input bg-background px-3 py-1.5 text-sm" data-testid="input-sales-to" /></label>
-          <p className="ms-auto text-sm"><b className="font-display text-2xl" data-testid="sales-range-total">{usd(total)}</b> <span className="text-muted-foreground">· {t("{count} order", { count: range.length }, "{count} orders")} · {t("{count} units", { count: d.sum(range, "qty") })}{change !== null ? ` · ${t("{change}% vs the previous {days} days", { change: `${change >= 0 ? "+" : ""}${change}`, days: len })}` : prevTotal === 0 && total > 0 ? ` · ${t("no sales in the previous period")}` : ""}</span></p>
+          <p className="ms-auto text-sm"><b className="font-display text-2xl" data-testid="sales-range-total">{eur(total)}</b> <span className="text-muted-foreground">· {t("{count} order", { count: range.length }, "{count} orders")} · {t("{count} units", { count: d.sum(range, "qty") })}{change !== null ? ` · ${t("{change}% vs the previous {days} days", { change: `${change >= 0 ? "+" : ""}${change}`, days: len })}` : prevTotal === 0 && total > 0 ? ` · ${t("no sales in the previous period")}` : ""}</span></p>
         </div>
         {byDay.every((v) => v === 0) ? <p className="mt-4 text-sm text-muted-foreground">{t("No paid sales in this period.")}</p> : (
           <svg viewBox={`0 0 ${days.length * 20} 150`} className="mt-4 max-h-56 w-full" role="img" aria-label={t("Daily product sales")}>
-            {byDay.map((v, i) => <rect key={i} x={i * 20 + 2} y={135 - (v / max) * 125} width={16} height={(v / max) * 125} rx={3} className="fill-primary"><title>{`${fmtDate(days[i])}: ${usd(v)}`}</title></rect>)}
+            {byDay.map((v, i) => <rect key={i} x={i * 20 + 2} y={135 - (v / max) * 125} width={16} height={(v / max) * 125} rx={3} className="fill-primary"><title>{`${fmtDate(days[i])}: ${eur(v)}`}</title></rect>)}
             <line x1={0} y1={135.5} x2={days.length * 20} y2={135.5} className="stroke-border" />
           </svg>
         )}
       </Card>
       <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
         {([[msg("By product"), group((o) => o.productName)], [msg("By shelf"), group(shelfName)], [msg("By store"), group(shopName)], [msg("By category"), group(catOf)]] as const).map(([title, rows]) => (
-          <Card key={title}><p className="font-semibold">{t(title)}</p>{rows.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">—</p> : <ul className="mt-2 space-y-1 text-sm">{rows.slice(0, 6).map(([k, x]) => <li key={k} className="flex justify-between gap-2"><span className="truncate">{k}</span><span className="tabular-nums text-muted-foreground">{t("{units}u · {amount}", { units: x.units, amount: usd(x.sales) })}</span></li>)}</ul>}</Card>
+          <Card key={title}><p className="font-semibold">{t(title)}</p>{rows.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">—</p> : <ul className="mt-2 space-y-1 text-sm">{rows.slice(0, 6).map(([k, x]) => <li key={k} className="flex justify-between gap-2"><span className="truncate">{k}</span><span className="tabular-nums text-muted-foreground">{t("{units}u · {amount}", { units: x.units, amount: eur(x.sales) })}</span></li>)}</ul>}</Card>
         ))}
       </div>
       {slow.length > 0 && <Card><p className="font-semibold">{t("Slow movers: no sale in 30 days")}</p><p className="mt-1 text-sm text-muted-foreground">{slow.map((l) => l.name).join(" · ")}</p></Card>}
@@ -484,9 +484,9 @@ function Sales({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
                 <td className="p-3"><Link href={`/orders/${o.id}`} className="font-medium hover:underline">{o.ref}</Link><p className="text-xs text-muted-foreground">{fmtTime(o.capturedAt ?? o.createdAt)}</p></td>
                 <td className="p-3 text-xs">{shopName(o)}<br />{shelfName(o)}</td>
                 <td className="p-3">{o.productName}<p className="text-xs text-muted-foreground">{o.sku}</p></td>
-                <td className="p-3 tabular-nums">{o.qty} × {usd(o.unit)}</td>
-                <td className="p-3 tabular-nums">{usd(o.subtotal)}</td><td className="p-3 tabular-nums">−{usd(o.commission)}</td>
-                <td className="p-3 tabular-nums">{o.shopShare ? `−${usd(o.shopShare)}` : "—"}</td><td className="p-3 font-semibold tabular-nums">{usd(o.net)}</td>
+                <td className="p-3 tabular-nums">{o.qty} × {eur(o.unit)}</td>
+                <td className="p-3 tabular-nums">{eur(o.subtotal)}</td><td className="p-3 tabular-nums">−{eur(o.commission)}</td>
+                <td className="p-3 tabular-nums">{o.shopShare ? `−${eur(o.shopShare)}` : "—"}</td><td className="p-3 font-semibold tabular-nums">{eur(o.net)}</td>
                 <td className="p-3"><Pill tone={toneFor(o.payment)}>{t(o.payment)}</Pill>{o.refund && <p className="mt-1 text-xs">{t("refund {status}", { status: t(o.refund.status) })}</p>}</td>
                 <td className="p-3">{(() => { const x = o.channel === "till" ? (o.payout === "settled" ? "paid by store" : o.payout === "pending" ? "due from store" : o.payout) : o.payout; return <Pill tone={toneFor(x)}>{t(x)}</Pill>; })()}{o.settlement && <p className="mt-1 text-xs text-muted-foreground">{tm(o.settlement.method)}{o.settlement.reference ? ` · ${o.settlement.reference}` : ""}</p>}{o.channel !== "till" && !OFFLINE && (o.payout === "pending" || o.payout === "failed") && o.payment === "captured" && <SmallButton disabled={pending} onClick={() => act(() => actions.requestPayout(o.id, "holder"), t("Payout sent to the simulated provider"))} testId={`button-payout-${o.id}`}>{o.payout === "failed" ? t("Retry") : t("Request payout")}</SmallButton>}</td>
                 <td className="p-3"><button type="button" onClick={() => setIssue(o)} className="text-xs text-primary underline" data-testid={`report-order-${o.id}`}>{t("Report a problem")}</button></td>
@@ -502,7 +502,7 @@ function Sales({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
 
 // ---------- money & ledger ----------
 const LEDGER_LABEL: Record<string, string> = {
-  service_fee_paid: msg("InRaf service fee paid"),
+  plan_paid: msg("InRaf plan paid"), service_fee_paid: msg("InRaf placement fee paid"),
   capture_gross: msg("Sale (incl. tax and service fee)"), tax_collected: msg("Tax collected"), platform_fee: msg("InRaf commission"), holder_payable: msg("Earned by you"), shop_share: msg("Store's share of the sale"),
   payout_settled: msg("Payout settled"), payout_failed: msg("Payout failed"), refund_gross: msg("Refund to shopper"), tax_reversed: msg("Tax reversed"), platform_fee_reversed: msg("Commission reversed"),
   holder_payable_reversed: msg("Earning reversed (refund)"), shop_share_reversed: msg("Store share reversed"), payout_reversed: msg("Payout reversed"), holder_recovery: msg("Owed back after refund"),
@@ -518,28 +518,28 @@ function Money({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
       <Card testId="card-gross-to-net">
         <p className="font-display text-lg font-bold">{t("From sales to what you receive")}</p>
         <dl className="mt-3 max-w-xl space-y-1.5 text-sm">
-          <div className="flex justify-between"><dt>{t("Product sales (paid orders)")}</dt><dd className="tabular-nums">{usd(d.sum(d.captured, "subtotal"))}</dd></div>
-          <div className="flex justify-between text-muted-foreground"><dt>{t("− InRaf commission")}</dt><dd className="tabular-nums">−{usd(d.sum(d.captured, "commission"))}</dd></div>
-          {d.shopShare > 0 && <div className="flex justify-between text-muted-foreground"><dt>{t("− Stores' share of sales")}</dt><dd className="tabular-nums">−{usd(d.shopShare)}</dd></div>}
-          <div className="flex justify-between border-t border-border pt-1.5 font-semibold"><dt>{t("Net earnings (confirmed)")}</dt><dd className="tabular-nums" data-testid="money-net">{usd(d.sum(d.captured, "net"))}</dd></div>
-          <div className="flex justify-between text-muted-foreground"><dt>{t("Refunded orders (not counted above)")}</dt><dd className="tabular-nums">{d.refunded.length} · {usd(refundsAmt)}</dd></div>
-          <div className="flex justify-between text-muted-foreground"><dt>{t("Rent and deposits you paid")}</dt><dd className="tabular-nums">{usd(m.rentPaid)}</dd></div>
+          <div className="flex justify-between"><dt>{t("Product sales (paid orders)")}</dt><dd className="tabular-nums">{eur(d.sum(d.captured, "subtotal"))}</dd></div>
+          <div className="flex justify-between text-muted-foreground"><dt>{t("− InRaf commission")}</dt><dd className="tabular-nums">−{eur(d.sum(d.captured, "commission"))}</dd></div>
+          {d.shopShare > 0 && <div className="flex justify-between text-muted-foreground"><dt>{t("− Stores' share of sales")}</dt><dd className="tabular-nums">−{eur(d.shopShare)}</dd></div>}
+          <div className="flex justify-between border-t border-border pt-1.5 font-semibold"><dt>{t("Net earnings (confirmed)")}</dt><dd className="tabular-nums" data-testid="money-net">{eur(d.sum(d.captured, "net"))}</dd></div>
+          <div className="flex justify-between text-muted-foreground"><dt>{t("Refunded orders (not counted above)")}</dt><dd className="tabular-nums">{d.refunded.length} · {eur(refundsAmt)}</dd></div>
+          <div className="flex justify-between text-muted-foreground"><dt>{t("Rent and deposits you paid")}</dt><dd className="tabular-nums">{eur(m.rentPaid)}</dd></div>
         </dl>
         <p className="mt-2 text-xs text-muted-foreground">{t("Shoppers' tax and service fee are collected for the tax authority and InRaf; they aren't your income. All amounts are confirmed records; nothing here is projected.")}</p>
       </Card>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={t("Settled to you")} value={usd(m.settled)} testId="text-settled" />
-        <Stat label={OFFLINE ? t("Due from stores") : t("Waiting for payout")} value={usd(m.pending)} sub={OFFLINE ? t("stores pay you monthly for till sales") : t("request a payout per order")} />
-        {!OFFLINE && <Stat label={t("Payout processing")} value={usd(m.processing)} sub={t("awaiting the provider")} />}
-        <Stat label={t("Payable balance")} value={usd(m.payable)} sub={m.recovery ? t("{amount} owed back after refunds", { amount: usd(m.recovery) }) : t("from the ledger")} testId="text-payable" />
+        <Stat label={t("Settled to you")} value={eur(m.settled)} testId="text-settled" />
+        <Stat label={OFFLINE ? t("Due from stores") : t("Waiting for payout")} value={eur(m.pending)} sub={OFFLINE ? t("stores pay you monthly for till sales") : t("request a payout per order")} />
+        {!OFFLINE && <Stat label={t("Payout processing")} value={eur(m.processing)} sub={t("awaiting the provider")} />}
+        <Stat label={t("Payable balance")} value={eur(m.payable)} sub={m.recovery ? t("{amount} owed back after refunds", { amount: eur(m.recovery) }) : t("from the ledger")} testId="text-payable" />
       </div>
       <Card>
         <p className="font-display text-lg font-bold">{t("Rent")}</p>
-        <p className="text-sm text-muted-foreground">{tj("Owed now (incl. late fees): {amount}", { amount: <b className="tabular-nums" data-testid="text-rent-due">{usd(d.owed)}</b> })}{d.nextRent ? ` · ${t("next {amount} due {date}", { amount: usd(d.nextRent.total), date: fmtDate(d.nextRent.dueDate) })}` : ""}</p>
+        <p className="text-sm text-muted-foreground">{tj("Owed now (incl. late fees): {amount}", { amount: <b className="tabular-nums" data-testid="text-rent-due">{eur(d.owed)}</b> })}{d.nextRent ? ` · ${t("next {amount} due {date}", { amount: eur(d.nextRent.total), date: fmtDate(d.nextRent.dueDate) })}` : ""}</p>
         <ul className="mt-3 divide-y divide-border text-sm">
           {d.invoices.length === 0 && <li className="py-2 text-muted-foreground">{t("No rent invoices yet.")}</li>}
           {d.invoices.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-center gap-2 py-2"><span className="flex-1">{tm(i.label)}<span className="block text-xs text-muted-foreground">{t("{ref} · due {date}", { ref: i.ref, date: fmtDate(i.dueDate) })}{i.receiptRef ? ` · ${t("receipt {ref}", { ref: i.receiptRef })}` : ""}</span></span><span className="tabular-nums">{usd(i.total)}{invoiceStatus(i) === "overdue" ? ` + ${t("{amount} late", { amount: usd(lateFeeFor(st, i)) })}` : ""}</span><Pill tone={toneFor(invoiceStatus(i))}>{t(invoiceStatus(i))}</Pill>
+            <li key={i.id} className="flex flex-wrap items-center gap-2 py-2"><span className="flex-1">{tm(i.label)}<span className="block text-xs text-muted-foreground">{t("{ref} · due {date}", { ref: i.ref, date: fmtDate(i.dueDate) })}{i.receiptRef ? ` · ${t("receipt {ref}", { ref: i.receiptRef })}` : ""}</span></span><span className="tabular-nums">{eur(i.total)}{invoiceStatus(i) === "overdue" ? ` + ${t("{amount} late", { amount: eur(lateFeeFor(st, i)) })}` : ""}</span><Pill tone={toneFor(invoiceStatus(i))}>{t(invoiceStatus(i))}</Pill>
               {OFFLINE ? <ReportPaid inv={i} act={act} pending={pending} /> : invoiceStatus(i) !== "paid" && <SmallButton tone="solid" disabled={pending} onClick={() => act(() => actions.payInvoice(i.id), t("Rent payment recorded (simulated)"))} testId={`button-pay-${i.id}`}>{t("Pay (simulated)")}</SmallButton>}{OFFLINE && <span className="w-full"><InvoiceNote inv={i} /></span>}</li>
           ))}
         </ul>
@@ -549,8 +549,8 @@ function Money({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
         const owed = fees.filter((f) => ["due", "overdue"].includes(feeStatus(f)) && f.dueDate <= today()).reduce((a, f) => a + f.amount, 0);
         return (
           <Card testId="card-maker-service-fees">
-            <p className="font-display text-lg font-bold">{t("InRaf service fees")}</p>
-            <p className="text-sm text-muted-foreground">{tj("Owed to InRaf now: {amount}.", { amount: <b className="tabular-nums" data-testid="text-fees-due">{usd(round2(owed))}</b> })} {t("Your first rental on InRaf has no fee.")} {fees.length > 0 ? tm(FEE_PAYMENT_NOTE) : ""}</p>
+            <p className="font-display text-lg font-bold">{t("InRaf placement fees")}</p>
+            <p className="text-sm text-muted-foreground">{tj("Owed to InRaf now: {amount}.", { amount: <b className="tabular-nums" data-testid="text-fees-due">{eur(round2(owed))}</b> })} {fees.length > 0 ? tm(FEE_PAYMENT_NOTE) : ""}</p>
             <div className="mt-2"><ServiceFeeList st={st} fees={fees} viewer="holder" act={act} pending={pending} /></div>
           </Card>
         );
@@ -561,7 +561,7 @@ function Money({ st, d, act, pending }: { st: State; d: B; act: Act; pending: bo
           <table className="w-full min-w-[760px] text-start text-sm" data-testid="table-ledger">
             <thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="p-3">{t("When")}</th><th className="p-3">{t("Entry")}</th><th className="p-3">{t("Amount")}</th><th className="p-3">{t("Related to")}</th><th className="p-3">{t("Note")}</th></tr></thead>
             <tbody>{ledger.slice(0, 200).map((e) => (
-              <tr key={e.id} className="border-t border-border"><td className="p-3 text-xs">{fmtTime(e.at)}<br /><span className="text-muted-foreground">{e.id}</span></td><td className="p-3">{LEDGER_LABEL[e.type] ? t(LEDGER_LABEL[e.type]) : e.type}</td><td className={`p-3 tabular-nums ${e.amount < 0 ? "text-destructive" : ""}`}>{usd(e.amount)}</td>
+              <tr key={e.id} className="border-t border-border"><td className="p-3 text-xs">{fmtTime(e.at)}<br /><span className="text-muted-foreground">{e.id}</span></td><td className="p-3">{LEDGER_LABEL[e.type] ? t(LEDGER_LABEL[e.type]) : e.type}</td><td className={`p-3 tabular-nums ${e.amount < 0 ? "text-destructive" : ""}`}>{eur(e.amount)}</td>
                 <td className="p-3 text-xs">{e.orderId ? <Link href={`/orders/${e.orderId}`} className="underline">{st.orders.find((o) => o.id === e.orderId)?.ref}</Link> : e.contractId ? <Link href={`/contracts/${e.contractId}`} className="underline">{st.contracts.find((c) => c.id === e.contractId)?.ref}</Link> : "—"}</td><td className="p-3 text-xs text-muted-foreground">{tm(e.memo)}</td></tr>
             ))}</tbody>
           </table>
@@ -584,7 +584,7 @@ function Contracts({ st, d }: { st: State; d: B }) {
           <Link key={c.id} href={`/contracts/${c.id}`} className="block rounded-3xl border border-border p-4 hover:border-primary/40" data-testid={`link-contract-${c.id}`}>
             <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1"><p className="font-medium">{c.ref} · {s?.name} · {v.snapshot.shelf.label}</p>
-                <p className="text-xs text-muted-foreground">{t("v{v} {kind} · {model} · {start} → {end} · {price} · deposit {deposit} · {days} days' notice", { v: v.v, kind: t(v.kind), model: c.model === "consignment" ? t("consignment") : t("shelf rental"), start: fmtDate(v.snapshot.terms.start), end: fmtDate(v.snapshot.terms.end), price: c.model === "consignment" ? t("{pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : t("{amount}/mo", { amount: usd(v.snapshot.terms.monthlyRent) }), deposit: usd(v.snapshot.terms.deposit), days: v.snapshot.terms.noticeDays ?? 30 })}</p></div>
+                <p className="text-xs text-muted-foreground">{t("v{v} {kind} · {model} · {start} → {end} · {price} · deposit {deposit} · {days} days' notice", { v: v.v, kind: t(v.kind), model: c.model === "consignment" ? t("consignment") : t("shelf rental"), start: fmtDate(v.snapshot.terms.start), end: fmtDate(v.snapshot.terms.end), price: c.model === "consignment" ? t("{pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : t("{amount}/mo", { amount: eur(v.snapshot.terms.monthlyRent) }), deposit: eur(v.snapshot.terms.deposit), days: v.snapshot.terms.noticeDays ?? 30 })}</p></div>
               {aw && <Pill tone="warn">{offerNeeded(aw) ? t("owner's offer to come") : !aw.adminApproval ? t("InRaf check") : !aw.holderSig ? t("offer to accept") : t("ready")}</Pill>}
               {cs === "active" && daysUntil(v.snapshot.terms.end) <= 30 && <Pill tone="warn">{t("ends in {count} days", { count: daysUntil(v.snapshot.terms.end) })}</Pill>}
               <Pill tone={toneFor(cs)}>{t(cs)}</Pill>

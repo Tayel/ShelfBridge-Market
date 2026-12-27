@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ProductVideo } from "@/components/product-video";
 import { Link, useLocation } from "wouter";
 import { Check } from "lucide-react";
-import { HowItWorks, JourneySteps, ProductSwitch, useRequireProduct } from "@/components/product-bits";
+import { HowItWorks, JourneySteps, ProductSwitch, useProduct } from "@/components/product-bits";
 import { motion } from "framer-motion";
 import { Map as MapIcon, List, MapPin, SlidersHorizontal, Store, Users } from "lucide-react";
 import { Shell, PrimaryButton, GhostButton } from "@/components/shell";
@@ -13,7 +13,9 @@ import { ListingBadges, Rating, SaveHeart, ShopsMap, priceText } from "@/compone
 import { rentOf } from "@/lib/ops";
 import { BUSINESSES, CATEGORIES, FEATURES, PRICING_LABEL, PRODUCT_JOURNEY, SHELF_TYPES, countryName, shelfTypeLabel, shopServes, type ProductId } from "@/lib/data";
 import { isFavourite } from "@/lib/reviews";
-import { isMine, slotsOf, takenSlots, useSession, useStore, usd } from "@/lib/store";
+import { pendingSlots } from "@/lib/selectors";
+import { isMine, slotsOf, takenSlots, useSession, useStore, eur } from "@/lib/store";
+import { LaunchNote, usePageMeta } from "@/components/marketing";
 import { today } from "@/lib/util";
 import { t } from "@/i18n";
 import type { PricingModel, Shop, ShelfType } from "@/lib/types";
@@ -29,15 +31,15 @@ function Chip({ on, onClick, children, id }: { on: boolean; onClick: () => void;
 
 interface Filters {
   min: number; max: number; types: ShelfType[]; traffic: number; pricing: PricingModel[];
-  features: string[]; biz: string[]; instant: boolean; favourite: boolean; openOnly: boolean;
+  features: string[]; biz: string[]; instant: boolean; favourite: boolean; openOnly: boolean; freeOnly: boolean; minFree: number;
 }
-const NO_FILTERS: Filters = { min: 0, max: 0, types: [], traffic: 0, pricing: [], features: [], biz: [], instant: false, favourite: false, openOnly: false };
+const NO_FILTERS: Filters = { min: 0, max: 0, types: [], traffic: 0, pricing: [], features: [], biz: [], instant: false, favourite: false, openOnly: false, freeOnly: false, minFree: 0 };
 /** Lease lengths in months (0 = any) and shoppers-a-day thresholds (0 = any); labels are written at render. */
 const LENGTHS = [{ v: 0 }, { v: 1 }, { v: 3 }, { v: 6 }, { v: 12 }];
 const TRAFFIC = [{ v: 0 }, { v: 200 }, { v: 350 }, { v: 500 }];
 const toggle = <T,>(a: T[], v: T) => (a.includes(v) ? a.filter((x) => x !== v) : [...a, v]);
 
-function matches(s: Shop, f: Filters, where: string, what: string, months: number) {
+function matches(s: Shop, f: Filters, where: string, what: string, months: number, free: number) {
   const L = s.listing;
   return (where === "all" || s.city === where)
     && (what === "all" || s.categories.includes(what))
@@ -50,24 +52,26 @@ function matches(s: Shop, f: Filters, where: string, what: string, months: numbe
     && (!f.biz.length || f.biz.includes(s.business))
     && (!f.instant || L.instantBook)
     && (!f.favourite || isFavourite(s))
-    && (!f.openOnly || L.access === "open");
+    && (!f.openOnly || L.access === "open")
+    && (!f.freeOnly || free > 0) && free >= f.minFree;
 }
 
 const activeCount = (f: Filters) =>
-  [f.min || f.max, f.types.length, f.traffic, f.pricing.length, f.features.length, f.biz.length, f.instant, f.favourite, f.openOnly].filter(Boolean).length;
+  [f.min || f.max, f.types.length, f.traffic, f.pricing.length, f.features.length, f.biz.length, f.instant, f.favourite, f.openOnly, f.freeOnly || f.minFree].filter(Boolean).length;
 
 /** What each product sells: near-date food and drinks; national products of any kind at the airport. */
 const PRODUCT_CATS: Record<ProductId, string[]> = { expiring: ["food", "drinks"], flying: ["food", "craft", "textile", "beauty"] };
 
 export default function Explore() {
-  const product = useRequireProduct("holder");
-  return product ? <ExploreFor product={product} key={product} /> : null;
+  const product = useProduct();
+  return <ExploreFor product={product} key={product ?? "all"} />;
 }
 
-function ExploreFor({ product }: { product: ProductId }) {
+function ExploreFor({ product }: { product: ProductId | null }) {
   const st = useStore();
   const [, go] = useLocation();
-  const j = PRODUCT_JOURNEY[product];
+  usePageMeta("/explore");
+  const j = product ? PRODUCT_JOURNEY[product] : null;
   const [where, setWhere] = useState("all");
   const [start, setStart] = useState(today());
   const [months, setMonths] = useState(0);
@@ -78,16 +82,20 @@ function ExploreFor({ product }: { product: ProductId }) {
   const [showMap, setShowMap] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
-  const approved = useMemo(() => st.shops.filter((s) => s.status === "approved" && shopServes(s, product)), [st.shops, product]);
+  const approved = useMemo(() => st.shops.filter((s) => s.status === "approved" && (!product || shopServes(s, product))), [st.shops, product]);
+  const freeOf = (s: Shop) => slotsOf(s) - takenSlots(st, s.id).size;
   const cities = [...new Set(approved.map((s) => s.city))].sort();
-  const shops = useMemo(() => approved.filter((s) => matches(s, f, where, what, months)), [approved, f, where, what, months]);
-  const draftCount = approved.filter((s) => matches(s, draft, where, what, months)).length;
+  const shops = useMemo(() => approved.filter((s) => matches(s, f, where, what, months, freeOf(s))), [approved, f, where, what, months, st.tokens]);
+  const draftCount = approved.filter((s) => matches(s, draft, where, what, months, freeOf(s))).length;
   const n = activeCount(f);
   const quick = (patch: Partial<Filters>) => setF((x) => ({ ...x, ...patch }));
-  const qs = `?start=${start}${months ? `&months=${months}` : ""}&product=${product}`;
+  const qs = `?start=${start}${months ? `&months=${months}` : ""}${product ? `&product=${product}` : ""}`;
 
   return (
-    <Shell title={t("Find a shelf · {product}", { product: t(j.title) })} back={`/start?as=holder&product=${product}`}>
+    <Shell title={j ? t("Find a shelf · {product}", { product: t(j.title) }) : t("Find a shelf to rent")} back={product ? `/start?as=holder&product=${product}` : "/for-makers"}>
+      {!j || !product ? (
+        <div className="max-w-2xl pt-2"><h1 className="font-display text-[2.6rem] font-extrabold leading-[1] tracking-[-0.02em] md:text-6xl">{t("Find Your Shelf")}</h1><p className="mt-4 text-lg text-muted-foreground">{t("Shelves in independent shops. Filter, compare and check the numbers before you apply.")}</p></div>
+      ) : <>
       <div className="mb-8 flex flex-col items-center gap-4">
         <JourneySteps at={3} />
         <ProductSwitch value={product} onChange={(p) => go(`/explore?product=${p}`)} />
@@ -107,7 +115,7 @@ function ExploreFor({ product }: { product: ProductId }) {
           <ProductVideo product={product} className="aspect-[590/242]" alt={product === "flying" ? t("A Made in Our Country shop at an airport gate") : t("A neighbourhood grocery with an About to Expire shelf")} />
         </figure>
       </section>
-      <h2 className="font-display mt-12 text-center text-3xl font-bold">{t(j.holder.cta)}</h2>
+      <h2 className="font-display mt-12 text-center text-3xl font-bold">{t(j.holder.cta)}</h2></>}
 
       <div className="mx-auto mt-6 grid max-w-4xl gap-2 rounded-[2rem] border border-border p-2 shadow-[0_12px_40px_-24px_rgba(60,40,20,.35)] grid-cols-2 sm:grid-cols-4" data-testid="search-bar">
         <label className="flex flex-col rounded-3xl px-4 py-2 hover:bg-muted">
@@ -130,14 +138,15 @@ function ExploreFor({ product }: { product: ProductId }) {
         <label className="flex flex-col rounded-3xl px-4 py-2 hover:bg-muted">
           <span className="text-xs font-semibold">{t("What you sell")}</span>
           <select value={what} onChange={(e) => setWhat(e.target.value)} className="bg-transparent text-sm text-muted-foreground outline-none" data-testid="select-what">
-            <option value="all">{product === "flying" ? t("Any national product") : t("Food or drinks")}</option>
-            {CATEGORIES.filter((c) => PRODUCT_CATS[product].includes(c.id)).map((c) => <option key={c.id} value={c.id}>{t(c.label)}</option>)}
+            <option value="all">{product === "flying" ? t("Any national product") : product ? t("Food or drinks") : t("Any product")}</option>
+            {CATEGORIES.filter((c) => !product || PRODUCT_CATS[product].includes(c.id)).map((c) => <option key={c.id} value={c.id}>{t(c.label)}</option>)}
           </select>
         </label>
       </div>
 
       <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-1">
         <Chip on={n > 0} onClick={() => { setDraft(f); setOpen(true); }} id="button-filters"><SlidersHorizontal className="h-4 w-4" />{t("Filters")}{n ? ` · ${n}` : ""}</Chip>
+        <Chip on={f.freeOnly} onClick={() => quick({ freeOnly: !f.freeOnly })} id="chip-available">{t("Available now")}</Chip>
         <Chip on={f.instant} onClick={() => quick({ instant: !f.instant })} id="chip-instant">{t("Instant book")}</Chip>
         <Chip on={f.favourite} onClick={() => quick({ favourite: !f.favourite })} id="chip-favourite">{t("Maker favourite")}</Chip>
         {SHELF_TYPES.map((ty) => <Chip key={ty.id} on={f.types.includes(ty.id)} onClick={() => quick({ types: toggle(f.types, ty.id) })} id={`chip-type-${ty.id}`}>{t(ty.label)}</Chip>)}
@@ -147,13 +156,13 @@ function ExploreFor({ product }: { product: ProductId }) {
       <div className="mt-4 flex items-center justify-between">
         <p className="text-sm text-muted-foreground" data-testid="text-result-count">{product === "flying"
           ? t("{count} airport shop with shelves", { count: shops.length }, "{count} airport shops with shelves")
-          : t("{count} neighbourhood shop with shelves", { count: shops.length }, "{count} neighbourhood shops with shelves")}</p>
+          : product ? t("{count} neighbourhood shop with shelves", { count: shops.length }, "{count} neighbourhood shops with shelves") : t("{count} shop", { count: shops.length }, "{count} shops")}</p>
         <button onClick={() => setShowMap((m) => !m)} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm lg:hidden" data-testid="button-toggle-map">
           {showMap ? <><List className="h-4 w-4" />{t("List")}</> : <><MapIcon className="h-4 w-4" />{t("Map")}</>}
         </button>
       </div>
 
-      {shops.length === 0 ? (
+      {approved.length === 0 ? <div className="mt-6"><LaunchNote side="shop" /></div> : shops.length === 0 ? (
         <div className="mt-16 flex flex-col items-center text-center text-muted-foreground" data-testid="empty-shops">
           <ShelfArt tiers={2} hue={30} fill={[null, null]} className="w-40" />
           <p className="mt-4">{t("No shelves match. Try fewer filters.")}</p>
@@ -162,7 +171,7 @@ function ExploreFor({ product }: { product: ProductId }) {
       ) : (
         <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_420px]">
           <div className={`grid content-start gap-5 sm:grid-cols-2 ${showMap ? "hidden lg:grid" : ""}`}>
-            {shops.map((s, i) => <ShopCard key={s.id} shop={s} i={i} months={months} qs={qs} active={active === s.id} saved={st.saved.includes(s.id)} free={slotsOf(s) - takenSlots(st, s.id).size} />)}
+            {shops.map((s, i) => <ShopCard key={s.id} shop={s} i={i} months={months} qs={qs} active={active === s.id} saved={st.saved.includes(s.id)} free={freeOf(s)} pending={pendingSlots(st, s.id)} />)}
           </div>
           <div className={showMap ? "" : "hidden lg:block"}>
             <div className="lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]">
@@ -177,9 +186,13 @@ function ExploreFor({ product }: { product: ProductId }) {
           <section>
             <p className="font-semibold">{t("Monthly rent")}</p>
             <div className="mt-2 grid grid-cols-2 gap-3">
-              <Field label={t("Minimum (USD)")}><input type="number" min={0} value={draft.min || ""} placeholder={t("No minimum")} onChange={(e) => setDraft({ ...draft, min: Number(e.target.value) })} className={inputCls} data-testid="input-price-min" /></Field>
-              <Field label={t("Maximum (USD)")}><input type="number" min={0} value={draft.max || ""} placeholder={t("No maximum")} onChange={(e) => setDraft({ ...draft, max: Number(e.target.value) })} className={inputCls} data-testid="input-price-max" /></Field>
+              <Field label={t("Minimum (EUR)")}><input type="number" min={0} value={draft.min || ""} placeholder={t("No minimum")} onChange={(e) => setDraft({ ...draft, min: Number(e.target.value) })} className={inputCls} data-testid="input-price-min" /></Field>
+              <Field label={t("Maximum (EUR)")}><input type="number" min={0} value={draft.max || ""} placeholder={t("No maximum")} onChange={(e) => setDraft({ ...draft, max: Number(e.target.value) })} className={inputCls} data-testid="input-price-max" /></Field>
             </div>
+          </section>
+          <section>
+            <p className="font-semibold">{t("Shelves available")}</p>
+            <div className="mt-2 flex flex-wrap gap-2">{[0, 1, 2, 4].map((n) => <Chip key={n} on={draft.minFree === n} onClick={() => setDraft({ ...draft, minFree: n })} id={`chip-free-${n}`}>{n ? t("{count} or more", { count: n }) : t("Any")}</Chip>)}</div>
           </section>
           <FilterGroup title={t("Shelf type")} options={SHELF_TYPES.map((ty) => ({ id: ty.id, label: ty.label }))} value={draft.types} onChange={(v) => setDraft({ ...draft, types: v as ShelfType[] })} />
           <section>
@@ -203,7 +216,7 @@ function ExploreFor({ product }: { product: ProductId }) {
           <PrimaryButton onClick={() => { setF(draft); setOpen(false); }} data-testid="button-apply-filters">{t("Show {count} shop", { count: draftCount }, "Show {count} shops")}</PrimaryButton>
         </div>
       </Modal>
-      <HowItWorks product={product} />
+      {product && <HowItWorks product={product} />}
     </Shell>
   );
 }
@@ -219,7 +232,7 @@ function FilterGroup({ title, options, value, onChange }: { title: string; optio
   );
 }
 
-export function ShopCard({ shop: s, i, months, qs = "", active, saved, free }: { shop: Shop; i: number; months: number; qs?: string; active?: boolean; saved: boolean; free: number }) {
+export function ShopCard({ shop: s, i, months, qs = "", active, saved, free, pending = 0 }: { shop: Shop; i: number; months: number; qs?: string; active?: boolean; saved: boolean; free: number; pending?: number }) {
   const session = useSession();
   const L = s.listing;
   const term = months || s.terms.months;
@@ -249,9 +262,10 @@ export function ShopCard({ shop: s, i, months, qs = "", active, saved, free }: {
         <p className="mt-2 text-sm">
           <b className="font-display text-base">{priceText(s)}</b>
         </p>
-        <p className="text-xs text-muted-foreground" data-testid={`text-total-${s.id}`}>{L.pricing === "share" ? t("No fixed rent") : t("{amount} rent for {months} mo, before tax", { amount: usd(rentOf(s) * term), months: term })}{s.terms.deposit ? ` · ${t("{amount} deposit", { amount: usd(s.terms.deposit) })}` : ""}</p>
+        <p className="text-xs text-muted-foreground" data-testid={`text-total-${s.id}`}>{L.pricing === "share" ? t("No fixed rent") : t("{amount} rent for {months} mo, before tax", { amount: eur(rentOf(s) * term), months: term })}{s.terms.deposit ? ` · ${t("{amount} deposit", { amount: eur(s.terms.deposit) })}` : ""}</p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className={`rounded-full px-2.5 py-1 ${free ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}>{free ? t("{count} free", { count: free }) : t("Full")}</span>
+          <span className={`rounded-full px-2.5 py-1 ${free ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}>{free ? t("{count} available", { count: free }) : t("Unavailable")}</span>
+          {pending > 0 && <span className="rounded-full bg-accent px-2.5 py-1 text-accent-foreground">{t("{count} pending", { count: pending })}</span>}
           {L.cancellation === "flexible" && <span className="rounded-full bg-muted px-2.5 py-1">{t("Flexible cancellation")}</span>}
           {isMine(s, session) && <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-accent-foreground"><Store className="h-3 w-3" />{t("Yours")}</span>}
         </div>

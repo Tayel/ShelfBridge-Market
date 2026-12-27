@@ -15,7 +15,7 @@ import {
   CANCELLATION, CATEGORIES, PREMIUM_TOKEN_NOTE, PRICING_LABEL, RESTRICTIONS, SHELF_TYPES, businessOf, categoryLabel, countryName, featureLabel,
 } from "@/lib/data";
 import { SUB_SCORES, isFavourite, ratingOf, reviewsOf } from "@/lib/reviews";
-import { LIVE, slotsOf, takenSlots, useSession, useStore, usd } from "@/lib/store";
+import { LIVE, slotsOf, takenSlots, useSession, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { FeePreviewRow } from "@/components/service-fee";
@@ -320,7 +320,7 @@ export default function ShopDetail() {
             {model === "rental" ? (
               <div className="mt-3 rounded-2xl bg-muted/50 p-3 text-sm">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={offering} onChange={(e) => { setOffering(e.target.checked); if (!offerRent) setOfferRent(monthly); }} data-testid="check-offer" />{t("Propose a different monthly rent")}</label>
-                {offering && <label className="mt-2 flex items-center gap-2"><span className="text-muted-foreground">{t("USD / month")}</span><input type="number" min={1} value={offerRent || ""} onChange={(e) => setOfferRent(Math.max(0, Number(e.target.value)))} className="w-28 rounded-xl border border-input bg-background px-3 py-1.5" data-testid="input-offer-rent" /></label>}
+                {offering && <label className="mt-2 flex items-center gap-2"><span className="text-muted-foreground">{t("EUR / month")}</span><input type="number" min={1} value={offerRent || ""} onChange={(e) => setOfferRent(Math.max(0, Number(e.target.value)))} className="w-28 rounded-xl border border-input bg-background px-3 py-1.5" data-testid="input-offer-rent" /></label>}
               </div>
             ) : (
               <div className="mt-3 rounded-2xl bg-muted/50 p-3 text-sm">
@@ -351,19 +351,19 @@ export default function ShopDetail() {
                 <>
                   <div className="flex justify-between gap-2"><dt>{t("Rent")}</dt><dd>{t("None")}</dd></div>
                   <div className="flex justify-between gap-2"><dt>{t("Store's commission")}</dt><dd>{t("{pct}% of each sale", { pct })}</dd></div>
-                  {T.deposit > 0 && <div className="flex justify-between gap-2"><dt>{t("Deposit, returned at the end")}</dt><dd>{usd(T.deposit)}</dd></div>}
-                  <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>{t("Paid up front")}</dt><dd data-testid="text-term-total">{usd(T.deposit)}</dd></div>
+                  {T.deposit > 0 && <div className="flex justify-between gap-2"><dt>{t("Deposit, returned at the end")}</dt><dd>{eur(T.deposit)}</dd></div>}
+                  <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>{t("Paid up front")}</dt><dd data-testid="text-term-total">{eur(T.deposit)}</dd></div>
                   <FeePreviewRow st={st} holderId={YOU_HOLDER} rent={0} />
                 </>
               ) : (() => {
                 const m = offering ? (offerRent || monthly) : monthly, r = round2(m * term), tx = round2((r * T.taxRate) / 100);
                 return (
                   <>
-                    {m > 0 && <div className="flex justify-between gap-2"><dt>{offering ? t("{amount} × {count} month (your offer)", { amount: usd(m), count: term }, "{amount} × {count} months (your offer)") : t("{amount} × {count} month", { amount: usd(m), count: term }, "{amount} × {count} months")}</dt><dd>{usd(r)}</dd></div>}
-                    {m > 0 && <div className="flex justify-between gap-2"><dt>{t("Tax ({pct}%, illustrative)", { pct: T.taxRate })}</dt><dd>{usd(tx)}</dd></div>}
-                    {T.deposit > 0 && <div className="flex justify-between gap-2"><dt>{t("Deposit, returned at the end")}</dt><dd>{usd(T.deposit)}</dd></div>}
+                    {m > 0 && <div className="flex justify-between gap-2"><dt>{offering ? t("{amount} × {count} month (your offer)", { amount: eur(m), count: term }, "{amount} × {count} months (your offer)") : t("{amount} × {count} month", { amount: eur(m), count: term }, "{amount} × {count} months")}</dt><dd>{eur(r)}</dd></div>}
+                    {m > 0 && <div className="flex justify-between gap-2"><dt>{t("Tax ({pct}%, illustrative)", { pct: T.taxRate })}</dt><dd>{eur(tx)}</dd></div>}
+                    {T.deposit > 0 && <div className="flex justify-between gap-2"><dt>{t("Deposit, returned at the end")}</dt><dd>{eur(T.deposit)}</dd></div>}
                     {L.pricing !== "fixed" && <div className="flex justify-between gap-2 text-muted-foreground"><dt>{t("Share of sales")}</dt><dd>{t("{pct}% per sale", { pct: L.salesSharePct })}</dd></div>}
-                    <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>{L.pricing === "share" ? t("Paid up front") : t("Total over the term")}</dt><dd data-testid="text-term-total">{usd(round2(r + tx + T.deposit))}</dd></div>
+                    <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold"><dt>{L.pricing === "share" ? t("Paid up front") : t("Total over the term")}</dt><dd data-testid="text-term-total">{eur(round2(r + tx + T.deposit))}</dd></div>
                     <FeePreviewRow st={st} holderId={YOU_HOLDER} rent={m} />
                   </>
                 );
@@ -382,7 +382,7 @@ export default function ShopDetail() {
         </p>
         <div className="mt-4 space-y-1 text-sm">
           <p>{fmtDate(start)} → {fmtDate(addMonths(start, term))} · {t("{count} month", { count: term }, "{count} months")}</p>
-          <p>{model === "consignment" ? t("Consignment: no rent, {pct}% commission to the store on each sale", { pct }) : offering ? t("Your offer: {amount} a month (listed {listed})", { amount: usd(offerRent || monthly), listed: usd(monthly) }) : priceText(shop)}{T.deposit ? ` · ${t("{amount} deposit", { amount: usd(T.deposit) })}` : ""}</p>
+          <p>{model === "consignment" ? t("Consignment: no rent, {pct}% commission to the store on each sale", { pct }) : offering ? t("Your offer: {amount} a month (listed {listed})", { amount: eur(offerRent || monthly), listed: eur(monthly) }) : priceText(shop)}{T.deposit ? ` · ${t("{amount} deposit", { amount: eur(T.deposit) })}` : ""}</p>
           <label className="mt-3 block"><span className="text-xs text-muted-foreground">{t("Message to the owner (optional)")}</span>
             <textarea value={offerNote} onChange={(e) => setOfferNote(e.target.value.slice(0, 500))} rows={2} className={inputCls} placeholder={t("What you'll sell, when you can stock it, any questions")} data-testid="input-offer-note" /></label>
           <ErrorNote error={error} />

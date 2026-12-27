@@ -6,7 +6,7 @@
 import { msg } from "../i18n/core";
 import { FEATURES, featureOn } from "./features";
 import type {
-  Contract, ContractModel, ContractSnapshot, ContractVersion, Delivery, Holder, OpsActor, OpsCase, OpsStatus, StockMovement, LedgerEntry, LedgerType, Listing, Order, OwnerRequest, RentInvoice,
+  Contract, ContractModel, ContractSnapshot, ContractVersion, Delivery, Holder, OpsActor, OpsCase, OpsStatus, StockMovement, LedgerEntry, LedgerType, Listing, Order, OwnerRequest, PlanId, RentInvoice,
   RentalTerms, Role, Shop, ShopListing, ShopPhoto, State, Token, VersionKind,
 } from "./types";
 import {
@@ -16,7 +16,8 @@ import {
 import { CUSTOMER_SERVICE_FEE, EXPIRING_WINDOW_DAYS, PLATFORM_COMMISSION_PCT, countryName, demoTaxFor } from "./data";
 import { addDays, addMonths, nowIso, round2, today, uid } from "./util";
 import { CURRENT_TEMPLATE, OFFER_VALIDITY_CHOICES, OFFER_VALID_DAYS, buildAgreement, longDate, offerNoOf } from "./agreement";
-import { FEE_PCT_RANGE, MIN_FEE_RANGE, amendedFee, renewalFee, serviceFeeFor } from "./pricing";
+import { FEE_PCT_RANGE, MIN_FEE_RANGE, PRICING_EDITION, amendedFee, pricingOf, renewalFee, serviceFeeFor } from "./pricing";
+import { PLANS, PLAN_IDS, PLAN_PRICE_RANGE, planFor, planOf, planPrice, rentalsHeld, roomLeft } from "./plans";
 
 export class DemoError extends Error {}
 function fail(m: string): never { throw new DemoError(m); }
@@ -32,6 +33,15 @@ export function audit(s: State, actor: string, action: string, ref: string, deta
 }
 export function notify(s: State, role: Role, title: string, body: string, link?: string) {
   s.notifications.push({ id: uid("ntf"), at: nowIso(), role, title, body, link, read: false });
+}
+/** A notice for one shop's owner, addressed here because scheduled jobs have no signed-in person to work it out from. */
+function notifyShop(s: State, shop: Shop, title: string, body: string, link?: string) {
+  notify(s, "owner", title, body, link);
+  if (shop.ownerUserId) s.notifications[s.notifications.length - 1].userIds = [`u:${shop.ownerUserId}`];
+}
+/** A shop's first agreement puts it on Starter unless the owner chose a plan, at the price shown when the offer was made. */
+function ensurePlan(s: State, shop: Shop) {
+  if (!shop.seeded) shop.plan ??= { id: "starter", monthly: planPrice(pricingOf(s), "starter"), since: nowIso() };
 }
 function ledger(s: State, e: Omit<LedgerEntry, "id" | "seq" | "at" | "financial"> & { financial?: boolean }) {
   s.seq += 1;
@@ -210,7 +220,7 @@ export function requestContract(s: State, a: { shopId: string; slot: number; hol
   };
   s.contracts.push(c);
   audit(s, ROLE_LABEL.holder, "contract.requested", c.ref, `${holder.name} requested ${shelfLabel(shop, a.slot)} at ${shop.name} (${model}${asListed ? ", listed terms" : `, offer ${model === "consignment" ? `${sharePct}% commission` : `${rent}/mo`}`}), v1 snapshot frozen`);
-  if (shop.listing.instantBook && asListed) {
+  if (shop.listing.instantBook && asListed && (shop.seeded || roomLeft(s, shop, c.id) > 0)) {
     // Instant book: the owner agreed to the standard terms when listing, so their side is recorded now.
     v.ownerSig = { name: shop.ownerName, at: nowIso(), via: "instant" };
     issueOffer(c, v, OFFER_VALID_DAYS);
@@ -303,6 +313,11 @@ export function signContract(s: State, contractId: string, party: "owner" | "hol
   if (party === "owner") {
     const reissue = !!v.ownerSig && offerNeeded(v);
     if (v.ownerSig && !reissue) fail(`The store owner already issued the offer for v${v.v}.`);
+    if (!shop.seeded && v.kind === "original" && roomLeft(s, shop, c.id) <= 0) {
+      const next = PLANS[planFor(rentalsHeld(s, shop.id, c.id) + 1)];
+      fail(`Your ${PLANS[planOf(shop)].name} plan covers ${PLANS[planOf(shop)].maxRentals} rentals at once. Move to ${next.name} under Money & plan to accept another maker.`);
+    }
+    ensurePlan(s, shop);
     const days = (OFFER_VALIDITY_CHOICES as readonly number[]).includes(opts.validDays ?? 0) ? opts.validDays! : OFFER_VALID_DAYS;
     v.ownerSig = { name: name.trim(), at: nowIso(), via };
     issueOffer(c, v, days);
@@ -357,17 +372,18 @@ function maybeExecute(s: State, c: Contract, v: ContractVersion) {
     for (let i = 0; i < t.months; i++) {
       const due = addDays(addMonths(t.start, i), 5);
       if (v.kind === "amendment" && due < today()) continue;
-      s.serviceFees.push({ id: uid("fee"), ref: nextRef(s, "FEE"), contractId: c.id, version: v.v, holderId: c.holderId, shopId: c.shopId, label: `InRaf service fee, month ${i + 1} (v${v.v})`, amount: fee.monthly, dueDate: due });
+      s.serviceFees.push({ id: uid("fee"), ref: nextRef(s, "FEE"), contractId: c.id, version: v.v, holderId: c.holderId, shopId: c.shopId, label: `InRaf placement fee, month ${i + 1} (v${v.v})`, amount: fee.monthly, dueDate: due });
     }
   }
-  audit(s, "System", "contract.executed", `${c.ref} v${v.v}`, `Offer ${v.offer?.no ?? "—"} accepted and reviewed by InRaf; version in force. Confirmations sent to both parties.${fee ? (fee.waived ? " No InRaf service fee (first rental)." : ` InRaf service fee ${fee.monthly.toFixed(2)}/month scheduled.`) : ""}`);
+  audit(s, "System", "contract.executed", `${c.ref} v${v.v}`, `Offer ${v.offer?.no ?? "—"} accepted and reviewed by InRaf; version in force. Confirmations sent to both parties.${fee ? (fee.waived ? " No InRaf placement fee." : ` InRaf placement fee ${fee.monthly.toFixed(2)}/month scheduled.`) : ""}`);
   const shop = shopOf(s, c.shopId); const holder = holderOf(s, c.holderId);
   const what = `${v.snapshot.shelf.label} at ${shop.name}, ${longDate(t.start)} to ${longDate(t.end)}`;
   const deposit = (t.deposit > 0 ? ` Security deposit ${t.deposit.toFixed(2)} is due on ${longDate(t.start)}.` : "")
-    + (fee ? (fee.waived ? " As this is your first rental on InRaf, there is no InRaf service fee." : ` InRaf's service fee of ${fee.monthly.toFixed(2)} a month is invoiced separately in your portal.`) : "");
+    + (fee ? (fee.waived ? " There is no InRaf placement fee for this rental." : ` InRaf's placement fee of €${fee.monthly.toFixed(2)} a month is invoiced separately in your portal.`) : "");
   notify(s, "holder", "Rental agreement confirmed", `You accepted offer ${v.offer?.no ?? c.ref}. Agreement ${c.ref} v${v.v} for ${what} is in force.${deposit} The shelf, invoices, deliveries and requests are now in your portal, and the store sees the same records.`, `/contracts/${c.id}`);
   notify(s, "owner", "Rental agreement confirmed", `${holder.name} accepted offer ${v.offer?.no ?? c.ref}. Agreement ${c.ref} v${v.v} for ${what} is in force. The renter, invoices, deliveries and requests are now in your dashboard, and the renter sees the same records.`, `/contracts/${c.id}`);
   notify(s, "admin", "Contract active", `${c.ref} v${v.v} is in force: offer accepted by ${holder.name}.`, `/contracts/${c.id}`);
+  ensurePlan(s, shop);
   if (v.acceptance) v.acceptance.confirmedAt = nowIso();
   syncStage(s, token.id);
 }
@@ -444,13 +460,18 @@ export function payInvoice(s: State, invoiceId: string) {
 
 // ---------- InRaf's service fee (Phase 0 revenue model) ----------
 /** The InRaf team changes the fee settings. Offers already made keep the fee they were made with. */
-export function setPricing(s: State, a: { feePct: number; minMonthly: number; firstContractFree: boolean }, by: string) {
+export function setPricing(s: State, a: { feePct: number; minMonthly: number; firstContractFree: boolean; planPrices?: Partial<Record<PlanId, number>> }, by: string) {
   const pct = Number(a.feePct), min = Number(a.minMonthly);
   if (!(pct >= FEE_PCT_RANGE[0] && pct <= FEE_PCT_RANGE[1])) fail(`The fee must be between ${FEE_PCT_RANGE[0]}% and ${FEE_PCT_RANGE[1]}% of the rent.`);
-  if (!(min >= MIN_FEE_RANGE[0] && min <= MIN_FEE_RANGE[1])) fail(`The minimum must be between ${MIN_FEE_RANGE[0]} and ${MIN_FEE_RANGE[1]} USD a month.`);
-  const prev = s.pricing;
-  s.pricing = { feePct: round2(pct), minMonthly: round2(min), firstContractFree: !!a.firstContractFree, updatedAt: nowIso(), updatedBy: by };
-  audit(s, ROLE_LABEL.admin, "pricing.updated", "PRICING", `Service fee ${s.pricing.feePct}% of rent, minimum ${s.pricing.minMonthly.toFixed(2)}/month, first rental ${s.pricing.firstContractFree ? "free" : "charged"}${prev ? ` (was ${prev.feePct}%, minimum ${prev.minMonthly.toFixed(2)}, first rental ${prev.firstContractFree ? "free" : "charged"})` : ""}. Applies to new requests only.`);
+  if (!(min >= MIN_FEE_RANGE[0] && min <= MIN_FEE_RANGE[1])) fail(`The minimum must be between ${MIN_FEE_RANGE[0]} and ${MIN_FEE_RANGE[1]} EUR a month.`);
+  const prev = s.pricing?.edition === PRICING_EDITION ? s.pricing : undefined;
+  const planPrices = Object.fromEntries(PLAN_IDS.map((id) => {
+    const v = Number(a.planPrices?.[id] ?? planPrice(prev ?? {}, id));
+    if (!(v >= PLAN_PRICE_RANGE[0] && v <= PLAN_PRICE_RANGE[1])) fail(`A plan must cost between ${PLAN_PRICE_RANGE[0]} and ${PLAN_PRICE_RANGE[1]} EUR a month.`);
+    return [id, round2(v)];
+  })) as Record<PlanId, number>;
+  s.pricing = { feePct: round2(pct), minMonthly: round2(min), firstContractFree: !!a.firstContractFree, planPrices, edition: PRICING_EDITION, updatedAt: nowIso(), updatedBy: by };
+  audit(s, ROLE_LABEL.admin, "pricing.updated", "PRICING", `Shop plans ${PLAN_IDS.map((id) => `${id} ${planPrices[id].toFixed(2)}`).join(", ")}; placement fee ${s.pricing.feePct}% of rent, minimum ${s.pricing.minMonthly.toFixed(2)}/month, first rental ${s.pricing.firstContractFree ? "free" : "charged"}${prev ? ` (was ${prev.feePct}%, minimum ${prev.minMonthly.toFixed(2)}, first rental ${prev.firstContractFree ? "free" : "charged"})` : ""}. Applies to new requests only.`);
 }
 
 /** The InRaf team switches a module on or off. Nothing the module recorded is deleted when it is switched off. */
@@ -869,10 +890,10 @@ export function decideRefund(s: State, orderId: string, approve: boolean, restoc
     ledger(s, { ...base, type: "payout_reversed", amount: 0, financial: false, memo: "Unpaid payout cancelled" });
   } else if (o.payout === "settled") {
     ledger(s, { ...base, type: "holder_recovery", amount: o.net, financial: false, memo: "Already settled — amount owed back by holder" });
-    notify(s, "holder", "Refund after settlement", `${o.ref}: ${o.net.toFixed(2)} USD will be offset against future payouts (simulated).`, "/dashboard?tab=money");
+    notify(s, "holder", "Refund after settlement", `${o.ref}: ${o.net.toFixed(2)} EUR will be offset against future payouts (simulated).`, "/dashboard?tab=money");
     if (o.shopShare) {
       ledger(s, { ...base, type: "shop_recovery", amount: o.shopShare, financial: false, memo: "Shop share already settled — amount owed back by store owner" });
-      notify(s, "owner", "Refund after settlement", `${o.ref}: your ${o.shopShare.toFixed(2)} USD share will be offset against future payouts (simulated).`, "/owner-dashboard?tab=rent");
+      notify(s, "owner", "Refund after settlement", `${o.ref}: your ${o.shopShare.toFixed(2)} EUR share will be offset against future payouts (simulated).`, "/owner-dashboard?tab=rent");
     }
   }
   o.payment = "refunded"; o.refundedAt = nowIso();
@@ -898,7 +919,7 @@ export function requestPayout(s: State, orderId: string, actor: Role) {
   if (o.refund?.status === "requested") fail("Refund request open. Resolve it first.");
   o.payout = "processing"; o.payoutRequestedAt = nowIso();
   ledger(s, { type: "payout_initiated", amount: 0, financial: false, orderId: o.id, shopId: o.shopId, tokenId: o.tokenId, holderId: o.holderId, listingId: o.listingId, memo: `Payout of ${o.net} sent to simulated provider — awaiting confirmation` });
-  audit(s, ROLE_LABEL[actor], "payout.initiated", o.ref, `${o.net} USD`);
+  audit(s, ROLE_LABEL[actor], "payout.initiated", o.ref, `${o.net} EUR`);
   notify(s, "holder", "Settlement initiated", `${o.ref}: awaiting provider confirmation (simulated).`, "/dashboard?tab=money");
 }
 
@@ -912,22 +933,22 @@ export function confirmPayout(s: State, orderId: string, success: boolean) {
     ledger(s, { ...base, type: "payout_settled", amount: o.net, memo: "Simulated provider confirmed settlement" });
     if (o.shopShare) {
       ledger(s, { ...base, type: "shop_payout_settled", amount: o.shopShare, memo: "Store owner's share settled (simulated)" });
-      notify(s, "owner", "Share of sales settled", `${o.ref}: ${o.shopShare.toFixed(2)} USD settled to you (simulated).`, "/owner-dashboard?tab=rent");
+      notify(s, "owner", "Share of sales settled", `${o.ref}: ${o.shopShare.toFixed(2)} EUR settled to you (simulated).`, "/owner-dashboard?tab=rent");
     }
-    notify(s, "holder", "Settlement completed", `${o.ref}: ${o.net.toFixed(2)} USD settled (simulated).`, "/dashboard?tab=money");
+    notify(s, "holder", "Settlement completed", `${o.ref}: ${o.net.toFixed(2)} EUR settled (simulated).`, "/dashboard?tab=money");
   } else {
     o.payout = "failed"; o.payoutFailedAt = nowIso();
     ledger(s, { ...base, type: "payout_failed", amount: 0, financial: false, memo: "Simulated provider reported failure" });
     notify(s, "holder", "Settlement failed", `${o.ref}: simulated provider failure. It can be retried.`, "/dashboard?tab=money");
   }
-  audit(s, `${ROLE_LABEL.admin} (simulated provider)`, success ? "payout.settled" : "payout.failed", o.ref, `${o.net} USD to holder${o.shopShare ? `, ${o.shopShare} USD to store owner` : ""}`);
+  audit(s, `${ROLE_LABEL.admin} (simulated provider)`, success ? "payout.settled" : "payout.failed", o.ref, `${o.net} EUR to holder${o.shopShare ? `, ${o.shopShare} EUR to store owner` : ""}`);
 }
 
 export function markRead(s: State, role: Role, id?: string) {
   s.notifications.forEach((n) => { if (n.role === role && (!id || n.id === id)) n.read = true; });
 }
 
-export const _internal = { ledger, nextRef, snapshot };
+export const _internal = { ledger, nextRef, snapshot, methodOk: (m: unknown) => methodOk(m), refOk: (r: unknown) => refOk(r), notifyShop };
 export type { LedgerType };
 
 // ---------- marketplace ----------

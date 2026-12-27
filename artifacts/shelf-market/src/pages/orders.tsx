@@ -3,7 +3,7 @@ import { Link, useParams } from "wouter";
 import { Printer } from "lucide-react";
 import { Shell, PageTitle, PrimaryButton } from "@/components/shell";
 import { Card, Empty, ErrorNote, Field, Pill, SmallButton, inputCls } from "@/components/kit";
-import { LIVE, useStore, usd } from "@/lib/store";
+import { LIVE, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { shelfLabel } from "@/lib/selectors";
@@ -24,7 +24,7 @@ export function OrdersList() {
               <p className="font-medium">{o.qty} × {o.productName}</p>
               <p className="text-xs text-muted-foreground">{o.ref} · {fmtTime(o.createdAt)}</p>
             </div>
-            <span className="tabular-nums">{usd(o.gross)}</span>
+            <span className="tabular-nums">{eur(o.gross)}</span>
             <Pill>{t(o.payment)}</Pill>
             {o.refund?.status === "requested" && <Pill tone="warn">{t("refund requested")}</Pill>}
           </Link>
@@ -58,10 +58,10 @@ export function Receipt() {
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{shop?.name} · {shop && token ? shelfLabel(shop, token.slot) : ""} · {tm(o.customerLabel)}</p>
           <dl className="mt-4 space-y-1.5 text-sm">
-            <div className="flex justify-between"><dt>{o.qty} × {o.productName} <span className="text-muted-foreground">({o.sku})</span></dt><dd className="tabular-nums">{usd(o.subtotal)}</dd></div>
-            <div className="flex justify-between text-muted-foreground"><dt>{t("Tax {pct}% (illustrative)", { pct: o.taxRate })}</dt><dd className="tabular-nums">{usd(o.tax)}</dd></div>
-            <div className="flex justify-between text-muted-foreground"><dt>{t("Service fee")}</dt><dd className="tabular-nums">{usd(o.serviceFee)}</dd></div>
-            <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold"><dt>{t("Total")}</dt><dd className="tabular-nums">{usd(o.gross)}</dd></div>
+            <div className="flex justify-between"><dt>{o.qty} × {o.productName} <span className="text-muted-foreground">({o.sku})</span></dt><dd className="tabular-nums">{eur(o.subtotal)}</dd></div>
+            <div className="flex justify-between text-muted-foreground"><dt>{t("Tax {pct}% (illustrative)", { pct: o.taxRate })}</dt><dd className="tabular-nums">{eur(o.tax)}</dd></div>
+            <div className="flex justify-between text-muted-foreground"><dt>{t("Service fee")}</dt><dd className="tabular-nums">{eur(o.serviceFee)}</dd></div>
+            <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold"><dt>{t("Total")}</dt><dd className="tabular-nums">{eur(o.gross)}</dd></div>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">{o.channel === "till" ? t("Recorded by the store · reference {ref}. Paid at the store's till.", { ref: o.simRef }) : t("Simulation reference {ref}. Not a provider transaction ID. No money moved.", { ref: o.simRef })}</p>
           <ol className="mt-4 space-y-1 border-t border-border pt-3 text-xs">

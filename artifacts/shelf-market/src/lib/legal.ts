@@ -20,7 +20,8 @@ export const COMPANY = {
 /** Bump when the Terms or Privacy Policy change in substance: people agree again at their next sign-in. */
 // 2026-12-01.1: brand profiles, messages, map pins and OpenStreetMap, monthly sales reports, history of changes,
 // marketplace statistics. Drafted for counsel's review (docs/legal-review-2026-12.md) before it goes live.
-export const TERMS_VERSION = "2026-12-01.1";
+// 2026-12-27.1: shop plans and the placement fee replace the old service fee; launch sign-ups. Needs counsel's review.
+export const TERMS_VERSION = "2026-12-27.1";
 // 3 December 2026: Privacy Policy adds visit statistics (Vercel Web Analytics, no cookies) and error reports. No new
 // agreement needed: no new kind of personal data beyond technical data, and no new provider.
-export const TERMS_UPDATED = "3 December 2026";
+export const TERMS_UPDATED = "27 December 2026";

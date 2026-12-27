@@ -1,4 +1,4 @@
-/** InRaf's maker service fee: first rental free, then a % of rent with a minimum, frozen into each offer. */
+/** InRaf's placement fee: a % of rent with a minimum, frozen into each offer, with an optional free first rental. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { viewFor } from "../server/view";
@@ -14,6 +14,8 @@ import { person, throwsLike, world } from "./helpers";
 test("service fee lifecycle", async (t) => {
   const { s, act, admin, owner, maker, maker2, shopId, contract, agree } = world();
   let c1 = "", c2 = "";
+  // The optional launch offer (first rental free) at older rates, so both rules are covered.
+  act("setPricing", [{ feePct: 8, minMonthly: 6, firstContractFree: true }], admin);
 
   await t.test("first rental is free", () => {
     c1 = act("requestContract", [{ shopId, slot: 0, start: today(), months: 6 }], maker)!;
@@ -22,7 +24,7 @@ test("service fee lifecycle", async (t) => {
     agree(c1, maker);
     assert.equal(contract(c1).versions[0].status, "executed");
     assert.equal(s.serviceFees.filter((f) => f.contractId === c1).length, 0);
-    assert.ok(buildAgreement(contract(c1), contract(c1).versions[0]).summary.some(([k, x]) => k === "InRaf service fee" && x.startsWith("None")));
+    assert.ok(buildAgreement(contract(c1), contract(c1).versions[0]).summary.some(([k, x]) => k === "InRaf placement fee" && x.startsWith("None")));
     assert.equal(s.invoices.filter((i) => i.contractId === c1 && i.kind === "rent").length, 6);
   });
 
@@ -32,7 +34,7 @@ test("service fee lifecycle", async (t) => {
     act("counterOffer", [c2, "owner", { monthlyRent: 50, months: 6 }], owner);
     assert.equal(contract(c2).versions[0].snapshot.terms.serviceFee?.monthly, 6);
     const doc = buildAgreement(contract(c2), contract(c2).versions[0]);
-    assert.ok(doc.summary.some(([k, x]) => k === "InRaf service fee" && x.includes("USD 6.00 a month")));
+    assert.ok(doc.summary.some(([k, x]) => k === "InRaf placement fee" && x.includes("EUR 6.00 a month")));
     assert.ok(doc.clauses.some((c) => c.paras.some((p) => p.includes("separate charge between the Token Holder and InRaf"))));
     agree(c2, maker);
     const f2 = s.serviceFees.filter((f) => f.contractId === c2);
@@ -102,7 +104,7 @@ test("service fee lifecycle", async (t) => {
     // A version made before fees existed shows no fee text.
     const lv = contract(e1).versions[0]; delete lv.snapshot.terms.serviceFee;
     const lt = buildAgreement(contract(e1), lv);
-    assert.ok(!lt.summary.some(([k]) => k === "InRaf service fee"));
+    assert.ok(!lt.summary.some(([k]) => k === "InRaf placement fee"));
   });
 
   await t.test("feed and save/reload keep fees", () => {

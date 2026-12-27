@@ -7,5 +7,6 @@ import holder from "./holder";
 import shop from "./shop";
 import admin from "./admin";
 import legal from "./legal";
+import business from "./business";
 
-export default { ...core, ...shell, ...start, ...owner, ...holder, ...shop, ...admin, ...legal };
+export default { ...core, ...shell, ...start, ...owner, ...holder, ...shop, ...admin, ...legal, ...business };

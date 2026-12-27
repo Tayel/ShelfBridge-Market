@@ -5,17 +5,18 @@ import { Check, Download, FileText, RefreshCw, ShieldCheck, Signature as SigIcon
 import { Shell, PrimaryButton, GhostButton } from "@/components/shell";
 import { Card, ErrorNote, Field, Modal, Notice, Pill, SmallButton, inputCls, toneFor } from "@/components/kit";
 import { t, tj, tm, useLocale } from "@/i18n";
-import { LIVE, isMine, useSession, useStore, usd } from "@/lib/store";
+import { LIVE, isMine, useSession, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { awaitingVersion, contractStatus, executedVersion, invoiceStatus, lateFeeFor } from "@/lib/selectors";
 import { holderOf, offerNeeded } from "@/lib/ops";
-import { OFFER_VALIDITY_CHOICES, OFFER_VALID_DAYS, buildAgreement } from "@/lib/agreement";
+import { OFFER_VALIDITY_CHOICES, OFFER_VALID_DAYS, buildAgreement, currencyOf } from "@/lib/agreement";
 import { AcceptanceConfirmation, AgreementDocument, SharedRecord } from "@/components/agreement-view";
 import { ConfirmPaid, InvoiceNote, OFFLINE, ReportPaid, ReturnDeposit } from "@/components/money-offline";
 import { fmtDate, fmtTime, today } from "@/lib/util";
 import { downloadContractPdf } from "@/lib/pdf";
 import { FEE_PAYMENT_NOTE, FeeDisclosure, ServiceFeeList } from "@/components/service-fee";
+import { PlanDisclosure } from "@/components/plan-billing";
 import type { Signature } from "@/lib/types";
 
 function SigRow({ label, sig, testId }: { label: string; sig?: Signature; testId: string }) {
@@ -116,6 +117,7 @@ export default function ContractPage() {
                 {next === "owner" && (
                   <Field label={t("Offer open for")}><select value={validDays} onChange={(e) => setValidDays(Number(e.target.value))} className={inputCls} data-testid="select-offer-validity">{OFFER_VALIDITY_CHOICES.map((d) => <option key={d} value={d}>{t("{count} day", { count: d }, "{count} days")}</option>)}</select></Field>
                 )}
+                {next === "owner" && shop && <PlanDisclosure st={st} shop={shop} />}
                 {next === "holder" && <FeeDisclosure fee={aw.snapshot.terms.serviceFee} months={aw.snapshot.terms.months} />}
                 {next !== "admin" && (
                   <div className="space-y-2 rounded-2xl bg-muted/50 p-3 text-sm">
@@ -152,7 +154,7 @@ export default function ContractPage() {
                 <ol className="mt-4 space-y-2" data-testid="offer-thread">
                   {c.offers!.map((o, i) => (
                     <li key={i} className={`rounded-2xl border p-3 text-sm ${i === c.offers!.length - 1 ? "border-primary/40 bg-primary/5" : "border-border"}`}>
-                      <p className="font-semibold">{o.by === "holder" ? holder.name : shop?.ownerName ?? t("Store owner")} · {cons ? t("{pct}% commission", { pct: o.sharePct }) : t("{amount} a month", { amount: usd(o.monthlyRent) })} · {t("{count} month", { count: o.months }, "{count} months")}</p>
+                      <p className="font-semibold">{o.by === "holder" ? holder.name : shop?.ownerName ?? t("Store owner")} · {cons ? t("{pct}% commission", { pct: o.sharePct }) : t("{amount} a month", { amount: eur(o.monthlyRent) })} · {t("{count} month", { count: o.months }, "{count} months")}</p>
                       {o.note && <p className="mt-0.5 text-muted-foreground">“{o.note}”</p>}
                       <p className="text-xs text-muted-foreground">{fmtTime(o.at)}{i === c.offers!.length - 1 ? ` · ${t("current offer")}` : ""}</p>
                     </li>
@@ -163,7 +165,7 @@ export default function ContractPage() {
                   <div className="mt-3 space-y-3 rounded-2xl border border-border p-4">
                     <div className="grid gap-3 sm:grid-cols-2">
                       {cons ? <Field label={t("Store's commission (%)")}><input type="number" min={1} max={50} value={co.pct} onChange={(e) => setCo({ ...co, pct: Number(e.target.value) })} className={inputCls} data-testid="input-counter-pct" /></Field>
-                        : <Field label={t("Monthly rent (USD)")}><input type="number" min={1} value={co.rent} onChange={(e) => setCo({ ...co, rent: Number(e.target.value) })} className={inputCls} data-testid="input-counter-rent" /></Field>}
+                        : <Field label={t("Monthly rent (EUR)")}><input type="number" min={1} value={co.rent} onChange={(e) => setCo({ ...co, rent: Number(e.target.value) })} className={inputCls} data-testid="input-counter-rent" /></Field>}
                       <Field label={t("Months")}><input type="number" min={1} max={36} value={co.months} onChange={(e) => setCo({ ...co, months: Number(e.target.value) })} className={inputCls} data-testid="input-counter-months" /></Field>
                     </div>
                     <Field label={t("Message (optional)")}><textarea rows={2} value={co.note} onChange={(e) => setCo({ ...co, note: e.target.value.slice(0, 500) })} className={inputCls} data-testid="input-counter-note" /></Field>
@@ -185,6 +187,7 @@ export default function ContractPage() {
             </div>
             {shown.note && <p className="mt-2 text-sm text-muted-foreground">{tm(shown.note)}</p>}
             {locale !== "en" && <p className="mt-2 text-xs text-muted-foreground" data-testid="text-agreement-english">{t("The agreement text below is in English. The English text is the binding version.")}</p>}
+            {currencyOf(shown) === "USD" && <p className="mt-2 text-xs text-muted-foreground">{t("This version was agreed in US dollars. Read every amount in it, and its invoices, as US dollars.")}</p>}
             <div className="mt-4"><AgreementDocument c={c} v={shown} storeName={shown.snapshot.store.name} /></div>
             <p className="mt-3 text-xs text-muted-foreground">{t("The terms are frozen when the version is created. Later changes to the store listing don't change this version.")}</p>
           </Card>
@@ -202,7 +205,7 @@ export default function ContractPage() {
                   return (
                     <li key={i.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm" data-testid={`row-invoice-${i.id}`}>
                       <span className="min-w-0 flex-1"><b>{tm(i.label)}</b><br /><span className="text-xs text-muted-foreground">{i.ref} · {t("due {date}", { date: fmtDate(i.dueDate) })}{i.receiptRef ? ` · ${t("receipt {ref} ({date})", { ref: i.receiptRef, date: fmtDate(i.paidAt) })}` : ""}</span>{OFFLINE && <InvoiceNote inv={i} />}</span>
-                      <span className="tabular-nums">{usd(i.total)}{fee ? <span className="text-destructive"> +{usd(fee)}</span> : null}{i.lateFee ? <span className="text-muted-foreground"> {t("+{amount} late", { amount: usd(i.lateFee) })}</span> : null}</span>
+                      <span className="tabular-nums">{eur(i.total)}{fee ? <span className="text-destructive"> +{eur(fee)}</span> : null}{i.lateFee ? <span className="text-muted-foreground"> {t("+{amount} late", { amount: eur(i.lateFee) })}</span> : null}</span>
                       <Pill tone={toneFor(s)}>{t(s)}</Pill>
                       {!OFFLINE && (s === "due" || s === "overdue") && <SmallButton tone="solid" disabled={pending} onClick={() => act(() => actions.payInvoice(i.id), t("Rent payment simulated"))} testId={`button-pay-${i.id}`}>{t("Simulate payment")}</SmallButton>}
                       {OFFLINE && iAmHolder && <ReportPaid inv={i} act={act} pending={pending} />}
@@ -224,8 +227,8 @@ export default function ContractPage() {
             if (side === "owner" || side === "other" || (!terms && fees.length === 0)) return null;
             return (
               <Card testId="card-service-fees">
-                <h3 className="font-display text-lg font-bold">{t("InRaf service fee")}</h3>
-                <p className="text-xs text-muted-foreground">{terms?.waived ? t("None for this rental: it's your first on InRaf.") : terms ? t("{amount} a month, paid to InRaf (not the shop).", { amount: usd(terms.monthly) }) : t("Fees for earlier versions.")} {fees.length > 0 && side === "holder" ? t(FEE_PAYMENT_NOTE) : ""}</p>
+                <h3 className="font-display text-lg font-bold">{t("InRaf placement fee")}</h3>
+                <p className="text-xs text-muted-foreground">{terms?.waived ? t("None for this rental.") : terms ? t("{amount} a month, paid to InRaf (not the shop).", { amount: eur(terms.monthly) }) : t("Fees for earlier versions.")} {fees.length > 0 && side === "holder" ? t(FEE_PAYMENT_NOTE) : ""}</p>
                 {fees.length > 0 && <div className="mt-2"><ServiceFeeList st={st} fees={fees} viewer={side === "admin" ? "admin" : "holder"} act={act} pending={pending} /></div>}
               </Card>
             );
@@ -274,7 +277,7 @@ export default function ContractPage() {
         <p className="text-sm text-muted-foreground">{t("Creates a new unsigned version.")} {modal === "renewal" ? t("It starts when the current term ends.") : t("Unpaid future rent from the current version is replaced once it executes.")} {t("The current version stays in force meanwhile.")}</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Field label={t("Months")}><input type="number" min={1} max={36} value={months} onChange={(e) => setMonths(Number(e.target.value))} className={inputCls} data-testid="input-version-months" /></Field>
-          <Field label={t("Rent / month (USD)")}><input type="number" min={1} step="0.5" value={rent} onChange={(e) => setRent(Number(e.target.value))} className={inputCls} data-testid="input-version-rent" /></Field>
+          <Field label={t("Rent / month (EUR)")}><input type="number" min={1} step="0.5" value={rent} onChange={(e) => setRent(Number(e.target.value))} className={inputCls} data-testid="input-version-rent" /></Field>
         </div>
         <div className="mt-3"><Field label={t("Note")}><input value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} placeholder={t("What changes?")} data-testid="input-version-note" /></Field></div>
         <div className="mt-3"><ErrorNote error={error} /></div>

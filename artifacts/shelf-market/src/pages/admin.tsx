@@ -6,14 +6,16 @@ import { buildComplianceFeed } from "@/lib/feed";
 import { FINCRIME_OS_URL, Shell, PageTitle } from "@/components/shell";
 import { Card, Empty, ErrorNote, Field, Notice, Pill, SmallButton, Stat, Tabs, inputCls, toneFor } from "@/components/kit";
 import { t, tj, tm, msg } from "@/i18n";
-import { LIVE, useStore, usd } from "@/lib/store";
+import { LIVE, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { caseIsOpen, feeStatus, holderOf } from "@/lib/ops";
+import { PLANS, PLAN_IDS, PLAN_PRICE_RANGE, planPrice } from "@/lib/plans";
 import { DEFAULT_PRICING, FEE_PCT_RANGE, MIN_FEE_RANGE, monthlyFee, pricingOf } from "@/lib/pricing";
 import { ServiceFeeList } from "@/components/service-fee";
 import { CaseCard } from "@/components/store-ops";
 import { DataRequestsPanel, FreezePanel } from "@/components/admin-compliance";
+import { LaunchPanel, LeadsPanel, RevenuePanel } from "@/components/admin-business";
 import { MirrorPanel } from "@/components/admin-mirror";
 import { ErrorsPanel } from "@/components/admin-errors";
 import { AdminMessagesPanel } from "@/pages/messages";
@@ -22,7 +24,7 @@ import {
 } from "@/lib/selectors";
 import { countryName } from "@/lib/data";
 import { daysUntil, downloadBlob, fmtDate, fmtTime, round2, toCsv } from "@/lib/util";
-import type { State } from "@/lib/types";
+import type { PlanId, State } from "@/lib/types";
 import { realState, sampleCounts } from "@/lib/samples";
 
 /** Live: figures count real stores, makers and activity only; the sample stores shown on the site are set aside (src/lib/samples.ts). */
@@ -54,18 +56,18 @@ function Overview({ st: all }: { st: State }) {
         <Stat label={t("Shelf occupancy")} value={`${occupied}/${total}`} sub={`${total ? ((occupied / total) * 100).toFixed(1) : 0}%`} />
         <Stat label={t("Active contracts")} value={active.length} sub={t("{count} awaiting", { count: st.contracts.filter((c) => contractStatus(c) === "awaiting").length })} />
         <Stat label={t("Listed products")} value={st.listings.filter((l) => l.status !== "removed").length} sub={t("{onSale} on sale · {units} units", { onSale: st.listings.filter((l) => l.status === "active").length, units: st.listings.reduce((a, l) => a + (l.status === "active" ? l.available : 0), 0) })} />
-        <Stat label={t("GMV (captured, net of refunds)")} value={usd(m.gross)} testId="text-stat-gmv" />
-        <Stat label={t("InRaf service fees received")} value={usd(feeTotals(st).paid)} sub={t("{due} due · {scheduled} scheduled", { due: usd(feeTotals(st).due), scheduled: usd(feeTotals(st).scheduled) })} testId="text-stat-fees" />
-        <Stat label={t("Online sales commission")} value={usd(m.fees)} sub={t("only when online checkout is on")} />
-        <Stat label={t("Shops' share of sales")} value={usd(m.shopShare)} sub={t("kept by stores on share contracts")} />
-        <Stat label={t("Payable to holders")} value={usd(round2(m.payable - m.settled))} sub={t("{amount} settled", { amount: usd(m.settled) })} />
-        <Stat label={t("Rent due to owners")} value={usd(rentDue)} sub={t("{count} overdue invoice", { count: overdue.length }, "{count} overdue invoices")} />
+        <Stat label={t("GMV (captured, net of refunds)")} value={eur(m.gross)} testId="text-stat-gmv" />
+        <Stat label={t("InRaf placement fees received")} value={eur(feeTotals(st).paid)} sub={t("{due} due · {scheduled} scheduled", { due: eur(feeTotals(st).due), scheduled: eur(feeTotals(st).scheduled) })} testId="text-stat-fees" />
+        <Stat label={t("Online sales commission")} value={eur(m.fees)} sub={t("only when online checkout is on")} />
+        <Stat label={t("Shops' share of sales")} value={eur(m.shopShare)} sub={t("kept by stores on share contracts")} />
+        <Stat label={t("Payable to holders")} value={eur(round2(m.payable - m.settled))} sub={t("{amount} settled", { amount: eur(m.settled) })} />
+        <Stat label={t("Rent due to owners")} value={eur(rentDue)} sub={t("{count} overdue invoice", { count: overdue.length }, "{count} overdue invoices")} />
         <Stat label={t("Transactions")} value={st.orders.length} sub={t("{captured} captured · {pending} pending · {failed} failed · {refunded} refunded", { captured: count("captured"), pending: count("authorized"), failed: count("failed"), refunded: count("refunded") })} />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card><p className="font-display font-bold">{t("Low stock")}</p><ul className="mt-2 text-sm">{low.length === 0 ? <li className="text-muted-foreground">{t("None")}</li> : low.map((l) => <li key={l.id}><Link href={`/shelf/${l.tokenId}`} className="underline" data-testid={`link-low-${l.id}`}>{t("{name} — {count} left", { name: l.name, count: l.available })}</Link></li>)}</ul></Card>
         <Card><p className="font-display font-bold">{t("Expiring batches (30 days)")}</p><ul className="mt-2 text-sm">{exp.length === 0 ? <li className="text-muted-foreground">{t("None")}</li> : exp.map((l) => <li key={l.id}>{l.name} — {fmtDate(l.expiry)}</li>)}</ul></Card>
-        <Card><p className="font-display font-bold">{t("Overdue rent")}</p><ul className="mt-2 text-sm">{overdue.length === 0 ? <li className="text-muted-foreground">{t("None")}</li> : overdue.map((i) => <li key={i.id}><Link href={`/contracts/${i.contractId}`} className="underline" data-testid={`link-overdue-${i.id}`}>{i.ref} · {tm(i.label)} · {usd(i.total)}</Link></li>)}</ul></Card>
+        <Card><p className="font-display font-bold">{t("Overdue rent")}</p><ul className="mt-2 text-sm">{overdue.length === 0 ? <li className="text-muted-foreground">{t("None")}</li> : overdue.map((i) => <li key={i.id}><Link href={`/contracts/${i.contractId}`} className="underline" data-testid={`link-overdue-${i.id}`}>{i.ref} · {tm(i.label)} · {eur(i.total)}</Link></li>)}</ul></Card>
         <Card><p className="font-display font-bold">{t("Contracts ending (30 days)")}</p><ul className="mt-2 text-sm">{ending.length === 0 ? <li className="text-muted-foreground">{t("None")}</li> : ending.map((c) => <li key={c.id}><Link href={`/contracts/${c.id}`} className="underline" data-testid={`link-ending-${c.id}`}>{c.ref} · {fmtDate(executedVersion(c)!.snapshot.terms.end)}</Link></li>)}</ul></Card>
       </div>
     </div>
@@ -119,44 +121,46 @@ function Features({ st }: { st: State }) {
 function Pricing({ st }: { st: State }) {
   const { act, error, pending } = useAct();
   const p = pricingOf(st);
-  const [form, setForm] = useState({ feePct: p.feePct, minMonthly: p.minMonthly, firstContractFree: p.firstContractFree });
+  const settings = { feePct: p.feePct, minMonthly: p.minMonthly, firstContractFree: p.firstContractFree, planPrices: Object.fromEntries(PLAN_IDS.map((id) => [id, planPrice(p, id)])) as Record<PlanId, number> };
+  const [form, setForm] = useState(settings);
   const [filter, setFilter] = useState("open");
   const tot = feeTotals(st);
   const fees = st.serviceFees.slice().sort((a, b) => Number(!!b.reported && !b.paidAt) - Number(!!a.reported && !a.paidAt) || a.dueDate.localeCompare(b.dueDate))
     .filter((f) => filter === "all" || (filter === "open" ? ["due", "overdue"].includes(feeStatus(f)) : feeStatus(f) === filter));
-  const changed = form.feePct !== p.feePct || form.minMonthly !== p.minMonthly || form.firstContractFree !== p.firstContractFree;
+  const changed = form.feePct !== p.feePct || form.minMonthly !== p.minMonthly || form.firstContractFree !== p.firstContractFree || PLAN_IDS.some((id) => form.planPrices[id] !== planPrice(p, id));
   const signed = st.contracts.filter((c) => c.versions.some((v) => v.status === "executed" || v.status === "superseded"));
   const free = signed.filter((c) => c.versions.some((v) => (v.status === "executed" || v.status === "superseded") && v.snapshot.terms.serviceFee?.waived)).length;
   const paying = signed.filter((c) => c.versions.some((v) => (v.status === "executed" || v.status === "superseded") && v.snapshot.terms.serviceFee && !v.snapshot.terms.serviceFee.waived)).length;
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={t("Fees received")} value={usd(tot.paid)} sub={t("confirmed by the InRaf team")} testId="text-fees-paid" />
-        <Stat label={t("Due now")} value={usd(tot.due)} sub={t("{count} overdue", { count: tot.overdue })} />
-        <Stat label={t("Scheduled")} value={usd(tot.scheduled)} sub={t("later months of signed rentals")} />
+        <Stat label={t("Fees received")} value={eur(tot.paid)} sub={t("confirmed by the InRaf team")} testId="text-fees-paid" />
+        <Stat label={t("Due now")} value={eur(tot.due)} sub={t("{count} overdue", { count: tot.overdue })} />
+        <Stat label={t("Scheduled")} value={eur(tot.scheduled)} sub={t("later months of signed rentals")} />
         <Stat label={t("Signed rentals")} value={signed.length} sub={t("{paying} paying a fee · {free} free first rentals", { paying, free })} />
       </div>
       <Card testId="card-pricing-settings">
-        <p className="font-display text-lg font-bold">{t("Service fee settings")}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{tj("Shops always list free. Makers pay InRaf a monthly fee on each signed rental. Changes apply to {newOnly}; offers already made keep the fee they show. Amounts in USD (USD 6 ≈ EUR 5).", { newOnly: <b>{t("new requests only")}</b> })}</p>
+        <p className="font-display text-lg font-bold">{t("Prices")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("In euros a month, before VAT. Placement fees change for new requests only: offers already made keep the fee they show. A shop that chose its plan keeps that price until it changes plan.")}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <Field label={t("Fee (% of monthly rent, {min}–{max})", { min: FEE_PCT_RANGE[0], max: FEE_PCT_RANGE[1] })}><input type="number" step="0.5" min={FEE_PCT_RANGE[0]} max={FEE_PCT_RANGE[1]} value={form.feePct} onChange={(e) => setForm({ ...form, feePct: Number(e.target.value) })} className={inputCls} data-testid="input-fee-pct" /></Field>
-          <Field label={t("Minimum a month (USD, {min}–{max})", { min: MIN_FEE_RANGE[0], max: MIN_FEE_RANGE[1] })}><input type="number" step="0.5" min={MIN_FEE_RANGE[0]} max={MIN_FEE_RANGE[1]} value={form.minMonthly} onChange={(e) => setForm({ ...form, minMonthly: Number(e.target.value) })} className={inputCls} data-testid="input-fee-min" /></Field>
+          {PLAN_IDS.map((id) => <Field key={id} label={t("Shop plan: {plan}", { plan: t(PLANS[id].name) })}><input type="number" step="1" min={PLAN_PRICE_RANGE[0]} max={PLAN_PRICE_RANGE[1]} value={form.planPrices[id]} onChange={(e) => setForm({ ...form, planPrices: { ...form.planPrices, [id]: Number(e.target.value) } })} className={inputCls} data-testid={`input-plan-${id}`} /></Field>)}
+          <Field label={t("Placement fee (% of monthly rent, {min}–{max})", { min: FEE_PCT_RANGE[0], max: FEE_PCT_RANGE[1] })}><input type="number" step="0.5" min={FEE_PCT_RANGE[0]} max={FEE_PCT_RANGE[1]} value={form.feePct} onChange={(e) => setForm({ ...form, feePct: Number(e.target.value) })} className={inputCls} data-testid="input-fee-pct" /></Field>
+          <Field label={t("Minimum placement fee (€ a month, {min}–{max})", { min: MIN_FEE_RANGE[0], max: MIN_FEE_RANGE[1] })}><input type="number" step="0.5" min={MIN_FEE_RANGE[0]} max={MIN_FEE_RANGE[1]} value={form.minMonthly} onChange={(e) => setForm({ ...form, minMonthly: Number(e.target.value) })} className={inputCls} data-testid="input-fee-min" /></Field>
           <label className="flex items-center gap-2 self-end rounded-2xl border border-border px-3 py-2.5 text-sm"><input type="checkbox" checked={form.firstContractFree} onChange={(e) => setForm({ ...form, firstContractFree: e.target.checked })} className="h-4 w-4 accent-[hsl(var(--primary))]" data-testid="checkbox-first-free" />{t("Each maker's first rental is free")}</label>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">{t("Examples at these settings: rent {r1} → fee {f1}/month · rent {r2} → {f2} · rent {r3} → {f3}.", { r1: usd(40), f1: usd(monthlyFee(40, form.feePct, form.minMonthly)), r2: usd(90), f2: usd(monthlyFee(90, form.feePct, form.minMonthly)), r3: usd(200), f3: usd(monthlyFee(200, form.feePct, form.minMonthly)) })} {p.updatedAt ? t("Last changed {time} by {who}.", { time: fmtTime(p.updatedAt), who: p.updatedBy }) : t("Using the defaults ({pct}%, minimum {min}, first rental free).", { pct: DEFAULT_PRICING.feePct, min: usd(DEFAULT_PRICING.minMonthly) })}</p>
+        <p className="mt-3 text-xs text-muted-foreground">{t("Examples at these settings: rent {r1} → fee {f1}/month · rent {r2} → {f2} · rent {r3} → {f3}.", { r1: eur(40), f1: eur(monthlyFee(40, form.feePct, form.minMonthly)), r2: eur(90), f2: eur(monthlyFee(90, form.feePct, form.minMonthly)), r3: eur(200), f3: eur(monthlyFee(200, form.feePct, form.minMonthly)) })} {p.updatedAt ? t("Last changed {time} by {who}.", { time: fmtTime(p.updatedAt), who: p.updatedBy }) : t("Using the default prices (placement fee {pct}%, minimum {min}).", { pct: DEFAULT_PRICING.feePct, min: eur(DEFAULT_PRICING.minMonthly) })}</p>
         <ErrorNote error={error} />
         <div className="mt-3 flex gap-2">
-          <SmallButton tone="solid" disabled={pending || !changed} onClick={() => act(() => actions.setPricing(form), t("Fee settings saved. They apply to new requests."))} testId="button-save-pricing">{t("Save settings")}</SmallButton>
-          {changed && <SmallButton onClick={() => setForm({ feePct: p.feePct, minMonthly: p.minMonthly, firstContractFree: p.firstContractFree })}>{t("Undo changes")}</SmallButton>}
+          <SmallButton tone="solid" disabled={pending || !changed} onClick={() => act(() => actions.setPricing(form), t("Prices saved. They apply to new requests."))} testId="button-save-pricing">{t("Save settings")}</SmallButton>
+          {changed && <SmallButton onClick={() => setForm(settings)}>{t("Undo changes")}</SmallButton>}
         </div>
       </Card>
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-display text-lg font-bold">{t("Fee invoices")}</p>
+          <p className="font-display text-lg font-bold">{t("Placement fee invoices")}</p>
           <div className="flex items-center gap-2">
             <select value={filter} onChange={(e) => setFilter(e.target.value)} className={inputCls} data-testid="select-fee-filter">{[["open", msg("Due and overdue")], ["paid", msg("Paid")], ["waived", msg("Waived")], ["void", msg("Cancelled")], ["all", msg("All")]].map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select>
-            <SmallButton disabled={!st.serviceFees.length} onClick={() => downloadBlob(`inraf-service-fees-${Date.now()}.csv`, toCsv(st.serviceFees.map((f) => ({ ref: f.ref, maker: holderOf(st, f.holderId).name, store: st.shops.find((x) => x.id === f.shopId)?.name ?? "", contract: st.contracts.find((c) => c.id === f.contractId)?.ref ?? "", label: f.label, amount_usd: f.amount, due: f.dueDate, status: feeStatus(f), reported_paid_on: f.reported?.paidOn ?? "", confirmed: f.paidAt ?? "", method: f.method ?? "", reference: f.reference ?? "", waived: f.waived?.reason ?? "" }))), "text/csv")} testId="button-export-fees"><Download className="h-4 w-4" />CSV</SmallButton>
+            <SmallButton disabled={!st.serviceFees.length} onClick={() => downloadBlob(`inraf-service-fees-${Date.now()}.csv`, toCsv(st.serviceFees.map((f) => ({ ref: f.ref, maker: holderOf(st, f.holderId).name, store: st.shops.find((x) => x.id === f.shopId)?.name ?? "", contract: st.contracts.find((c) => c.id === f.contractId)?.ref ?? "", label: f.label, amount_eur: f.amount, due: f.dueDate, status: feeStatus(f), reported_paid_on: f.reported?.paidOn ?? "", confirmed: f.paidAt ?? "", method: f.method ?? "", reference: f.reference ?? "", waived: f.waived?.reason ?? "" }))), "text/csv")} testId="button-export-fees"><Download className="h-4 w-4" />CSV</SmallButton>
           </div>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{t("Reported payments come first. Confirm a fee once the money is in InRaf's account; waive a month with a reason the maker can see.")}</p>
@@ -186,7 +190,7 @@ function Finance({ st }: { st: State }) {
   const tokLabel = (id?: string) => { const tk = st.tokens.find((x) => x.id === id); const s = st.shops.find((x) => x.id === tk?.shopId); return tk && s ? shelfLabel(s, tk.slot) : ""; };
 
   const exportCsv = () => {
-    if (view === "ledger") downloadBlob(`inraf-ledger-${Date.now()}.csv`, toCsv(ledger.map((e) => ({ entry: e.id, at: e.at, type: e.type, amount_usd: e.amount, financial: e.financial ? "yes" : "no", order: st.orders.find((o) => o.id === e.orderId)?.ref, invoice: st.invoices.find((i) => i.id === e.invoiceId)?.ref, store: shopName(e.shopId), shelf: tokLabel(e.tokenId), holder: holderOf(st, e.holderId).name, memo: e.memo }))), "text/csv");
+    if (view === "ledger") downloadBlob(`inraf-ledger-${Date.now()}.csv`, toCsv(ledger.map((e) => ({ entry: e.id, at: e.at, type: e.type, amount_eur: e.amount, financial: e.financial ? "yes" : "no", order: st.orders.find((o) => o.id === e.orderId)?.ref, invoice: st.invoices.find((i) => i.id === e.invoiceId)?.ref, store: shopName(e.shopId), shelf: tokLabel(e.tokenId), holder: holderOf(st, e.holderId).name, memo: e.memo }))), "text/csv");
     else downloadBlob(`inraf-orders-${Date.now()}.csv`, toCsv(orders.map((o) => ({ order: o.ref, created: o.createdAt, captured: o.capturedAt, settled: o.settledAt, store: shopName(o.shopId), shelf: tokLabel(o.tokenId), holder: holderOf(st, o.holderId).name, product: o.productName, sku: o.sku, qty: o.qty, gross: o.gross, tax: o.tax, fees: round2(o.commission + o.serviceFee), shop_share: o.shopShare ?? 0, net: o.net, payment: o.payment, payout: o.payout, refund: o.refund?.status, sim_ref: o.simRef, customer: o.customerLabel }))), "text/csv");
   };
 
@@ -220,7 +224,7 @@ function Finance({ st }: { st: State }) {
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{o.ref} · {o.qty} × {o.productName} <span className="text-xs text-muted-foreground">({o.sku})</span></p>
                   <p className="text-xs text-muted-foreground">{shopName(o.shopId)} · {tokLabel(o.tokenId)} · {holderOf(st, o.holderId).name} · {tm(o.customerLabel)} · {fmtTime(o.createdAt)} · {o.simRef}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">{t("gross {gross} · tax {tax} · fees {fees}", { gross: usd(o.gross), tax: usd(o.tax), fees: usd(round2(o.commission + o.serviceFee)) })}{o.shopShare ? ` · ${t("shop share {amount}", { amount: usd(o.shopShare) })}` : ""} · {t("net {amount}", { amount: usd(o.net) })}{o.settledAt ? ` · ${t("settled {time}", { time: fmtTime(o.settledAt) })}` : ""}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{t("gross {gross} · tax {tax} · fees {fees}", { gross: eur(o.gross), tax: eur(o.tax), fees: eur(round2(o.commission + o.serviceFee)) })}{o.shopShare ? ` · ${t("shop share {amount}", { amount: eur(o.shopShare) })}` : ""} · {t("net {amount}", { amount: eur(o.net) })}{o.settledAt ? ` · ${t("settled {time}", { time: fmtTime(o.settledAt) })}` : ""}</p>
                 </div>
                 <Pill tone={toneFor(o.payment)}>{t(o.payment)}</Pill>
                 {o.payout !== "none" && <Pill tone={o.payout === "settled" ? "good" : o.payout === "failed" || o.payout === "reversed" ? "bad" : "warn"}>{t("payout {status}", { status: t(o.payout) })}</Pill>}
@@ -245,7 +249,7 @@ function Finance({ st }: { st: State }) {
       {view === "ledger" && (ledger.length === 0 ? <Empty title={t("No matching ledger entries")} /> : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-start text-xs">
-            <thead className="bg-muted/60 text-muted-foreground"><tr><th className="p-2">{t("Entry")}</th><th className="p-2">{t("Time")}</th><th className="p-2">{t("Type")}</th><th className="p-2 text-end">USD</th><th className="p-2">{t("Ref")}</th><th className="p-2">{t("Store / shelf")}</th><th className="p-2">{t("Memo")}</th></tr></thead>
+            <thead className="bg-muted/60 text-muted-foreground"><tr><th className="p-2">{t("Entry")}</th><th className="p-2">{t("Time")}</th><th className="p-2">{t("Type")}</th><th className="p-2 text-end">EUR</th><th className="p-2">{t("Ref")}</th><th className="p-2">{t("Store / shelf")}</th><th className="p-2">{t("Memo")}</th></tr></thead>
             <tbody>{ledger.map((e) => <tr key={e.id} className="border-t border-border" data-testid={`row-ledger-${e.id}`}><td className="p-2 font-mono">{e.id}</td><td className="p-2">{fmtTime(e.at)}</td><td className="p-2">{e.type}{!e.financial && <span className="text-muted-foreground"> ({t("event")})</span>}</td><td className={`p-2 text-end tabular-nums ${e.amount < 0 ? "text-destructive" : ""}`}>{e.amount.toFixed(2)}</td><td className="p-2">{st.orders.find((o) => o.id === e.orderId)?.ref ?? st.invoices.find((i) => i.id === e.invoiceId)?.ref ?? ""}</td><td className="p-2">{shopName(e.shopId)} {tokLabel(e.tokenId)}</td><td className="p-2">{tm(e.memo)}</td></tr>)}</tbody>
           </table>
           <p className="p-3 text-xs text-muted-foreground">{t("Append-only: entries are never edited; refunds and reversals add new negative entries.")}</p>
@@ -282,6 +286,7 @@ export default function Admin() {
           { id: "applications", label: t("Applications"), count: st.requests.filter((r) => r.status === "received").length },
           { id: "pricing", label: t("Pricing & fees"), count: st.serviceFees.filter((f) => f.reported && !f.paidAt && !f.voidedAt && !f.waived).length },
           { id: "finance", label: t("Finance"), count: refunds },
+          { id: "revenue", label: t("InRaf income"), count: st.planInvoices.filter((f) => f.reported && !f.paidAt && !f.voidedAt && !f.waived).length }, { id: "launch", label: t("Lisbon launch") }, { id: "leads", label: t("Sign-ups") },
           { id: "features", label: t("Features") },
           ...(LIVE ? [{ id: "data-requests", label: t("Data requests") }, { id: "freezes", label: t("Freezes") }, { id: "messages", label: t("Messages") }, { id: "data-copy", label: t("Data copy") }, { id: "errors", label: t("Errors") }] : []),
           { id: "audit", label: t("Audit") },
@@ -327,7 +332,7 @@ export default function Admin() {
               return (
                 <Card key={h.id} className="flex flex-wrap items-center gap-3" testId={`row-holder-${h.id}`}>
                   <div className="min-w-0 flex-1"><p className="font-medium">{h.name}</p><p className="text-xs text-muted-foreground">{t(h.kind)} · {t(countryName(h.country))} · {LIVE ? t("reg. {number}", { number: h.registration }) : t("reg. (demo) {number}", { number: h.registration })} · {t("bank: not collected in demo")}</p></div>
-                  <span className="text-xs text-muted-foreground">{t("{count} shelf", { count: shelves }, "{count} shelves")} · {t("payable {payable} · settled {settled} · rent paid {rent}", { payable: usd(m.payable), settled: usd(m.settled), rent: usd(m.rentPaid) })}</span>
+                  <span className="text-xs text-muted-foreground">{t("{count} shelf", { count: shelves }, "{count} shelves")} · {t("payable {payable} · settled {settled} · rent paid {rent}", { payable: eur(m.payable), settled: eur(m.settled), rent: eur(m.rentPaid) })}</span>
                   <Pill tone={h.verification === "demo-reviewed" ? "good" : "mute"}>{t(h.verification)}</Pill>
                 </Card>
               );
@@ -361,10 +366,10 @@ export default function Admin() {
                 <p className="font-medium">{r.ref} · {r.business.name} <span className="text-xs text-muted-foreground">({r.business.type}, {r.venue})</span></p>
                 <p className="text-xs text-muted-foreground">{r.business.address}, {r.business.city}, {countryName(r.business.country)} · {r.business.contact} · {r.business.phone} · {r.business.email} · {fmtTime(r.createdAt)}</p>
                 <p className="mt-1 text-xs">{t("Offers:")} <b>{r.offers.join(", ")}</b> · {t("Categories:")} {[...r.categories, ...(r.otherCategory ? [r.otherCategory] : [])].join(", ")}</p>
-                {r.spaces.some((a) => a.active) && <p className="text-xs">{t("Space:")} {r.spaces.filter((a) => a.active).map((a) => `${a.label} ${a.units}×${usd(a.price)}`).join(" · ")}{r.airport ? ` · ${[r.airport.terminal && `T ${r.airport.terminal}`, r.airport.zone, r.airport.side, r.airport.departures && t("departures"), r.airport.format].filter(Boolean).join(", ")}` : ""}</p>}
-                {r.products.length > 0 && <p className="text-xs">{t("Products:")} {r.products.map((p) => `${p.name} ${p.qty}×${usd(p.price)}`).join(" · ")}</p>}
-                {r.surplus.length > 0 && <p className="text-xs">{t("Surplus:")} {r.surplus.map((p) => `${p.name} ${p.qty}×${usd(p.price)} (${t("was {price}", { price: usd(p.originalPrice) })}${p.expiry ? `, ${t("expires {date}", { date: p.expiry })}` : ""}, ${p.storage}, ${p.handover})`).join(" · ")}</p>}
-                {r.services.length > 0 && <p className="text-xs">{t("Services:")} {r.services.map((s) => `${s.id} ${t("{amount}/mo", { amount: usd(s.price) })}`).join(" · ")}</p>}
+                {r.spaces.some((a) => a.active) && <p className="text-xs">{t("Space:")} {r.spaces.filter((a) => a.active).map((a) => `${a.label} ${a.units}×${eur(a.price)}`).join(" · ")}{r.airport ? ` · ${[r.airport.terminal && `T ${r.airport.terminal}`, r.airport.zone, r.airport.side, r.airport.departures && t("departures"), r.airport.format].filter(Boolean).join(", ")}` : ""}</p>}
+                {r.products.length > 0 && <p className="text-xs">{t("Products:")} {r.products.map((p) => `${p.name} ${p.qty}×${eur(p.price)}`).join(" · ")}</p>}
+                {r.surplus.length > 0 && <p className="text-xs">{t("Surplus:")} {r.surplus.map((p) => `${p.name} ${p.qty}×${eur(p.price)} (${t("was {price}", { price: eur(p.originalPrice) })}${p.expiry ? `, ${t("expires {date}", { date: p.expiry })}` : ""}, ${p.storage}, ${p.handover})`).join(" · ")}</p>}
+                {r.services.length > 0 && <p className="text-xs">{t("Services:")} {r.services.map((s) => `${s.id} ${t("{amount}/mo", { amount: eur(s.price) })}`).join(" · ")}</p>}
                 {r.terms && <p className="text-xs text-muted-foreground">{t("Terms:")} {r.terms}</p>}
                 {r.statusNote && <p className="text-xs text-muted-foreground">{t("Note:")} {tm(r.statusNote)}</p>}
               </div>
@@ -378,6 +383,9 @@ export default function Admin() {
         )))}
 
         {tab === "pricing" && <Pricing st={st} />}
+        {tab === "revenue" && <RevenuePanel st={st} />}
+        {tab === "launch" && <LaunchPanel st={st} />}
+        {tab === "leads" && <LeadsPanel />}
         {tab === "finance" && <Finance st={st} />}
         {tab === "features" && <Features st={st} />}
         {LIVE && tab === "data-requests" && <DataRequestsPanel />}

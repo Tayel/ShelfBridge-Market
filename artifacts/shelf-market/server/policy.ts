@@ -9,6 +9,10 @@ import type { Holder, Role, State } from "../src/lib/types";
 import { HttpError } from "./db";
 import { type Me, userIdOfHolder } from "./auth";
 import { ONLINE_PAYMENTS } from "../src/lib/payments";
+import * as billing from "../src/lib/billing";
+import * as launch from "../src/lib/launch";
+import { PLAN_IDS } from "../src/lib/plans";
+import type { LaunchKind, PlanId } from "../src/lib/types";
 import * as mkt from "../src/lib/marketplace";
 import { type FeatureKey, featureOn } from "../src/lib/features";
 
@@ -62,6 +66,8 @@ function context(s: State, values: unknown[]) {
       const dl = s.deliveries.find((x) => x.id === v); if (dl) { shops.add(dl.shopId); holders.add(dl.holderId); }
       // A service fee concerns only the maker and InRaf, so its notices never go to the shop.
       const fee = s.serviceFees.find((x) => x.id === v); if (fee) holders.add(fee.holderId);
+      // A plan concerns only the shop and InRaf.
+      const pln = s.planInvoices.find((x) => x.id === v); if (pln) shops.add(pln.shopId);
       const rep = s.salesReports.find((x) => x.id === v); if (rep) { shops.add(rep.shopId); holders.add(rep.holderId); }
     } else if (v && typeof v === "object") Object.values(v).forEach(visit);
   };
@@ -79,7 +85,7 @@ function address(s: State, before: Set<string>, touched: unknown[], actor: Actor
     if (role === "holder") return [...ctx.holders].map(userIdOfHolder).filter(Boolean).map((u) => `u:${u}`);
     return [...ctx.orders].map((id) => s.orders.find((o) => o.id === id)?.buyerId).filter((b): b is string => !!b);
   };
-  s.notifications.forEach((n) => { if (!before.has(n.id)) n.userIds = recipients(n.role); });
+  s.notifications.forEach((n) => { if (!before.has(n.id) && !n.userIds) n.userIds = recipients(n.role); });
   // Record which account did it next to the role label the rules wrote.
   const who = actor.me ? actor.me.email : "visitor";
   s.audit.forEach((e) => { if (!before.has(e.id) && !e.actor.includes("·")) e.actor = `${e.actor} · ${who}`; });
@@ -195,8 +201,9 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
     // ---------- InRaf's service fee ----------
     case "setPricing": {
       const m = signedIn(actor); admin(actor);
-      const a = (a0 ?? {}) as { feePct?: unknown; minMonthly?: unknown; firstContractFree?: unknown };
-      run(() => ops.setPricing(s, { feePct: Number(a.feePct), minMonthly: Number(a.minMonthly), firstContractFree: a.firstContractFree === true }, m.email));
+      const a = (a0 ?? {}) as { feePct?: unknown; minMonthly?: unknown; firstContractFree?: unknown; planPrices?: Record<string, unknown> };
+      const planPrices = a.planPrices ? Object.fromEntries(PLAN_IDS.filter((k) => a.planPrices![k] !== undefined).map((k) => [k, Number(a.planPrices![k])])) : undefined;
+      run(() => ops.setPricing(s, { feePct: Number(a.feePct), minMonthly: Number(a.minMonthly), firstContractFree: a.firstContractFree === true, planPrices }, m.email));
       break;
     }
     case "reportServiceFeePaid": {
@@ -212,6 +219,29 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
       break;
     }
     case "waiveServiceFee": admin(actor); run(() => ops.waiveServiceFee(s, str(a0, "fee"), String(args[1] ?? ""))); break;
+
+    // ---------- shop plans ----------
+    case "setShopPlan": {
+      const m = signedIn(actor); const shop = find(s.shops, str(a0, "store"), "Store");
+      need(ownsShop(s, shop.id, m), "Only the store owner chooses its plan.");
+      run(() => billing.setShopPlan(s, shop.id, args[1] as PlanId));
+      break;
+    }
+    case "reportPlanPaid": {
+      const f = find(s.planInvoices, str(a0, "invoice"), "Plan invoice");
+      need(ownsShop(s, f.shopId, signedIn(actor)), "Only the store owner who owes this can report paying it.");
+      run(() => billing.reportPlanPaid(s, f.id, (args[1] ?? {}) as Parameters<typeof billing.reportPlanPaid>[2]));
+      break;
+    }
+    case "confirmPlanPaid": admin(actor); run(() => billing.confirmPlanPaid(s, str(a0, "invoice"), (args[1] ?? {}) as { method?: string; reference?: string })); break;
+    case "waivePlanInvoice": admin(actor); run(() => billing.waivePlanInvoice(s, str(a0, "invoice"), String(args[1] ?? ""))); break;
+    case "billShopPlans": admin(actor); billing.billShopPlans(s); break;
+    case "addLaunchEntry": {
+      const m = signedIn(actor); admin(actor);
+      run(() => launch.addLaunchEntry(s, (a0 ?? {}) as { kind: LaunchKind; date: string; value?: number; note?: string }, m.email));
+      break;
+    }
+    case "removeLaunchEntry": admin(actor); run(() => launch.removeLaunchEntry(s, str(a0, "entry"))); break;
 
     // ---------- Stage 2 modules (each refused while its switch is off, except for the InRaf team) ----------
     case "setMakerProfile": {

@@ -60,6 +60,7 @@ function split(s: State, keepSamples: boolean): State {
     deliveries: (s.deliveries ?? []).filter(keep),
     movements: (s.movements ?? []).filter(keep),
     salesReports: (s.salesReports ?? []).filter(keep),
+    planInvoices: (s.planInvoices ?? []).filter(keep),
     serviceFees: (s.serviceFees ?? []).filter(keep),
     saved: (s.saved ?? []).filter((id) => ids.shops.has(id) === keepSamples),
   };

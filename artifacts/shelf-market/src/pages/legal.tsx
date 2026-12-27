@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { FaqList } from "@/components/marketing";
 import { Link } from "wouter";
 import { Mail, MapPin, ShieldCheck, Store, Users } from "lucide-react";
 import { Shell, PageTitle } from "@/components/shell";
@@ -6,7 +7,7 @@ import { Card, Notice } from "@/components/kit";
 import { COMPANY, TERMS_UPDATED } from "@/lib/legal";
 import { intlTag, msg, t, useLocale } from "@/i18n";
 import { pricingOf } from "@/lib/pricing";
-import { usd, useStore } from "@/lib/store";
+import { eur, useStore } from "@/lib/store";
 
 /** "Qistas Chain, registered in …, address" in the current language (company details themselves are data). */
 const operatorLine = () =>
@@ -83,8 +84,8 @@ export function Terms() {
       </Section>
       <Section n={3} title={t("How payments work")}>
         <p>{rich(t("**InRaf does not take, hold or transfer money.** Makers pay rent and deposits directly to the store owner (by bank transfer or another method they agree) and tell the store on InRaf; the store owner confirms receipt and InRaf issues a receipt. Shoppers pay for products at the store’s till, the store records each sale on InRaf, and the store pays each maker its part every month, within the period set in the contract, and records that payment."))}</p>
-        <p>{rich(t("**What InRaf charges.** Store owners list and rent out shelves **free**: InRaf charges them nothing. Shoppers pay InRaf nothing, and InRaf takes no commission on sales. When a maker’s rental takes effect, the maker pays InRaf a **monthly service fee**: a percentage of the monthly rent, with a minimum amount, as stated in the offer before the maker accepts it. **A maker’s first rental on InRaf has no service fee.** Renewals and later rentals carry the fee."))}</p>
-        <p>{t("The service fee is invoiced by InRaf separately from the rent and paid to InRaf, never to the store. It is not part of the rental agreement between the store owner and the maker and does not change what they owe each other. InRaf may change its fee for future rentals; a change never applies to an offer that has already been made. If InRaf introduces online payments, it will tell you in advance and ask you to agree to the updated terms.")}</p>
+        <p>{rich(t("**What InRaf charges.** Listing shelves, browsing and applying are free. Shoppers pay InRaf nothing, and InRaf takes no commission on rent or sales. While a rental is in force, two separate charges apply. **The store owner** pays a flat monthly **plan**, sized by how many rentals run at once. The first 30 days from the start of the store’s first rental are free, and a month that begins with no rental in force is not billed. **The maker** pays a monthly **placement fee**: a percentage of the monthly rent, with a minimum amount, as stated in the offer before the maker accepts it."))}</p>
+        <p>{t("InRaf invoices its own charges separately from the rent. They are paid to InRaf and don’t change what the store owner and the maker owe each other. A changed placement fee never applies to an offer that has already been made. A store keeps the price of the plan it chose until it changes plan, or until InRaf gives at least 60 days’ notice of a new price; the store may end its plan before the new price starts. Agreements made before 27 December 2026 don’t trigger a plan. InRaf’s own invoices may be paid by card through a payment provider when that option is shown; rent, deposits and sales are not paid through InRaf.")}</p>
         <p>{t("Each side is responsible for the payments it owes and for keeping its own payment records and receipts. InRaf’s records show what each side has reported and confirmed; they are not a bank statement.")}</p>
       </Section>
       <Section n={4} title={t("Your account")}>
@@ -183,6 +184,7 @@ export function Privacy() {
           <li>{t("To run your account and the contracts and orders you make (performing our agreement with you).")}</li>
           <li>{t("To review stores before they are shown, keep the marketplace safe and screen store owners and makers against sanctions lists (legal obligations and legitimate interest).")}</li>
           <li>{t("To send sign-in links and service messages. We do not send marketing without your consent.")}</li>
+          <li>{rich(t("To answer you when you ask to **join the launch** before opening an account: your name, email, what you do and what you tell us (your consent). Only the InRaf team sees it. We delete it 12 months after our last contact, or as soon as you ask."))}</li>
           <li>{rich(t("To show your **brand profile** publicly, because you chose to publish it (your consent). You can withdraw it at any time by unpublishing it in your portal."))}</li>
           <li>{rich(t("To deliver **messages** between makers and shops (performing our agreement with you). We do not read messages routinely and never use them for advertising. The InRaf team opens a conversation only when a message is reported to us, to prevent fraud, abuse or payments outside InRaf, or when the law requires it (legitimate interest and legal obligations, including anti-money-laundering rules). Every time the team opens a conversation, it is logged."))}</li>
           <li>{rich(t("To let stores and makers agree each month’s **sales figures** (performing the rental contract)."))}</li>
@@ -222,12 +224,6 @@ export function Privacy() {
 }
 
 /** Figures from InRaf's pitch deck, each with its public source. Numbers and source titles are data, not translated. */
-const ABOUT_FACTS = [
-  { value: "120,000+", caption: msg("small grocers and kiosks in Egypt, carrying about three quarters of its retail sales"), source: "BCG, The Future of Traditional Retail in Africa, 2022" },
-  { value: null, millions: "3.4", caption: msg("micro businesses in Egypt, and most have no shop of their own"), source: "CAPMAS, c. 2020" },
-  { value: "AED 40,000–200,000", caption: msg("a year for a 100 sq ft kiosk in a Dubai mall, before fit-out and staff"), source: "Cushman & Wakefield, Dubai retail rents, Dec 2025" },
-] as const;
-
 const ABOUT_STEPS = [
   { title: msg("The shop lists its shelf, free"), body: msg("Size, monthly rent or a share of sales, and its house rules.") },
   { title: msg("A maker finds it and asks"), body: msg("Shops are on a map, close to the maker’s customers. The shop decides whom it accepts and approves every product.") },
@@ -254,18 +250,11 @@ export function About() {
           <p className="mt-2 text-sm text-muted-foreground">{t("Many neighbourhood shops have a shelf they don’t use, and many small makers can’t afford a shop of their own. InRaf brings them together: the shop earns rent from space it already has, the maker gets a place in the neighbourhood, and neighbours find local products.")}</p>
         </Card>
 
-        <div className="md:col-span-2" data-testid="about-facts">
-          <p className="font-display text-xl font-bold">{t("The numbers behind it")}</p>
-          <div className="mt-3 grid gap-3 md:grid-cols-3">
-            {ABOUT_FACTS.map((f) => (
-              <Card key={f.source}>
-                <p className="font-display whitespace-nowrap text-xl font-extrabold text-primary" dir="ltr">{f.value ?? t("{n} million", { n: f.millions })}</p>
-                <p className="mt-1 text-sm">{t(f.caption)}</p>
-                <p className="mt-2 text-xs text-muted-foreground">{t("Source: {source}", { source: f.source })}</p>
-              </Card>
-            ))}
-          </div>
-        </div>
+        <Card className="md:col-span-2" testId="about-lisbon">
+          <p className="font-display text-xl font-bold">{t("Why Lisbon first")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("The city has many small shops and many people who make things, close enough to visit on foot. We're working with a small group before we grow. We want to know three things: do shops find makers they like, do makers earn enough to stay, and does InRaf cover its costs?")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("We're at the start. When we have results we'll publish them, with the numbers that didn't work too.")}</p>
+        </Card>
 
         <Card className="md:col-span-2" testId="about-steps">
           <p className="font-display text-xl font-bold">{t("How it works, in four steps")}</p>
@@ -288,22 +277,19 @@ export function About() {
         <Card>
           <Users className="h-6 w-6 text-primary" />
           <p className="font-display mt-2 font-bold">{t("For makers")}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{t("Rent a shelf near your customers and stock it. Shoppers pay at the store’s till and the store pays you for every sale. InRaf takes no commission on sales; you pay a small monthly service fee on signed rentals, and your first rental is free.")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Rent a shelf near your customers and stock it. Shoppers pay at the store’s till and the store pays you for every sale. InRaf takes no commission on sales; you pay a placement fee, a small part of the rent, while the rental runs.")}</p>
           <Link href="/start?as=holder" className="mt-3 inline-block text-sm font-semibold text-primary underline">{t("Find a shelf")}</Link>
         </Card>
 
         <Card className="md:col-span-2" testId="about-model">
           <p className="font-display text-xl font-bold">{t("How InRaf earns")}</p>
-          <p className="mt-2 text-sm"><b>{t("What does it cost a shop?")}</b> <span className="text-muted-foreground">{t("Nothing. Listing shelves is free, and the shop keeps all the rent. InRaf charges shops no fee and takes no commission on sales.")}</span></p>
-          <p className="mt-2 text-sm"><b>{t("What does it cost a maker?")}</b> <span className="text-muted-foreground">{p.firstContractFree
-            ? t("Browsing and sending requests is free. When a rental is signed, the maker pays the shop's rent directly to the shop, plus InRaf's service fee of {pct}% of the monthly rent (at least {amount} a month). Each maker's first rental on InRaf has no fee. The exact fee is in the offer before you accept.", { pct: p.feePct, amount: usd(p.minMonthly) })
-            : t("Browsing and sending requests is free. When a rental is signed, the maker pays the shop's rent directly to the shop, plus InRaf's service fee of {pct}% of the monthly rent (at least {amount} a month). The exact fee is in the offer before you accept.", { pct: p.feePct, amount: usd(p.minMonthly) })}</span></p>
+          <div className="mt-3"><FaqList ids={["shop-cost", "maker-cost", "both-pay"]} /></div>
         </Card>
 
         <Card>
           <MapPin className="h-6 w-6 text-primary" />
           <p className="font-display mt-2 font-bold">{t("Where we are")}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{t("Open to shops and makers in Egypt, Portugal, Hungary, Türkiye and the UAE. InRaf is operated by {operator}.", { operator: operatorLine() })}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("We start in Lisbon and will open other cities only once shops and makers there are renewing. InRaf is operated by {operator}.", { operator: operatorLine() })}</p>
         </Card>
         <Card>
           <ShieldCheck className="h-6 w-6 text-primary" />

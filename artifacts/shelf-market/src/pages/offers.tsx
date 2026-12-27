@@ -4,7 +4,7 @@ import { ArrowRight, Clock, Plane } from "lucide-react";
 import { Shell } from "@/components/shell";
 import { Empty, ProductImage } from "@/components/kit";
 import { OfferNote } from "@/components/offer-bits";
-import { useStore, usd } from "@/lib/store";
+import { useStore, eur } from "@/lib/store";
 import { OFFERS, countryName, offerTitle } from "@/lib/data";
 import { isExpired } from "@/lib/selectors";
 import { daysUntil } from "@/lib/util";
@@ -45,8 +45,8 @@ export default function Offers() {
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-display text-lg font-bold leading-tight">{l.name}</p>
                     <span className="flex flex-col items-end">
-                      <span className="font-display font-bold tabular-nums">{usd(l.retail)}</span>
-                      {l.offer === "expiring" && l.wasPrice && <span className="text-xs text-muted-foreground line-through tabular-nums">{usd(l.wasPrice)}</span>}
+                      <span className="font-display font-bold tabular-nums">{eur(l.retail)}</span>
+                      {l.offer === "expiring" && l.wasPrice && <span className="text-xs text-muted-foreground line-through tabular-nums">{eur(l.wasPrice)}</span>}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">{shop?.name} · {shop?.city} · {t("made in {country}", { country: t(countryName(l.origin)) })}</p>

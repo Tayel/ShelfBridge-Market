@@ -3,7 +3,7 @@ import { COUNTRY_GEO, CITY_GEO } from "@/lib/data";
 import { isFavourite, ratingOf } from "@/lib/reviews";
 import { actions } from "@/lib/actions";
 import { rentOf } from "@/lib/ops";
-import { usd } from "@/lib/util";
+import { eur } from "@/lib/util";
 import type { Shop } from "@/lib/types";
 import { useFeature } from "@/hooks/use-feature";
 import { StreetMap, type MapPoint } from "@/components/street-map";
@@ -58,8 +58,8 @@ function placed<T extends { p: number[] }>(items: T[], height = 520): T[] {
 export function priceText(s: Shop) {
   const L = s.listing;
   if (L.pricing === "share") return t("{pct}% of sales", { pct: L.salesSharePct });
-  if (L.pricing === "hybrid") return t("{amount}/mo + {pct}% of sales", { amount: usd(rentOf(s)), pct: L.salesSharePct });
-  return t("{amount}/mo", { amount: usd(rentOf(s)) });
+  if (L.pricing === "hybrid") return t("{amount}/mo + {pct}% of sales", { amount: eur(rentOf(s)), pct: L.salesSharePct });
+  return t("{amount}/mo", { amount: eur(rentOf(s)) });
 }
 
 export const geoOf =(s: Shop): [number, number] => s.listing.geo ?? CITY_GEO[s.city] ?? COUNTRY_GEO[s.country] ?? [35, 20];
@@ -67,7 +67,7 @@ export const geoOf =(s: Shop): [number, number] => s.listing.geo ?? CITY_GEO[s.c
 /** Shops as street-map pins. Only a pin the owner placed is exact; sample stores and unpinned shops are approximate. */
 export const mapPoints = (shops: Shop[]): MapPoint[] => shops.map((s) => {
   const [lat, lng] = geoOf(s);
-  const label = s.listing.pricing === "share" ? `${s.listing.salesSharePct}%` : usd(rentOf(s)).replace(".00", "");
+  const label = s.listing.pricing === "share" ? `${s.listing.salesSharePct}%` : eur(rentOf(s)).replace(".00", "");
   return { id: s.id, lat, lng, label, sub: s.name, approximate: s.seeded || !s.listing.geo };
 });
 
@@ -104,7 +104,7 @@ export function ShopMap({ shops, active, onPick }: { shops: Shop[]; active: stri
         {Array.from({ length: 9 }).map((_, i) => <line key={`h${i}`} y1={(i * H) / 8} y2={(i * H) / 8} x1={0} x2={W} stroke="hsl(var(--border))" />)}
         {placed(pts.map(({ s, g }) => ({ s, p: xy(g) }))).map(({ s, p: [x, y] }) => {
           const on = active === s.id;
-          const label = s.listing.pricing === "share" ? `${s.listing.salesSharePct}%` : usd(rentOf(s)).replace(".00", "");
+          const label = s.listing.pricing === "share" ? `${s.listing.salesSharePct}%` : eur(rentOf(s)).replace(".00", "");
           const w = label.length * 13 + 26;
           return (
             <g key={s.id} transform={`translate(${x},${y})`} className="cursor-pointer" onClick={() => onPick(s.id)} data-testid={`pin-${s.id}`}>

@@ -7,7 +7,7 @@ import { msg, t, tj } from "@/i18n";
 
 const DEMO_FAQ: [string, string][] = [
   [msg("Who sells me the product?"), msg("The token holder renting that shelf. The store provides the space; pricing, stock and product quality are the holder's responsibility.")],
-  [msg("What does the total include?"), msg("Item price, an illustrative tax amount and a disclosed platform service fee. All amounts are demo USD.")],
+  [msg("What does the total include?"), msg("Item price, an illustrative tax amount and a disclosed platform service fee. All amounts are demo euros.")],
   [msg("When am I charged?"), msg("In this demo: authorization only holds the amount and reserves stock. Capture completes the (simulated) payment and deducts stock.")],
   [msg("How do refunds work?"), msg("Open your receipt and request a refund. A platform admin reviews it. Approved refunds are full and happen once; usable returned goods may be restocked.")],
   [msg("Is my data shared?"), msg("Everything stays in this browser. There's no account, no server and no card data.")],

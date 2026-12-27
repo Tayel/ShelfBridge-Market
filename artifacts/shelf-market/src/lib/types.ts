@@ -41,6 +41,8 @@ export interface Shop {
   photos: ShopPhoto[];
   /** Live mode: the account that owns this store. Absent on samples and in the browser-only demo. */
   ownerUserId?: string;
+  /** The InRaf plan the owner chose. Absent = Starter at today's price. */
+  plan?: ShopPlan;
 }
 
 export type PhotoKind = "front" | "inside" | "shelf";
@@ -80,6 +82,8 @@ export interface Token {
   id: string; shopId: string; slot: number; stage: TokenStage; rent: number; createdAt: string;
   holderId: string; contractId: string;
   suspended?: boolean; released?: boolean;
+  /** Added by the API for visitors: the shelf is held by a request that isn't signed yet. Never stored. */
+  pending?: boolean;
   // legacy fields from v1 (kept for transparency)
   productId?: string; origin?: string; qty?: number; stockCost?: number;
   sold: number; revenue: number; sales: { at: string; amount: number }[];
@@ -133,8 +137,27 @@ export interface ContractSnapshot {
   };
 }
 
-/** The settings the InRaf team controls in the admin console. Amounts in USD. */
-export interface PlatformPricing { feePct: number; minMonthly: number; firstContractFree: boolean; updatedAt?: string; updatedBy?: string }
+/**
+ * The settings the InRaf team controls in the admin console. Amounts in EUR. `edition` 2 is the model of December 2026
+ * (shop plans plus a placement fee); settings saved before it were in USD for the old model and are ignored.
+ */
+export interface PlatformPricing { feePct: number; minMonthly: number; firstContractFree: boolean; planPrices?: Partial<Record<PlanId, number>>; edition?: number; updatedAt?: string; updatedBy?: string }
+export type PlanId = "starter" | "growth" | "professional";
+/** A shop's InRaf plan, with the price agreed when it was chosen. */
+export interface ShopPlan { id: PlanId; monthly: number; since: string }
+/** One month of a shop's plan. Paid by the shop to InRaf. */
+export interface PlanInvoice {
+  id: string; ref: string; shopId: string; plan: PlanId; label: string; amount: number;
+  /** Rentals in force on the first day of the month billed. */
+  rentals: number; periodStart: string; dueDate: string; createdAt: string;
+  reported?: { at: string; paidOn: string; method: string; reference: string };
+  paidAt?: string; method?: string; reference?: string; receiptRef?: string;
+  waived?: { at: string; reason: string };
+  voidedAt?: string;
+}
+export type LaunchKind = "shop_interview" | "maker_interview" | "shop_score" | "maker_score" | "marketing_cost" | "other_cost";
+/** Something the InRaf team logs for the Lisbon launch scorecard. `value`: 1/0 for "would pay", a score, or euros. */
+export interface LaunchEntry { id: string; kind: LaunchKind; date: string; value?: number; note?: string; at: string; by: string }
 /** The fee frozen into a contract version: the settings used and the resulting monthly amount (0 when waived). */
 export interface ServiceFeeTerms { pct: number; minMonthly: number; monthly: number; waived: boolean }
 
@@ -241,7 +264,8 @@ export type LedgerType =
   | "refund_gross" | "tax_reversed" | "platform_fee_reversed" | "holder_payable_reversed" | "payout_reversed" | "holder_recovery"
   | "rent_paid" | "deposit_paid" | "deposit_returned" | "till_sale"
   | "shop_share" | "shop_share_reversed" | "shop_payout_settled" | "shop_recovery"
-  | "service_fee_paid";
+  | "service_fee_paid"
+  | "plan_paid";
 
 export interface LedgerEntry {
   id: string; seq: number; at: string; type: LedgerType; amount: number; financial: boolean;
@@ -275,6 +299,10 @@ export interface State {
   movements: StockMovement[];
   /** InRaf's monthly service fees owed by makers (Phase 0 revenue model, src/lib/pricing.ts). */
   serviceFees: ServiceFeeInvoice[];
+  /** Monthly shop plans billed by InRaf (src/lib/billing.ts). */
+  planInvoices: PlanInvoice[];
+  /** The Lisbon launch log (src/lib/launch.ts). InRaf team only. */
+  launch?: LaunchEntry[];
   /** Monthly sales reports from shops, per shelf (src/lib/marketplace.ts). */
   salesReports: SalesReport[];
   /** Fee settings from the admin console. Absent = the defaults in src/lib/pricing.ts. */

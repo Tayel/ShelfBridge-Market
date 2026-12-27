@@ -26,7 +26,7 @@ const b = JSON.parse(gunzipSync(readFileSync(file)).toString("utf8")) as Backup;
 if (b.format !== "inraf-backup/v1") { console.error(`Unknown backup format "${b.format}".`); process.exit(2); }
 if (identityOf(url) === b.source) { console.error("Refusing: the target is the same database this backup came from."); process.exit(2); }
 
-const ORDER = ["users", "login_tokens", "sessions", "saved_shops", "app_state", "action_log", "data_requests", "account_freezes", "msg_threads", "msg_messages", "msg_reads"];
+const ORDER = ["users", "login_tokens", "sessions", "saved_shops", "app_state", "action_log", "data_requests", "account_freezes", "msg_threads", "msg_messages", "msg_reads", "launch_leads"];
 const tables = [...ORDER.filter((t) => b.tables[t]), ...Object.keys(b.tables).filter((t) => !ORDER.includes(t)).sort()];
 const quote = (n: string) => `"${n.replace(/"/g, "")}"`;
 // JSON columns get their value as JSON text, even plain strings and numbers (a bare string isn't valid JSON input).

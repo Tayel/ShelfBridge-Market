@@ -27,6 +27,13 @@ import Notifications from '@/pages/notifications';
 import Guide from '@/pages/guide';
 import Offers from '@/pages/offers';
 import Start from '@/pages/start';
+import ForShops from '@/pages/for-shops';
+import ForMakers from '@/pages/for-makers';
+import Pricing from '@/pages/pricing';
+import FaqPage from '@/pages/faq';
+import Join from '@/pages/join';
+import Lisbon from '@/pages/lisbon';
+import BillingDone from '@/pages/billing-done';
 import Opportunities from "./pages/opportunities";
 import Support from '@/pages/support';
 import DataRights from '@/pages/data-rights';
@@ -59,6 +66,13 @@ function Router() {
     <RoutedErrorBoundary>
       <Switch>
         <Route path="/" component={Landing} />
+        <Route path="/for-shops" component={ForShops} />
+        <Route path="/for-makers" component={ForMakers} />
+        <Route path="/pricing" component={Pricing} />
+        <Route path="/faq" component={FaqPage} />
+        <Route path="/join" component={Join} />
+        <Route path="/lisbon/:slug" component={Lisbon} />
+        <Route path="/billing/done" component={BillingDone} />
         <Route path="/host" component={Host} />
         <Route path="/owner" component={Owner} />
         <Route path="/saved" component={Saved} />

@@ -7,6 +7,7 @@
 import type { State } from "../src/lib/types";
 import { type Me, userIdOfHolder } from "./auth";
 import { featureOn } from "../src/lib/features";
+import { contractStatus } from "../src/lib/selectors";
 import { sampleIds } from "../src/lib/samples";
 
 export function viewFor(s: State, me: Me | null, principal: string, saved: string[], frozen: Set<string> = new Set()): State {
@@ -22,10 +23,11 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
   const shops = s.shops
     // Sample stores (seed data that shows how InRaf works) are only shown to the InRaf team on the live site.
     .filter((x) => (x.status === "approved" && !x.seeded) || myShops.has(x.id))
-    .map((x) => (myShops.has(x.id) ? x : { ...x, registration: "", statusNote: undefined }));
+    .map((x) => (myShops.has(x.id) ? x : { ...x, registration: "", statusNote: undefined, plan: undefined }));
   const visibleShops = new Set(shops.map((x) => x.id));
   const party = (shopId: string, holderId: string) => myShops.has(shopId) || holderId === myHolder;
   const contracts = s.contracts.filter((c) => party(c.shopId, c.holderId));
+  const unsigned = new Set(s.contracts.filter((c) => contractStatus(c) === "awaiting").map((c) => c.id));
   const contractIds = new Set(contracts.map((c) => c.id));
   return {
     ...s,
@@ -34,7 +36,7 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
     holders: s.holders.filter((h) => !samples.makers.has(h.id) || h.id === myHolder).map((h) => (h.id === myHolder ? h : { ...h, registration: "", profile: profilesOn && h.profile?.published && !frozenHolder(h.id) ? h.profile : undefined })),
     tokens: s.tokens
       .filter((t) => visibleShops.has(t.shopId))
-      .map((t) => (party(t.shopId, t.holderId) ? t : { ...t, revenue: 0, sales: [], stockCost: undefined })),
+      .map((t) => (party(t.shopId, t.holderId) ? t : { ...t, revenue: 0, sales: [], stockCost: undefined, pending: unsigned.has(t.contractId) })),
     contracts,
     invoices: s.invoices.filter((i) => contractIds.has(i.contractId)),
     listings: s.listings.filter((l) => visibleShops.has(l.shopId) && (party(l.shopId, l.holderId) || (l.status === "active" && !frozenHolder(l.holderId) && !frozenShop(l.shopId)))),
@@ -49,6 +51,9 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
     movements: s.movements.filter((m) => party(m.shopId, m.holderId)),
     // InRaf's service fee is between the maker and InRaf: the shop doesn't see it (beyond what the offer states).
     serviceFees: s.serviceFees.filter((f) => f.holderId === myHolder),
+    // A shop's plan is between the shop and InRaf; the launch log is for the InRaf team.
+    planInvoices: s.planInvoices.filter((f) => myShops.has(f.shopId)),
+    launch: undefined,
     salesReports: s.salesReports.filter((r) => party(r.shopId, r.holderId)),
     audit: [],
     saved,

@@ -9,7 +9,7 @@ import { PhotoUploader, coverOf, photosComplete } from "@/components/photos";
 import {
   BUSINESSES, COUNTRIES, CATEGORIES, CANCELLATION, FEATURES, PRICING_LABEL, RESTRICTIONS, SHELF_TYPES,
   businessOf, countryName, categoryLabel, shelfTypeLabel, localApprox } from "@/lib/data";
-import { LIVE, usd, useSession } from "@/lib/store";
+import { LIVE, eur, useSession } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { useToast } from "@/hooks/use-toast";
@@ -219,7 +219,7 @@ function OwnerForm() {
       <ShelfArt tiers={f.tiers} hue={hue} fill={Array(f.tiers).fill(null)} className="w-48" />
       <div className="flex flex-col gap-6">
         <Stepper label={msg("Shelves per spot")} value={f.tiers} set={(n) => set({ tiers: n })} min={1} max={5} />
-        <Stepper label={msg("USD / month")} value={f.price} set={(n) => set({ price: n })} min={5} max={250} prefix="$" />
+        <Stepper label={msg("EUR / month")} value={f.price} set={(n) => set({ price: n })} min={5} max={250} prefix="€" />
         {localApprox(f.price, f.country) && <p className="-mt-3 text-center text-sm font-semibold text-muted-foreground" data-testid="text-price-local">{t("{amount} per shelf a month", { amount: localApprox(f.price, f.country) })}</p>}
         <p className="text-center text-sm text-muted-foreground">{t("{count} shelf to rent", { count: f.bricks.length * f.tiers }, "{count} shelves to rent")}</p>
       </div>
@@ -229,7 +229,7 @@ function OwnerForm() {
         {(Object.keys(PRICING_LABEL) as PricingModel[]).map((k) => (
           <Tile key={k} selected={f.pricing === k} onClick={() => set({ pricing: k })} testId={`tile-pricing-${k}`}>
             <span className="font-medium">{t(PRICING_LABEL[k])}</span>
-            <span className="text-xs text-muted-foreground">{k === "fixed" ? t("{amount}/mo", { amount: usd(f.price) }) : k === "share" ? t("A cut of each sale") : t("{amount}/mo + a cut", { amount: usd(f.price) })}</span>
+            <span className="text-xs text-muted-foreground">{k === "fixed" ? t("{amount}/mo", { amount: eur(f.price) }) : k === "share" ? t("A cut of each sale") : t("{amount}/mo + a cut", { amount: eur(f.price) })}</span>
           </Tile>
         ))}
       </div>
@@ -259,7 +259,7 @@ function OwnerForm() {
         ? <img src={coverOf(f.photos)!.url} alt={t("Your shelf")} className="my-4 aspect-[4/3] w-full rounded-2xl object-cover" data-testid="img-review-cover" />
         : <ShelfArt tiers={f.tiers} hue={hue} className="my-4 w-40" />}
       <p className="text-xs text-muted-foreground">{t("{count} photo", { count: f.photos.length }, "{count} photos")}</p>
-      <p className="font-display text-2xl font-bold">{t("{count} shelf", { count: f.bricks.length * f.tiers }, "{count} shelves")} · {f.pricing === "share" ? t("{pct}% of sales", { pct: f.salesSharePct }) : <>{usd(f.price)}<span className="text-base font-normal text-muted-foreground">{t("/mo")}</span></>}</p>
+      <p className="font-display text-2xl font-bold">{t("{count} shelf", { count: f.bricks.length * f.tiers }, "{count} shelves")} · {f.pricing === "share" ? t("{pct}% of sales", { pct: f.salesSharePct }) : <>{eur(f.price)}<span className="text-base font-normal text-muted-foreground">{t("/mo")}</span></>}</p>
       <p className="mt-1 text-sm text-muted-foreground">{t(PRICING_LABEL[f.pricing])}{f.pricing !== "fixed" ? ` (${f.salesSharePct}%)` : ""} · {t("min {count} mo", { count: f.months })} · {f.instantBook ? t("Instant book") : t("Request to book")}</p>
       <p className="mt-1 text-sm text-muted-foreground">{t(shelfTypeLabel(f.shelfType))} · {t("~{count} shoppers/day", { count: f.footTraffic })}</p>
       <p className="mt-2 text-sm text-muted-foreground">{f.cats.map((c) => t(categoryLabel(c))).join(" · ")}</p>

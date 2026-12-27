@@ -56,7 +56,7 @@ function LiveGuide() {
           <p className="font-display text-xl font-bold">{t("Good to know")}</p>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
             <li><b>{t("Money is paid directly.")}</b> {t("Makers pay rent and deposits to the store owner, who confirms receipt on InRaf. Shoppers pay at the store's till; the store records each sale and pays the maker monthly. InRaf records every step but never holds rent or sales money, and takes no commission on sales.")}</li>
-            <li><b>{t("What InRaf charges.")}</b> {t("Shops list free. Makers pay InRaf a monthly service fee on each signed rental, shown in the offer before they accept; each maker's first rental is free.")}</li>
+            <li><b>{t("What InRaf charges.")}</b> {t("Listing and applying are free. Once a shelf is rented, the shop pays a flat monthly plan after its first 30 days, and the maker pays a placement fee shown in the offer before accepting. See Pricing for the amounts.")}</li>
             <li><b>{t("Signatures.")}</b> {t("The store owner issues a formal offer and the maker accepts it by typing their name; InRaf records the time and a fingerprint of the text. In some countries a certified electronic or paper signature may also be needed.")}</li>
             <li><b>{t("Tax.")}</b> {t("Tax rates shown are a guide; each side is responsible for its own taxes.")}</li>
             <li>{tj("{tokens} are a record of the right to use a shelf, not crypto or an investment.", { tokens: <b>{t("Tokens")}</b> })}</li>
@@ -104,7 +104,7 @@ function DemoGuide() {
           <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
             <li><b>{t("Not legal.")}</b> {t("Typed names are not electronic signatures; generated PDFs have no legal effect. Contract wording is a template.")}</li>
             <li><b>{t("No money moves.")}</b> {t("No payment provider, card fields, bank accounts or payouts. “SIMULATED-” references are not provider IDs.")}</li>
-            <li><b>{t("Illustrative tax & fees.")}</b> {t("Demo USD; percentages are examples, not tax or legal advice for any jurisdiction.")}</li>
+            <li><b>{t("Illustrative tax & fees.")}</b> {t("Demo euros; percentages are examples, not tax or legal advice for any jurisdiction.")}</li>
             <li>{tj("{tokens} are contractual shelf-use demo records, not crypto or investment assets.", { tokens: <b>{t("Tokens")}</b> })}</li>
             <li><b>{t("No security.")}</b> {t("No real authentication, roles or access control. Don't enter real personal, identity or bank data.")}</li>
             <li><b>{t("One browser only.")}</b> {t("Data is saved in this browser's localStorage. Other devices (e.g. a phone scanning a QR) see their own copy — there is no server and no multi-device sync. Open tabs refresh each other, and each action re-checks the latest saved state, but this is not production-safe concurrency.")}</li>

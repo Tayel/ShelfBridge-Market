@@ -7,7 +7,7 @@ import { compressPhoto } from "@/components/photos";
 import { actions } from "@/lib/actions";
 import { INCIDENT_TYPES, TASK_TYPES, caseIsOpen, holderOf } from "@/lib/ops";
 import { reservedQty, shelfLabel } from "@/lib/selectors";
-import { usd, type useStore } from "@/lib/store";
+import { eur, type useStore } from "@/lib/store";
 import { fmtDate, fmtTime } from "@/lib/util";
 import type { Delivery, OpsActor, OpsCase, State } from "@/lib/types";
 import { msg, t, tm } from "@/i18n";
@@ -86,7 +86,7 @@ export function CaseCard({ st, c, viewer, viewerName, act, pending, defaultOpen 
       {open && (
         <div className="mt-4 space-y-4 border-t border-border pt-4 text-sm">
           <p>{c.description}</p>
-          {(product || order || delivery) && <p className="text-xs text-muted-foreground">{product && <>{t("Product: {name} ({sku})", { name: product.name, sku: product.sku })} </>}{order && <>· {t("Order {ref}: {qty} × {product}, {amount}", { ref: order.ref, qty: order.qty, product: order.productName, amount: usd(order.subtotal) })} </>}{delivery && <>· {t("Delivery {ref}", { ref: delivery.ref })}</>}</p>}
+          {(product || order || delivery) && <p className="text-xs text-muted-foreground">{product && <>{t("Product: {name} ({sku})", { name: product.name, sku: product.sku })} </>}{order && <>· {t("Order {ref}: {qty} × {product}, {amount}", { ref: order.ref, qty: order.qty, product: order.productName, amount: eur(order.subtotal) })} </>}{delivery && <>· {t("Delivery {ref}", { ref: delivery.ref })}</>}</p>}
           {c.count && (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[360px] text-start text-xs" data-testid="count-table">

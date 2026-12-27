@@ -22,8 +22,9 @@ export const FINCRIME_OS_URL: string | null = import.meta.env.VITE_FINCRIME_OS_U
 
 /** Items with `feature` show only while that module is on (or to the InRaf team, who check modules before launch). */
 const MENU: { group: string; items: { href: string; label: string; feature?: FeatureKey }[] }[] = [
+  { group: "InRaf", items: [{ href: "/for-shops", label: msg("For shops") }, { href: "/for-makers", label: msg("For makers") }, { href: "/pricing", label: msg("Pricing") }, { href: "/faq", label: msg("Questions") }] },
   { group: msg("Store owner"), items: [{ href: "/owner-dashboard", label: msg("Owner portal") }, { href: "/start?as=owner", label: msg("List a new shop") }, { href: "/makers", label: msg("Find makers"), feature: "makerProfiles" }, { href: "/messages", label: msg("Messages"), feature: "messaging" }] },
-  { group: msg("Token holder"), items: [{ href: "/dashboard", label: msg("Holder portal") }, { href: "/start?as=holder", label: msg("Find a shelf") }, { href: "/saved", label: msg("Saved shelves") }] },
+  { group: msg("Token holder"), items: [{ href: "/dashboard", label: msg("Holder portal") }, { href: "/explore", label: msg("Find a shelf") }, { href: "/saved", label: msg("Saved shelves") }] },
   { group: msg("Customer"), items: [{ href: "/offers/expiring", label: msg("About to expire") }, { href: "/offers/flying", label: msg("About to fly") }, { href: "/scan", label: LIVE ? msg("Scan a shelf") : msg("Scan a shelf (demo QR)") }, { href: "/orders", label: msg("My orders & receipts") }, { href: "/support", label: msg("Help & refunds") }] },
   { group: msg("Platform"), items: [{ href: "/admin", label: msg("Admin console") }, { href: "/notifications", label: msg("Notifications") }, { href: "/guide", label: LIVE ? msg("How InRaf works") : msg("Demo guide & limits") }, { href: "/about", label: msg("About & contact") }, ...(FINCRIME_OS_URL ? [{ href: FINCRIME_OS_URL, label: "In-Raf FinCrime OS ↗" }] : [])] },
 ];
@@ -42,7 +43,7 @@ export function DemoBadge() {
   if (live) return null;
   return (
     <Link href="/guide" data-testid="badge-demo" title={t("Demo only. Nothing is real, no money moves.")}
-      className="hidden rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground ring-1 ring-amber-300/60 sm:inline-flex">
+      className="hidden rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground ring-1 ring-amber-300/60 whitespace-nowrap sm:inline-flex lg:hidden xl:inline-flex">
       {t("Demo · no real money")}
     </Link>
   );
@@ -79,9 +80,10 @@ function RoleSwitch() {
   return (
     <div className="ms-auto flex items-center gap-1.5">
       <LanguageSwitcher />
-      <DropdownMenu>
-        <DropdownMenuTrigger className="inline-flex items-center gap-1 rounded-full border border-dashed border-primary/50 px-3 py-1.5 text-xs font-semibold text-primary" data-testid="button-role-switch">
-          <span className="hidden text-muted-foreground sm:inline">{t("View as")}</span> {t(ROLE_LABEL[st.role])} <ChevronDown className="h-3.5 w-3.5" />
+      {/* Visitors on the live site have no portal yet, so there is nothing to switch between. */}
+      {(!session.live || session.me) && <DropdownMenu>
+        <DropdownMenuTrigger className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-primary/50 px-3 py-1.5 text-xs font-semibold text-primary" data-testid="button-role-switch">
+          <span className="hidden text-muted-foreground sm:inline lg:hidden 2xl:inline">{t("View as")}</span> {t(ROLE_LABEL[st.role])} <ChevronDown className="h-3.5 w-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64 rounded-2xl">
           <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{session.live ? t("Choose which side of InRaf to look at. What you can change depends on your account.") : t("Demo view selector — simulation, not a login or permission check.")}</DropdownMenuLabel>
@@ -91,7 +93,7 @@ function RoleSwitch() {
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
       <Link href="/notifications" aria-label={t("Notifications, {count} unread", { count: unread })} data-testid="link-notifications"
         className="relative rounded-full p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground">
         <Bell className="h-5 w-5" />
@@ -102,7 +104,7 @@ function RoleSwitch() {
         <DropdownMenuTrigger className="rounded-full p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground" aria-label={t("Menu")} data-testid="button-menu">
           <Menu className="h-5 w-5" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60 rounded-2xl">
+        <DropdownMenuContent align="end" className="max-h-[80vh] w-60 overflow-y-auto rounded-2xl">
           {MENU.map((g, gi) => (
             <div key={g.group}>
               {gi > 0 && <DropdownMenuSeparator />}
@@ -128,6 +130,9 @@ export function Shell({ children, title, back, wide }: { children: ReactNode; ti
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Logo />
           <DemoBadge />
+          <nav aria-label={t("Main")} className="ms-4 hidden items-center gap-5 text-sm font-medium lg:flex">
+            {([["/for-shops", t("For shops")], ["/for-makers", t("For makers")], ["/explore", t("Find a shelf")], ["/pricing", t("Pricing")]] as const).map(([h, l]) => <Link key={h} href={h} aria-current={loc === h ? "page" : undefined} className={`whitespace-nowrap transition hover:text-primary ${loc === h ? "text-primary" : ""}`}>{l}</Link>)}
+          </nav>
           <RoleSwitch />
         </div>
       </header>
@@ -141,8 +146,9 @@ export function Shell({ children, title, back, wide }: { children: ReactNode; ti
         {children}
       </motion.main>
       <footer className="border-t border-border/60 px-4 py-6 text-center text-xs text-muted-foreground">
-        {live ? t("Amounts in USD. Rent is paid directly to stores and shoppers pay at the store's till; InRaf records payments but never holds rent or sales money. Shops list free; makers pay InRaf a monthly service fee on signed rentals, and their first rental is free. Tax rates shown are a guide, not tax advice.") : t("Browser-only demo. Amounts in demo USD; tax and fees are illustrative, not advice for any jurisdiction.")}{live ? " " : ` ${t("No real payments, signatures, identity checks, email or SMS.")} `}
+        {live ? t("Amounts in euros. Rent is paid directly to stores and shoppers pay at the store's till; InRaf records payments but never holds rent or sales money. Tax rates shown are a guide, not tax advice.") : t("Browser-only demo. Amounts in demo euros; tax and fees are illustrative, not advice for any jurisdiction.")}{live ? " " : ` ${t("No real payments, signatures, identity checks, email or SMS.")} `}
         <Link href="/guide" className="underline" data-testid="link-footer-guide">{live ? t("How InRaf works") : t("Read the demo guide")}</Link>
+        {" · "}<Link href="/pricing" className="underline">{t("Pricing")}</Link>{" · "}<Link href="/faq" className="underline">{t("Questions")}</Link>{" · "}<Link href="/lisbon/rent-shelf-space" className="underline">{t("Lisbon guides")}</Link>
         {" · "}<Link href="/about" className="underline" data-testid="link-footer-about">{t("About & contact")}</Link>
         {" · "}<Link href="/terms" className="underline" data-testid="link-footer-terms">{t("Terms")}</Link>
         {" · "}<Link href="/privacy" className="underline" data-testid="link-footer-privacy">{t("Privacy")}</Link>

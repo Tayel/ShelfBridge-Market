@@ -17,7 +17,7 @@ const GOODS = ["#D95D39", "#5E6E58", "#E8B04B", "#C98B6B", "#7A6FB0", "#2F6F7E",
 
 export interface Hotspot {
   id: string; label: string; kind: ShelfType; dims: string;
-  /** Default units and monthly price per unit (USD); the owner can change both. */
+  /** Default units and monthly price per unit (EUR); the owner can change both. */
   units: number; price: number;
   x: number; y: number; w: number; h: number;
   hint: string;

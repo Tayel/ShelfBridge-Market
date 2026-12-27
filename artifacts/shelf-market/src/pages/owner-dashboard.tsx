@@ -8,11 +8,12 @@ import { Card, Empty, ErrorNote, Pill, ProductImage, SmallButton, Stat, Tabs, to
 import { msg, t, tj, tm } from "@/i18n";
 import { OwnerSalesReports } from "@/components/sales-reports";
 import { categoryLabel, countryName } from "@/lib/data";
-import { isMine, useSession, useStore, usd } from "@/lib/store";
+import { isMine, useSession, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { holderOf } from "@/lib/ops";
 import { CaseCard, DeliveryCard } from "@/components/store-ops";
+import { PlanInvoices, PlanPanel } from "@/components/plan-billing";
 import { ConfirmPaid, InvoiceNote, MakerSettlements, OFFLINE, ReturnDeposit, TillRefund, TillSale } from "@/components/money-offline";
 import { offerExpired, offerNeeded, caseIsOpen } from "@/lib/ops";
 import { awaitingVersion, contractStatus, executedVersion, expiresSoon, invoiceStatus, isExpired, isLowStock, lateFeeFor, shelfLabel, shopShareMoney, slotsOf } from "@/lib/selectors";
@@ -28,7 +29,7 @@ import type { Contract, Order, Shop, State } from "@/lib/types";
 type Tab = "overview" | "requests" | "products" | "orders" | "renters" | "shelves" | "money" | "analytics" | "stores";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: msg("Overview") }, { id: "requests", label: msg("Store requests") }, { id: "products", label: msg("Products & stock") }, { id: "orders", label: msg("Orders & sales") },
-  { id: "renters", label: msg("Renters & shoppers") }, { id: "shelves", label: msg("Shelves") }, { id: "money", label: msg("Money") },
+  { id: "renters", label: msg("Renters & shoppers") }, { id: "shelves", label: msg("Shelves") }, { id: "money", label: msg("Money & plan") },
   { id: "analytics", label: msg("Analytics") }, { id: "stores", label: msg("Store & settings") },
 ];
 const LEGACY_TABS: Record<string, Tab> = { todo: "overview", rent: "money" };
@@ -164,13 +165,13 @@ function useDerived(st: State, shops: Shop[]) {
       ...expectedDeliveries.map((x) => ({ text: x.expectedOn ? t("Delivery {ref} from {name} is on its way ({date}): confirm what arrives", { ref: x.ref, name: holderOf(st, x.holderId).name, date: fmtDate(x.expectedOn) }) : t("Delivery {ref} from {name} is on its way: confirm what arrives", { ref: x.ref, name: holderOf(st, x.holderId).name }), tab: "requests" as Tab, tone: "warn" as const })),
       ...awaiting.map((c) => {
         const v = awaitingVersion(c)!; const last = c.offers?.at(-1); const s = shopOf(c.shopId);
-        const offer = c.model === "consignment" ? t("consignment at {pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : s && v.snapshot.terms.monthlyRent !== s.price ? t("an offer of {rent}/mo (listed {listed})", { rent: usd(v.snapshot.terms.monthlyRent), listed: usd(s.price) }) : t("a rental at your listed price");
+        const offer = c.model === "consignment" ? t("consignment at {pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : s && v.snapshot.terms.monthlyRent !== s.price ? t("an offer of {rent}/mo (listed {listed})", { rent: eur(v.snapshot.terms.monthlyRent), listed: eur(s.price) }) : t("a rental at your listed price");
         const next = last?.by === "owner" ? t("waiting for their reply") : offerExpired(v) ? t("your offer expired: issue it again") : t("issue your formal offer");
         return { text: t("{name} wants {shelf}: {offer} — {next}", { name: holderOf(st, c.holderId).name, shelf: v.snapshot.shelf.label, offer, next }), tab: "overview" as Tab, href: `/contracts/${c.id}`, tone: "warn" as const };
       }),
       ...pendingProducts.map((l) => ({ text: t("Approve or reject {qty} × {product} from {name}", { qty: l.initialQty, product: l.name, name: holderOf(st, l.holderId).name }), tab: "products" as Tab, tone: "warn" as const })),
       ...expiredOnShelf.map((l) => ({ text: t("{product} is past its expiry date ({date}) with {count} on the shelf", { product: l.name, date: fmtDate(l.expiry!), count: l.available }), tab: "products" as Tab, tone: "bad" as const })),
-      ...overdue.map((i) => ({ text: t("Rent overdue: {label} ({amount})", { label: tm(i.label), amount: usd(i.total + lateFeeFor(st, i)) }), tab: "money" as Tab, href: `/contracts/${i.contractId}`, tone: "bad" as const })),
+      ...overdue.map((i) => ({ text: t("Rent overdue: {label} ({amount})", { label: tm(i.label), amount: eur(i.total + lateFeeFor(st, i)) }), tab: "money" as Tab, href: `/contracts/${i.contractId}`, tone: "bad" as const })),
       ...refundRequests.map((o) => ({ text: t("Refund requested on {ref} ({product}) — InRaf decides", { ref: o.ref, product: o.productName }), tab: "orders" as Tab, tone: "warn" as const })),
       ...renewals.map((c) => ({ text: t("{ref} ends {date} — renew or re-let the shelf", { ref: c.ref, date: fmtDate(executedVersion(c)!.snapshot.terms.end) }), tab: "overview" as Tab, href: `/contracts/${c.id}`, tone: "warn" as const })),
       ...shops.filter((s) => !s.seeded).flatMap((s) => [
@@ -201,8 +202,8 @@ function Overview({ st, d, setTab }: { st: State; d: D; setTab: (t: Tab) => void
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label={t("Shelves rented")} value={`${d.tokens.length} / ${d.totalShelves}`} sub={t("{pct}% taken · {count} active contract", { pct: occ, count: d.active.length }, "{pct}% taken · {count} active contracts")} to="shelves" testId="kpi-occupancy" />
-        <Kpi label={t("Rent collected")} value={usd(d.sumInv("paid"))} sub={t("{due} due now · {overdue} overdue · {upcoming} upcoming", { due: usd(d.dueNow), overdue: usd(d.sumInv("overdue")), upcoming: usd(d.upcoming) })} to="money" testId="kpi-rent" />
-        <Kpi label={t("Sales at your store, 30 days")} value={usd(gross30)} sub={t("{count} paid order · your share {share} to date", { count: d.last30.length, share: usd(d.share.earned) }, "{count} paid orders · your share {share} to date")} to="orders" testId="kpi-sales" />
+        <Kpi label={t("Rent collected")} value={eur(d.sumInv("paid"))} sub={t("{due} due now · {overdue} overdue · {upcoming} upcoming", { due: eur(d.dueNow), overdue: eur(d.sumInv("overdue")), upcoming: eur(d.upcoming) })} to="money" testId="kpi-rent" />
+        <Kpi label={t("Sales at your store, 30 days")} value={eur(gross30)} sub={t("{count} paid order · your share {share} to date", { count: d.last30.length, share: eur(d.share.earned) }, "{count} paid orders · your share {share} to date")} to="orders" testId="kpi-sales" />
         <Kpi label={t("On your shelves")} value={t("{count} unit", { count: units }, "{count} units")} sub={t("{count} product on sale · {pending} to approve", { count: d.onSale.length, pending: d.pendingProducts.length }, "{count} products on sale · {pending} to approve")} to="products" testId="kpi-stock" />
       </div>
 
@@ -306,7 +307,7 @@ function Products({ st, d, act, pending }: { st: State; d: D; act: Act; pending:
                   <tr key={l.id} className="border-t border-border align-top" data-testid={`row-product-${l.id}`}>
                     <td className="p-3"><div className="flex items-center gap-3"><ProductImage color={l.color} url={l.imageUrl} name={l.name} className="h-10 w-10" /><div><p className="font-medium">{l.name}</p><p className="text-xs text-muted-foreground">{t("{sku} · {category} · from {country}", { sku: l.sku, category: t(categoryLabel(l.category)), country: t(countryName(l.origin)) })}</p></div></div></td>
                     <td className="p-3 text-xs">{holderOf(st, l.holderId).name}<br /><span className="text-muted-foreground">{s.name} · {tok ? shelfLabel(s, tok.slot) : "—"}</span></td>
-                    <td className="p-3 tabular-nums">{usd(l.retail)}{l.wasPrice ? <span className="block text-xs text-muted-foreground line-through">{usd(l.wasPrice)}</span> : null}</td>
+                    <td className="p-3 tabular-nums">{eur(l.retail)}{l.wasPrice ? <span className="block text-xs text-muted-foreground line-through">{eur(l.wasPrice)}</span> : null}</td>
                     <td className="p-3 tabular-nums">{l.available} / {l.initialQty}{isLowStock(l) && <span className="block text-xs text-amber-700">{t("low")}</span>}</td>
                     <td className="p-3 tabular-nums">{l.sold} / {l.returned}</td>
                     <td className="p-3 text-xs">{l.expiry ? <span className={isExpired(l) ? "font-semibold text-destructive" : expiresSoon(l) ? "text-amber-700" : ""}>{fmtDate(l.expiry)} · {isExpired(l) ? t("expired") : t("{count} day", { count: daysUntil(l.expiry) }, "{count} days")}</span> : "—"}</td>
@@ -338,9 +339,9 @@ function Orders({ st, d, act, pending }: { st: State; d: D; act: Act; pending: b
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-4">
-        <Stat label={t("Paid orders")} value={String(d.captured.length)} sub={t("{amount} in product sales", { amount: usd(gross) })} testId="stat-paid-orders" />
-        <Stat label={t("Your share of sales")} value={usd(d.share.earned)} sub={t("only on share-of-sales or consignment contracts")} />
-        <Stat label={t("Refunded")} value={String(refunded.length)} sub={usd(round2(refunded.reduce((a, o) => a + o.subtotal, 0)))} />
+        <Stat label={t("Paid orders")} value={String(d.captured.length)} sub={t("{amount} in product sales", { amount: eur(gross) })} testId="stat-paid-orders" />
+        <Stat label={t("Your share of sales")} value={eur(d.share.earned)} sub={t("only on share-of-sales or consignment contracts")} />
+        <Stat label={t("Refunded")} value={String(refunded.length)} sub={eur(round2(refunded.reduce((a, o) => a + o.subtotal, 0)))} />
         <Stat label={t("Refunds waiting")} value={String(d.refundRequests.length)} sub={OFFLINE ? t("you refund till sales yourself") : t("InRaf decides refunds")} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -359,8 +360,8 @@ function Orders({ st, d, act, pending }: { st: State; d: D; act: Act; pending: b
                   <td className="p-3"><p className="font-medium">{o.ref}</p><p className="text-xs text-muted-foreground">{fmtDate(when(o))} · {d.shopOf(o.shopId)?.name}</p></td>
                   <td className="p-3">{o.productName}<p className="text-xs text-muted-foreground">{holderOf(st, o.holderId).name}</p></td>
                   <td className="p-3 tabular-nums">{o.qty}</td>
-                  <td className="p-3 tabular-nums">{usd(o.subtotal)}</td>
-                  <td className="p-3 tabular-nums">{o.shopShare ? `${usd(o.payment === "refunded" ? 0 : o.shopShare)} (${o.sharePct}%)` : "—"}</td>
+                  <td className="p-3 tabular-nums">{eur(o.subtotal)}</td>
+                  <td className="p-3 tabular-nums">{o.shopShare ? `${eur(o.payment === "refunded" ? 0 : o.shopShare)} (${o.sharePct}%)` : "—"}</td>
                   <td className="p-3"><StatusPill s={o.payment} /></td>
                   <td className="p-3">{o.refund ? <StatusPill s={o.refund.status} /> : OFFLINE ? <TillRefund o={o} act={act} pending={pending} /> : "—"}</td>
                 </tr>
@@ -398,8 +399,8 @@ function Renters({ st, d }: { st: State; d: D }) {
                       <td className="p-3"><p className="font-medium">{m.name}</p><p className="text-xs text-muted-foreground">{t(m.kind)}{m.country ? ` · ${t(countryName(m.country))}` : ""}</p></td>
                       <td className="p-3 text-xs">{cs.map((c) => <span key={c.id} className="me-1 inline-block"><StatusPill s={contractStatus(c)} /></span>)}</td>
                       <td className="p-3 tabular-nums">{d.tokens.filter((x) => x.holderId === h).length}</td>
-                      <td className="p-3 tabular-nums">{usd(rentPaid)}</td>
-                      <td className="p-3 tabular-nums">{sales.length} · {usd(round2(sales.reduce((a, o) => a + o.subtotal, 0)))}</td>
+                      <td className="p-3 tabular-nums">{eur(rentPaid)}</td>
+                      <td className="p-3 tabular-nums">{sales.length} · {eur(round2(sales.reduce((a, o) => a + o.subtotal, 0)))}</td>
                       <td className="p-3">{latest && <Link href={`/contracts/${latest.id}`} className="text-sm text-primary underline">{t("Contract")}</Link>}</td>
                     </tr>
                   );
@@ -416,7 +417,7 @@ function Renters({ st, d }: { st: State; d: D }) {
           <Card className="mt-3 overflow-x-auto p-0">
             <table className="w-full min-w-[480px] text-start text-sm" data-testid="table-shoppers">
               <thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="p-3">{t("Customer")}</th><th className="p-3">{t("Orders")}</th><th className="p-3">{t("Spent")}</th><th className="p-3">{t("Last order")}</th></tr></thead>
-              <tbody>{[...shoppers.entries()].sort((a, b) => b[1].spent - a[1].spent).map(([k, x]) => <tr key={k} className="border-t border-border"><td className="p-3">{tm(k)}</td><td className="p-3 tabular-nums">{x.orders}</td><td className="p-3 tabular-nums">{usd(x.spent)}</td><td className="p-3">{fmtDate(x.last)}</td></tr>)}</tbody>
+              <tbody>{[...shoppers.entries()].sort((a, b) => b[1].spent - a[1].spent).map(([k, x]) => <tr key={k} className="border-t border-border"><td className="p-3">{tm(k)}</td><td className="p-3 tabular-nums">{x.orders}</td><td className="p-3 tabular-nums">{eur(x.spent)}</td><td className="p-3">{fmtDate(x.last)}</td></tr>)}</tbody>
             </table>
           </Card>
         )}
@@ -470,25 +471,27 @@ function Money({ st, d, act, pending }: { st: State; d: D; act: Act; pending: bo
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat label={t("Rent collected")} value={usd(round2(d.sumInv("paid") - deposits))} testId="text-earnings" />
-        <Stat label={t("Deposits held")} value={usd(deposits)} sub={t("returned to makers at the end")} />
-        <Stat label={t("Due now")} value={usd(d.dueNow)} sub={t("{amount} more scheduled later in the term", { amount: usd(d.upcoming) })} />
-        <Stat label={t("Overdue (+ late fees)")} value={usd(d.sumInv("overdue"))} />
-        <Stat label={t("Share of sales")} value={usd(d.share.earned)} sub={t("{amount} settled to you", { amount: usd(d.share.settled) })} testId="text-share-earned" />
+        <Stat label={t("Rent collected")} value={eur(round2(d.sumInv("paid") - deposits))} testId="text-earnings" />
+        <Stat label={t("Deposits held")} value={eur(deposits)} sub={t("returned to makers at the end")} />
+        <Stat label={t("Due now")} value={eur(d.dueNow)} sub={t("{amount} more scheduled later in the term", { amount: eur(d.upcoming) })} />
+        <Stat label={t("Overdue (+ late fees)")} value={eur(d.sumInv("overdue"))} />
+        <Stat label={t("Share of sales")} value={eur(d.share.earned)} sub={t("{amount} settled to you", { amount: eur(d.share.settled) })} testId="text-share-earned" />
       </div>
       {OFFLINE && <Card><MakerSettlements st={st} shopIds={d.ids} act={act} pending={pending} /></Card>}
-      <p className="text-xs text-muted-foreground">{OFFLINE ? t("InRaf doesn't take or hold any money and charges no fee on rent or sales. Renters pay you directly; confirm each payment when it arrives so they get a receipt.") : t("InRaf doesn't charge you a fee on rent: its commission is taken from makers' product sales. Payments are simulated today: no money moves yet.")}</p>
+      <p className="text-xs text-muted-foreground">{OFFLINE ? t("InRaf doesn't hold your money and takes nothing from rent or sales. Renters pay you directly; confirm each payment when it arrives so they get a receipt.") : t("InRaf takes nothing from rent. Payments are simulated in this demo: no money moves.")}</p>
       <Card className="overflow-x-auto p-0">
         <div className="flex items-center justify-between p-3"><p className="font-semibold">{t("Rent and deposit invoices")}</p><SmallButton onClick={exportCsv} disabled={rows.length === 0} testId="button-export-rent"><Download className="h-4 w-4" />{t("Export CSV")}</SmallButton></div>
         {rows.length === 0 ? <p className="px-3 pb-4 text-sm text-muted-foreground">{t("No rent schedule yet: it starts when a contract becomes active.")}</p> : (
           <table className="w-full min-w-[640px] text-start text-sm" data-testid="table-invoices">
             <thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="p-3">{t("Invoice")}</th><th className="p-3">{t("Maker")}</th><th className="p-3">{t("Due")}</th><th className="p-3">{t("Total")}</th><th className="p-3">{t("Status")}</th></tr></thead>
             <tbody>{rows.map((i) => { const c = d.contracts.find((x) => x.id === i.contractId)!; return (
-              <tr key={i.id} className="border-t border-border"><td className="p-3"><Link href={`/contracts/${c.id}`} className="hover:underline">{c.ref} · {tm(i.label)}</Link><p className="text-xs text-muted-foreground">{i.ref}{i.receiptRef ? ` · ${t("receipt {ref}", { ref: i.receiptRef })}` : ""}</p>{OFFLINE && <InvoiceNote inv={i} />}</td><td className="p-3">{holderOf(st, c.holderId).name}</td><td className="p-3">{fmtDate(i.dueDate)}</td><td className="p-3 tabular-nums">{usd(i.total)}</td><td className="p-3"><StatusPill s={invoiceStatus(i)} />{OFFLINE && <div className="mt-1 flex flex-wrap gap-1"><ConfirmPaid inv={i} act={act} pending={pending} /><ReturnDeposit inv={i} ended={!!c.terminatedAt || (executedVersion(c)?.snapshot.terms.end ?? "9999") <= today()} act={act} pending={pending} /></div>}</td></tr>
+              <tr key={i.id} className="border-t border-border"><td className="p-3"><Link href={`/contracts/${c.id}`} className="hover:underline">{c.ref} · {tm(i.label)}</Link><p className="text-xs text-muted-foreground">{i.ref}{i.receiptRef ? ` · ${t("receipt {ref}", { ref: i.receiptRef })}` : ""}</p>{OFFLINE && <InvoiceNote inv={i} />}</td><td className="p-3">{holderOf(st, c.holderId).name}</td><td className="p-3">{fmtDate(i.dueDate)}</td><td className="p-3 tabular-nums">{eur(i.total)}</td><td className="p-3"><StatusPill s={invoiceStatus(i)} />{OFFLINE && <div className="mt-1 flex flex-wrap gap-1"><ConfirmPaid inv={i} act={act} pending={pending} /><ReturnDeposit inv={i} ended={!!c.terminatedAt || (executedVersion(c)?.snapshot.terms.end ?? "9999") <= today()} act={act} pending={pending} /></div>}</td></tr>
             ); })}</tbody>
           </table>
         )}
       </Card>
+      <PlanPanel st={st} shops={d.shops} act={act} pending={pending} />
+      <Card testId="card-plan-invoices"><h3 className="font-display text-lg font-bold">{t("Plan invoices")}</h3><PlanInvoices st={st} rows={st.planInvoices.filter((f) => d.ids.has(f.shopId))} viewer="owner" act={act} pending={pending} /></Card>
     </div>
   );
 }
@@ -508,7 +511,7 @@ function Analytics({ d }: { d: D }) {
         <p className="flex items-center gap-2 font-display text-lg font-bold"><BarChart3 className="h-5 w-5 text-primary" />{t("Product sales at your store, last 30 days")}</p>
         {byDay.every((v) => v === 0) ? <p className="mt-2 text-sm text-muted-foreground">{t("No paid sales in the last 30 days.")}</p> : (
           <svg viewBox="0 0 600 160" className="mt-4 max-h-56 w-full" role="img" aria-label={t("Daily product sales, last 30 days")}>
-            {byDay.map((v, i) => <rect key={i} x={i * 20 + 2} y={140 - (v / max) * 130} width={16} height={(v / max) * 130} rx={3} className="fill-primary"><title>{`${fmtDate(days[i])}: ${usd(v)}`}</title></rect>)}
+            {byDay.map((v, i) => <rect key={i} x={i * 20 + 2} y={140 - (v / max) * 130} width={16} height={(v / max) * 130} rx={3} className="fill-primary"><title>{`${fmtDate(days[i])}: ${eur(v)}`}</title></rect>)}
             <line x1={0} y1={140.5} x2={600} y2={140.5} className="stroke-border" />
             <text x={0} y={156} fontSize={8} className="fill-muted-foreground">{fmtDate(days[0])}</text>
             <text x={600} y={156} textAnchor="end" fontSize={8} className="fill-muted-foreground">{t("today")}</text>
@@ -519,14 +522,14 @@ function Analytics({ d }: { d: D }) {
         <Card>
           <p className="font-display text-lg font-bold">{t("Best-selling products")}</p>
           {top.size === 0 ? <p className="mt-2 text-sm text-muted-foreground">{t("No paid sales yet.")}</p> : (
-            <ol className="mt-3 space-y-2 text-sm">{[...top.values()].sort((a, b) => b.sales - a.sales).slice(0, 8).map((p, i) => <li key={i} className="flex justify-between gap-3"><span>{i + 1}. {p.name}</span><span className="tabular-nums text-muted-foreground">{t("{count} sold · {amount}", { count: p.qty, amount: usd(p.sales) })}</span></li>)}</ol>
+            <ol className="mt-3 space-y-2 text-sm">{[...top.values()].sort((a, b) => b.sales - a.sales).slice(0, 8).map((p, i) => <li key={i} className="flex justify-between gap-3"><span>{i + 1}. {p.name}</span><span className="tabular-nums text-muted-foreground">{t("{count} sold · {amount}", { count: p.qty, amount: eur(p.sales) })}</span></li>)}</ol>
           )}
         </Card>
         <Card>
           <p className="font-display text-lg font-bold">{t("Store performance")}</p>
           <table className="mt-3 w-full text-start text-sm">
             <thead className="text-xs text-muted-foreground"><tr><th className="py-1">{t("Store")}</th><th className="py-1">{t("Shelves taken")}</th><th className="py-1">{t("Paid orders")}</th><th className="py-1">{t("Sales")}</th></tr></thead>
-            <tbody>{d.shops.map((s) => { const os = d.captured.filter((o) => o.shopId === s.id); return <tr key={s.id} className="border-t border-border"><td className="py-1.5">{s.name}</td><td className="py-1.5 tabular-nums">{d.tokens.filter((x) => x.shopId === s.id).length}/{slotsOf(s)}</td><td className="py-1.5 tabular-nums">{os.length}</td><td className="py-1.5 tabular-nums">{usd(round2(os.reduce((a, o) => a + o.subtotal, 0)))}</td></tr>; })}</tbody>
+            <tbody>{d.shops.map((s) => { const os = d.captured.filter((o) => o.shopId === s.id); return <tr key={s.id} className="border-t border-border"><td className="py-1.5">{s.name}</td><td className="py-1.5 tabular-nums">{d.tokens.filter((x) => x.shopId === s.id).length}/{slotsOf(s)}</td><td className="py-1.5 tabular-nums">{os.length}</td><td className="py-1.5 tabular-nums">{eur(round2(os.reduce((a, o) => a + o.subtotal, 0)))}</td></tr>; })}</tbody>
           </table>
           <p className="mt-3 text-xs text-muted-foreground">{issued.length ? t("Rent invoices paid, of those already due: {paid} of {total} ({pct}%).", { paid: collected, total: issued.length, pct: Math.round((collected / issued.length) * 100) }) : t("Rent invoices paid, of those already due: {paid} of {total}.", { paid: collected, total: issued.length })}</p>
         </Card>
@@ -553,7 +556,7 @@ function Stores({ st, d, act, session }: { st: State; d: D; act: Act; session: R
                 <div>
                   <p className="font-display text-xl font-bold">{s.name}</p>
                   <p className="text-sm text-muted-foreground">{s.address || `${s.location}, ${s.city}`}, {t(countryName(s.country))}</p>
-                  <p className="text-sm text-muted-foreground">{s.hours ? t("Open {hours}", { hours: s.hours }) : t("Opening hours not set")} · {t("{price}/mo per shelf", { price: usd(s.price) })} · {t("min {count} month", { count: s.terms.months }, "min {count} months")}</p>
+                  <p className="text-sm text-muted-foreground">{s.hours ? t("Open {hours}", { hours: s.hours }) : t("Opening hours not set")} · {t("{price}/mo per shelf", { price: eur(s.price) })} · {t("min {count} month", { count: s.terms.months }, "min {count} months")}</p>
                   <div className="mt-1 flex gap-2"><Pill testId={`status-store-${s.id}`} tone={toneFor(s.status)}>{t(s.status)}</Pill>{s.seeded && <Pill tone="mute">{t("sample")}</Pill>}</div>
                   {s.statusNote && <p className="mt-1 text-xs text-muted-foreground">{s.statusNote}</p>}
                 </div>
@@ -569,7 +572,7 @@ function Stores({ st, d, act, session }: { st: State; d: D; act: Act; session: R
               <ul className="mt-3 grid gap-1 text-sm sm:grid-cols-2" data-testid={`checklist-${s.id}`}>
                 {checks.map(([ok, l]) => <li key={l} className={`flex items-center gap-1.5 ${ok ? "" : "text-muted-foreground"}`}>{ok ? <Check className="h-4 w-4 text-primary" /> : <X className="h-4 w-4" />}{l}</li>)}
               </ul>
-              <p className="mt-3 text-xs text-muted-foreground">{t("Rental terms: {deposit} · {notice} days' notice · late fee {pct}% after {grace} days · {booking}.", { deposit: s.terms.deposit ? t("{amount} deposit", { amount: usd(s.terms.deposit) }) : t("no deposit"), notice: s.terms.noticeDays ?? 30, pct: s.terms.lateFeePct, grace: s.terms.graceDays, booking: s.listing.instantBook ? t("instant book on") : t("requests need your OK") })}</p>
+              <p className="mt-3 text-xs text-muted-foreground">{t("Rental terms: {deposit} · {notice} days' notice · late fee {pct}% after {grace} days · {booking}.", { deposit: s.terms.deposit ? t("{amount} deposit", { amount: eur(s.terms.deposit) }) : t("no deposit"), notice: s.terms.noticeDays ?? 30, pct: s.terms.lateFeePct, grace: s.terms.graceDays, booking: s.listing.instantBook ? t("instant book on") : t("requests need your OK") })}</p>
             </Card>
           );
         })}

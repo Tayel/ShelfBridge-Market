@@ -56,3 +56,29 @@ so nobody is asked to agree again; only the "last updated" date moved to 3 Decem
 8. **Analytics without consent.** Is cookieless, aggregate analytics on legitimate interest acceptable in each
    country (in particular under the ePrivacy rules in Hungary and Portugal, and KVKK), or is a consent banner needed?
 9. **Version.** Is updating the date without asking everyone to agree again enough for this change?
+
+## Addendum, 27 December 2026: new pricing, euros and launch sign-ups
+
+Terms version `2026-12-27.1` (people are asked to agree again). Agreement template edition 4, in euros.
+
+| Change | Where |
+|---|---|
+| Shops pay a monthly plan (€19 / €39 / €69) after 30 free days, only while a shelf is rented; makers pay 10% of the rent, at least €4, on every rental | Terms §3, pricing page, owner's screen before an offer is issued |
+| A shop's price changes only if it changes plan or after 60 days' notice | Terms §3 |
+| Agreements accepted before this date keep their terms and don't start a plan | Terms §3 |
+| New sign-up form at `/join`: name, email, business, area, notes, how they heard; kept 12 months; IP address kept for abuse limits | Privacy §2 |
+| Possible card payments through Stripe (off today) | `docs/PAYMENTS.md`; Stripe must be added to the provider list before it is switched on |
+
+Questions for a Portuguese lawyer and accountant, before the first paid rental:
+
+10. **Nature of the shelf agreement.** Is it a licence to use space, a service, or a lease (*arrendamento*)? The
+    Portuguese translation of the Terms uses "arrendamento" while the site says "aluguer". Which is right, and does the shop need its landlord's consent?
+11. **VAT.** Rate and treatment for the shop plan, the placement fee, the shelf rent, and sales made at the shop's till for the maker.
+12. **Invoicing.** Certified invoicing software, invoice communication to the tax authority, and who invoices the shopper.
+13. **Platform duties.** Do DAC7 reporting, the platform-to-business regulation (EU) 2019/1150 and the trader checks of
+    the Digital Services Act apply, and from what size?
+14. **Product rules.** General product safety, labelling for textiles, cosmetics and food, and who is responsible on the shelf.
+15. **Consumers.** Complaints book (*livro de reclamações*, paper and electronic), returns, and price display.
+16. **Price notice.** The Terms say 60 days' notice for a new price. Should they also say that the shop may leave
+    before the new price starts, and that the old price applies until then?
+17. **Sign-up form.** Consent wording, the 12-month period and keeping the IP address.

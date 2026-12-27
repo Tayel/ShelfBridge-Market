@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { Card, Empty, ErrorNote, Modal, Notice, Pill, ProductImage, SmallButton, Field, inputCls } from "@/components/kit";
 import { ShelfQr } from "@/components/qr";
 import { OfferPill } from "@/components/offer-bits";
-import { LIVE, useStore, usd } from "@/lib/store";
+import { LIVE, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { contractOfToken, contractStatus, expiresSoon, isExpired, isLowStock, reservedQty, shelfBlockReason, shelfLabel, shelfUnits } from "@/lib/selectors";
@@ -76,7 +76,7 @@ export default function ShelfPage() {
                       {expiresSoon(l) && <Pill tone="warn"><Clock className="h-3 w-3" />{t("expires {date}", { date: fmtDate(l.expiry) })}</Pill>}
                       {isExpired(l) && <Pill tone="bad"><AlertTriangle className="h-3 w-3" />{t("expired")}</Pill>}
                     </div>
-                    <p className="text-xs text-muted-foreground">{l.sku} · {t("batch {batch}", { batch: l.batch || "—" })} · {usd(l.retail)}{l.offer === "expiring" && l.wasPrice ? ` ${t("(usually {amount})", { amount: usd(l.wasPrice) })}` : ""} + {t("{rate}% tax*", { rate: l.taxRate })}</p>
+                    <p className="text-xs text-muted-foreground">{l.sku} · {t("batch {batch}", { batch: l.batch || "—" })} · {eur(l.retail)}{l.offer === "expiring" && l.wasPrice ? ` ${t("(usually {amount})", { amount: eur(l.wasPrice) })}` : ""} + {t("{rate}% tax*", { rate: l.taxRate })}</p>
                     <div className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
                       <div><p className="text-muted-foreground">{t("Initial")}</p><p className="font-semibold tabular-nums">{l.initialQty}</p></div>
                       <div><p className="text-muted-foreground">{t("Sold")}</p><p className="font-semibold tabular-nums" data-testid={`text-sold-${l.id}`}>{l.sold}</p></div>
@@ -112,7 +112,7 @@ export default function ShelfPage() {
             <dl className="mt-2 grid grid-cols-2 gap-y-1 text-sm">
               <dt className="text-muted-foreground">{t("Size")}</dt><dd>{t("{w}×{h}×{d} cm", { w: shop.shelf.widthCm, h: shop.shelf.heightCm, d: shop.shelf.depthCm })}</dd>
               <dt className="text-muted-foreground">{t("Capacity")}</dt><dd>{t("{count} units", { count: shop.shelf.capacity })}</dd>
-              <dt className="text-muted-foreground">{t("Rent")}</dt><dd>{t("{amount}/mo", { amount: usd(token.rent) })}</dd>
+              <dt className="text-muted-foreground">{t("Rent")}</dt><dd>{t("{amount}/mo", { amount: eur(token.rent) })}</dd>
               <dt className="text-muted-foreground">{t("Where")}</dt><dd>{shop.floorNote}</dd>
             </dl>
           </Card>

@@ -7,7 +7,7 @@ import { ShelfArt } from "@/components/shelf-art";
 import { ErrorNote } from "@/components/kit";
 import { COUNTRIES, PRODUCTS, countryName } from "@/lib/data";
 import { runChecks, firstBlocker } from "@/lib/checks";
-import { LIVE, useStore, usd } from "@/lib/store";
+import { LIVE, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { contractOfToken, contractStatus, shelfUnits } from "@/lib/selectors";
@@ -79,7 +79,7 @@ export default function Stock() {
           <Tile key={p.id} selected={pid === p.id} disabled={!!block} onClick={() => { setPid(p.id); setQty(Math.min(12, free)); setStep(2); }} testId={`tile-product-${p.id}`}>
             <ShelfArt tiers={1} hue={20} fill={[p.color]} className="h-12 w-full" />
             <span className="font-medium">{p.name}</span>
-            <span className="text-xs text-muted-foreground">{t("{amount} wholesale", { amount: usd(p.unitCost) })}</span>
+            <span className="text-xs text-muted-foreground">{t("{amount} wholesale", { amount: eur(p.unitCost) })}</span>
             {block && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground" data-testid={`reason-${p.id}`}><ShieldAlert className="h-3 w-3" />{block.note}</span>}
           </Tile>
         );
@@ -92,7 +92,7 @@ export default function Stock() {
         <span className="font-display w-24 text-center text-5xl font-bold tabular-nums" data-testid="text-qty">{qty}</span>
         <button aria-label={t("More")} onClick={() => setQty(Math.min(free, qty + 1))} className="grid h-12 w-12 place-items-center rounded-full border border-border active:scale-90" data-testid="button-qty-inc"><Plus className="h-4 w-4" /></button>
       </div>
-      <p className="text-muted-foreground">{t("{amount} wholesale · {count} units of capacity free", { amount: product ? usd(product.unitCost * qty) : "", count: free })}</p>
+      <p className="text-muted-foreground">{t("{amount} wholesale · {count} units of capacity free", { amount: product ? eur(product.unitCost * qty) : "", count: free })}</p>
       {product?.expiry && <p className="inline-flex items-center gap-1 text-sm text-muted-foreground"><Clock className="h-4 w-4" />{t("Batch expires {date}", { date: fmtDate(product.expiry) })}</p>}
     </div>,
     <div key="3" className="mx-auto max-w-md">

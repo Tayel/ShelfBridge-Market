@@ -1,21 +1,25 @@
 /**
- * InRaf's Phase 0 revenue model. Shops list free and makers browse free. When a rental is signed, the maker (Token
- * Holder) pays InRaf a monthly service fee: a percentage of the monthly rent with a minimum. Each maker's first rental
- * on InRaf has no fee. The fee is InRaf's own charge, set out in the offer before acceptance and invoiced separately
- * from the rent, which still goes directly to the shop. The InRaf team can change the percentage, the minimum and the
- * first-rental rule in the admin console; a change applies to new requests only, never to an offer already made.
+ * InRaf's placement fee. Makers browse and apply free. When a rental is signed, the maker (Token Holder) pays InRaf a
+ * monthly fee: a percentage of the monthly rent with a minimum. It is InRaf's own charge, set out in the offer before
+ * acceptance and invoiced separately from the rent, which goes directly to the shop. The InRaf team can change the
+ * percentage, the minimum and an optional "first rental free" offer in the admin console; a change applies to new
+ * requests only, never to an offer already made. The shop's side of the model is in src/lib/plans.ts.
+ *
+ * Why 10% and not 5–8%: 5% of a EUR 55 shelf is EUR 2.75 a month, less than one support message costs. Why no free
+ * first rental by default: most makers will only ever have one or two, so it gave away most of the income.
  */
 import type { Contract, PlatformPricing, ServiceFeeTerms, State } from "./types";
 import { round2 } from "./util";
 import { t } from "../i18n/core";
 
-/** Amounts are in USD like every amount on InRaf. USD 6 is about EUR 5. */
-export const DEFAULT_PRICING: PlatformPricing = { feePct: 8, minMonthly: 6, firstContractFree: true };
+/** Amounts are in EUR like every amount on InRaf. */
+export const PRICING_EDITION = 2;
+export const DEFAULT_PRICING: PlatformPricing = { feePct: 10, minMonthly: 4, firstContractFree: false, edition: PRICING_EDITION };
 /** The range the admin console accepts, so a typo can't publish a 90% fee. */
 export const FEE_PCT_RANGE = [0, 20] as const;
 export const MIN_FEE_RANGE = [0, 50] as const;
 
-export const pricingOf = (s: Pick<State, "pricing">): PlatformPricing => ({ ...DEFAULT_PRICING, ...(s.pricing ?? {}) });
+export const pricingOf = (s: Pick<State, "pricing">): PlatformPricing => ({ ...DEFAULT_PRICING, ...(s.pricing?.edition === PRICING_EDITION ? s.pricing : {}) });
 
 /** Monthly fee for a rent under these settings: the percentage of the rent, never below the minimum. */
 export const monthlyFee = (rent: number, pct: number, min: number) => round2(Math.max((Math.max(0, rent) * pct) / 100, min));

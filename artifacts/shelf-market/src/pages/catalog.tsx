@@ -5,7 +5,7 @@ import { ArrowLeft, Check, CreditCard, Minus, Plus, Smartphone, X } from "lucide
 import { Shell, PrimaryButton, GhostButton } from "@/components/shell";
 import { Card, Empty, ErrorNote, Notice, ProductImage } from "@/components/kit";
 import { OfferNote } from "@/components/offer-bits";
-import { LIVE, useStore, usd } from "@/lib/store";
+import { LIVE, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { listingBlockReason, reservedQty, shelfBlockReason, shelfLabel } from "@/lib/selectors";
@@ -93,8 +93,8 @@ export default function Catalog() {
                         {x.offer && <OfferNote l={x} />}
                       </div>
                       <span className="flex flex-col items-end">
-                        <span className="font-display text-lg font-bold tabular-nums">{usd(x.retail)}</span>
-                        {x.offer === "expiring" && x.wasPrice && <span className="text-xs text-muted-foreground line-through tabular-nums">{usd(x.wasPrice)}</span>}
+                        <span className="font-display text-lg font-bold tabular-nums">{eur(x.retail)}</span>
+                        {x.offer === "expiring" && x.wasPrice && <span className="text-xs text-muted-foreground line-through tabular-nums">{eur(x.wasPrice)}</span>}
                       </span>
                     </button>
                   );
@@ -114,7 +114,7 @@ export default function Catalog() {
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">{t("{count} available", { count: free })}</p>
                 <div className="mt-6 flex flex-col gap-2">
-                  <PrimaryButton disabled={free < 1} onClick={() => setStep("review")} data-testid="button-review">{t("Review · {amount}", { amount: usd(subtotal) })}</PrimaryButton>
+                  <PrimaryButton disabled={free < 1} onClick={() => setStep("review")} data-testid="button-review">{t("Review · {amount}", { amount: eur(subtotal) })}</PrimaryButton>
                   <GhostButton onClick={() => setStep("browse")} data-testid="button-back-browse"><ArrowLeft className="h-4 w-4" />{t("Back")}</GhostButton>
                 </div>
               </Card>
@@ -124,9 +124,9 @@ export default function Catalog() {
               <Card testId="card-pay-at-till">
                 <p className="font-display text-xl font-bold">{t("Pay at the till")}</p>
                 <dl className="mt-3 space-y-1.5 text-sm" data-testid="list-totals">
-                  <div className="flex justify-between"><dt>{qty} × {l.name}</dt><dd className="tabular-nums">{usd(subtotal)}</dd></div>
-                  <div className="flex justify-between text-muted-foreground"><dt>{t("Tax {rate}% (where it applies)", { rate: l.taxRate })}</dt><dd className="tabular-nums">{usd(tax)}</dd></div>
-                  <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold"><dt>{t("To pay")}</dt><dd className="tabular-nums" data-testid="text-total">{usd(round2(subtotal + tax))}</dd></div>
+                  <div className="flex justify-between"><dt>{qty} × {l.name}</dt><dd className="tabular-nums">{eur(subtotal)}</dd></div>
+                  <div className="flex justify-between text-muted-foreground"><dt>{t("Tax {rate}% (where it applies)", { rate: l.taxRate })}</dt><dd className="tabular-nums">{eur(tax)}</dd></div>
+                  <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold"><dt>{t("To pay")}</dt><dd className="tabular-nums" data-testid="text-total">{eur(round2(subtotal + tax))}</dd></div>
                 </dl>
                 <p className="mt-3 rounded-2xl bg-muted p-3 text-sm">{tj("Take the product to the counter at {shop} and pay there. Show this screen if it helps: product {sku}, {units}. Online payment on InRaf isn't open yet.", { shop: <b>{shop.name}</b>, sku: <b>{l.sku}</b>, units: t("{count} unit", { count: qty }, "{count} units") })}</p>
                 <p className="mt-2 text-xs text-muted-foreground">{t("Sold by the maker renting this shelf; {shop} takes the payment and records the sale for them. For returns, ask the store.", { shop: shop.name })}</p>
@@ -137,12 +137,12 @@ export default function Catalog() {
               <Card>
                 <p className="font-display text-xl font-bold">{t("Review")}</p>
                 <dl className="mt-3 space-y-1.5 text-sm" data-testid="list-totals">
-                  <div className="flex justify-between"><dt>{qty} × {l.name}</dt><dd className="tabular-nums">{usd(subtotal)}</dd></div>
-                  <div className="flex justify-between text-muted-foreground"><dt>{t("Tax {rate}% (illustrative)", { rate: l.taxRate })}</dt><dd className="tabular-nums">{usd(tax)}</dd></div>
-                  <div className="flex justify-between text-muted-foreground"><dt>{t("Platform service fee (disclosed)")}</dt><dd className="tabular-nums">{usd(CUSTOMER_SERVICE_FEE)}</dd></div>
-                  <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold"><dt>{t("Total")}</dt><dd className="tabular-nums" data-testid="text-total">{usd(total)}</dd></div>
+                  <div className="flex justify-between"><dt>{qty} × {l.name}</dt><dd className="tabular-nums">{eur(subtotal)}</dd></div>
+                  <div className="flex justify-between text-muted-foreground"><dt>{t("Tax {rate}% (illustrative)", { rate: l.taxRate })}</dt><dd className="tabular-nums">{eur(tax)}</dd></div>
+                  <div className="flex justify-between text-muted-foreground"><dt>{t("Platform service fee (disclosed)")}</dt><dd className="tabular-nums">{eur(CUSTOMER_SERVICE_FEE)}</dd></div>
+                  <div className="flex justify-between border-t border-border pt-2 font-display text-lg font-bold"><dt>{t("Total")}</dt><dd className="tabular-nums" data-testid="text-total">{eur(total)}</dd></div>
                 </dl>
-                <p className="mt-2 text-xs text-muted-foreground">{t("Sold by the token holder of this shelf, not by {shop}.", { shop: shop.name })} {LIVE ? t("USD. Payment is simulated: you won't be charged.") : t("Demo USD.")}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t("Sold by the token holder of this shelf, not by {shop}.", { shop: shop.name })} {LIVE ? t("Euros. Payment is simulated: you won't be charged.") : t("Demo euros.")}</p>
                 {!LIVE && <label className="mt-4 flex items-center gap-2 rounded-2xl bg-muted px-3 py-2 text-sm"><input type="checkbox" checked={decline} onChange={(e) => setDecline(e.target.checked)} data-testid="checkbox-decline" />{t("Simulate a declined payment")}</label>}
                 <div className="mt-5 flex flex-col gap-2">
                   <PrimaryButton disabled={pending} onClick={authorize} data-testid="button-authorize"><CreditCard className="h-4 w-4" />{t("Simulate authorization")}</PrimaryButton>
@@ -155,7 +155,7 @@ export default function Catalog() {
             {step === "authorized" && order && (
               <Card className="text-center">
                 <p className="text-xs uppercase tracking-wide text-primary">{t("Authorized · not charged yet")}</p>
-                <p className="font-display mt-1 text-3xl font-bold tabular-nums">{usd(order.gross)}</p>
+                <p className="font-display mt-1 text-3xl font-bold tabular-nums">{eur(order.gross)}</p>
                 <p className="mt-2 text-sm text-muted-foreground">{t("{count} unit is held for you. Stock is only deducted when the payment is captured.", { count: order.qty }, "{count} units are held for you. Stock is only deducted when the payment is captured.")}</p>
                 <div className="mt-5 flex flex-col gap-2">
                   <PrimaryButton disabled={pending} onClick={captureIt} data-testid="button-capture"><Check className="h-4 w-4" />{t("Simulate capture")}</PrimaryButton>
@@ -176,7 +176,7 @@ export default function Catalog() {
               <Card className="text-center">
                 <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-secondary text-secondary-foreground"><Check className="h-8 w-8" /></span>
                 <p className="font-display mt-3 text-2xl font-bold">{t("Paid (simulated)")}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{order.ref} · {order.qty} × {order.productName} · {usd(order.gross)}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{order.ref} · {order.qty} × {order.productName} · {eur(order.gross)}</p>
                 <div className="mt-5 flex flex-col gap-2">
                   <Link href={`/orders/${order.id}`} className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground" data-testid="link-receipt">{t("View receipt")}</Link>
                   <GhostButton onClick={restart} data-testid="button-shop-more">{t("Keep shopping")}</GhostButton>

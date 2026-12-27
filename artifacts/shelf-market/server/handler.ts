@@ -19,6 +19,14 @@
  *   GET  /api/admin/mirror            the table copy of the marketplace: in step? last daily check (InRaf team)
  *   POST /api/admin/mirror            { repair? } → compare it with the document now (and rebuild it with repair)
  *   GET  /api/cron/mirror-check       the daily comparison (Vercel Cron, Authorization: Bearer $CRON_SECRET)
+ *                                     Also creates the shop plan invoices that fell due (src/lib/billing.ts)
+ *   GET  /api/billing                 can InRaf's own invoices be paid by card here? (server/stripe.ts)
+ *   POST /api/billing/checkout        { invoice } → the address of a Stripe payment page for it
+ *   POST /api/billing/confirm         { session } → records a finished card payment on return from Stripe
+ *   POST /api/stripe/webhook          Stripe says a payment finished; checked with Stripe before anything changes
+ *   POST /api/leads                   { side, name, email, business, area?, details?, heard?, consent } → join the launch
+ *   GET  /api/admin/leads             people who asked to join (InRaf team; server/leads.ts)
+ *   POST /api/admin/leads/:id         { status, note? } or { remove: true }
  *   GET  /api/messages                my conversations (switch `messaging`; server/messages.ts)
  *   GET  /api/messages/:id            one conversation (participants; the InRaf team, logged)
  *   POST /api/messages                { shopId | threadId, body, consent? } → send
@@ -36,11 +44,14 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { buildComplianceFeed } from "../src/lib/feed";
 import * as ops from "../src/lib/ops";
 import { DemoError } from "../src/lib/ops";
+import { billShopPlans } from "../src/lib/billing";
+import { paidSession, settle, startCheckout, stripeReady, stripeTestMode } from "./stripe";
 import { HttpError, changeState, databaseUrl, logAction, q, readMirrorStatus, readState, runMirrorCheck } from "./db";
 import { type Me, appOrigin, currentUser, logout, requestLink, updateName, verifyLink, visitorId } from "./auth";
 import { type Actor, applyAction, ensureHolder } from "./policy";
 import { viewFor } from "./view";
 import { getThread, listThreads, markReviewed, reportMessage, reportedMessages, sendMessage } from "./messages";
+import { listLeads, purgeOldLeads, submitLead, updateLead } from "./leads";
 import { listErrors, purgeOldErrors, recordBrowserError, recordError, setResolved } from "./errors";
 import { ALLOWED_WHILE_FROZEN, NEUTRAL_REFUSAL, frozenUserIds, listAccounts, listDataRequests, myDataRequests, setFreeze, submitDataRequest, updateDataRequest } from "./compliance";
 
@@ -110,10 +121,12 @@ export default async function handler(req: Req, res: ServerResponse) {
     }
     if (path === "/api/cron/mirror-check" && method === "GET") {
       checkCronKey(req);
+      const { result: billed } = await changeState((s) => billShopPlans(s));
       const report = await runMirrorCheck();
       if (!report.ok) await recordError({ source: "check", message: "Nightly check: the table copy differs from the marketplace", detail: JSON.stringify(report).slice(0, 3000), path: "/api/cron/mirror-check" });
       await purgeOldErrors();
-      return send(res, 200, { ok: report.ok, report });
+      await purgeOldLeads();
+      return send(res, 200, { ok: report.ok, report, billed });
     }
     if (path === "/api/auth/verify" && method === "GET") {
       const r = await verifyLink(req, res, url.searchParams.get("token") ?? "");
@@ -123,6 +136,18 @@ export default async function handler(req: Req, res: ServerResponse) {
     }
 
     if (path === "/api/client-errors" && method === "POST") { checkWrite(req); return send(res, 200, await recordBrowserError(await readBody(req))); }
+
+    if (path === "/api/leads" && method === "POST") { checkWrite(req); return send(res, 200, await submitLead(req, await readBody(req))); }
+
+    if (path === "/api/stripe/webhook" && method === "POST") {
+      checkWrite(req);
+      const ev = await readBody(req) as { type?: string; data?: { object?: { id?: string } } };
+      if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
+        const paid = await paidSession(String(ev.data?.object?.id ?? ""));
+        if (paid) await changeState((s) => settle(s, paid));
+      }
+      return send(res, 200, { received: true });
+    }
 
     const principalVisitor = visitorId(req, res);
     const me = await currentUser(req);
@@ -145,6 +170,10 @@ export default async function handler(req: Req, res: ServerResponse) {
     if (path === "/api/admin/messages" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, reports: await reportedMessages(await readState()) }); }
     const rv = path.match(/^\/api\/admin\/messages\/(\d+)$/);
     if (rv && method === "POST") { checkWrite(req); await markReviewed(isAdmin(), rv[1]); return send(res, 200, { ok: true }); }
+
+    if (path === "/api/admin/leads" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, leads: await listLeads() }); }
+    const ld = path.match(/^\/api\/admin\/leads\/(\d+)$/);
+    if (ld && method === "POST") { checkWrite(req); const a = isAdmin(); await updateLead(ld[1], await readBody(req), a.email); await logAction(a.email, "updateLead", true); return send(res, 200, { ok: true, leads: await listLeads() }); }
 
     if (path === "/api/admin/errors" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, errors: await listErrors() }); }
     const er = path.match(/^\/api\/admin\/errors\/(\d+)$/);
@@ -169,6 +198,20 @@ export default async function handler(req: Req, res: ServerResponse) {
       await changeState((s) => { ops.audit(s, `Platform admin · ${m.email}`, on ? "account.frozen" : "account.unfrozen", r.email, r.reason); });
       await logAction(m.email, on ? "freezeAccount" : "unfreezeAccount", true);
       return send(res, 200, { ok: true });
+    }
+
+    // ---------- paying InRaf's own invoices by card ----------
+    if (path === "/api/billing" && method === "GET") return send(res, 200, { ok: true, card: stripeReady(), test: stripeTestMode() });
+    if (path === "/api/billing/checkout" && method === "POST") {
+      checkWrite(req);
+      if (!me) throw new HttpError(401, "Sign in to continue.", "auth");
+      return send(res, 200, { ok: true, url: await startCheckout(await readState(), String((await readBody(req)).invoice ?? ""), me, appOrigin(req)) });
+    }
+    if (path === "/api/billing/confirm" && method === "POST") {
+      checkWrite(req);
+      const paid = await paidSession(String((await readBody(req)).session ?? ""));
+      if (paid) await changeState((s) => settle(s, paid));
+      return send(res, 200, { ok: true, paid: !!paid });
     }
 
     if (path === "/api/me" && method === "GET") return send(res, 200, { me: meJson(me) });

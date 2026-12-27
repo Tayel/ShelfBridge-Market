@@ -49,6 +49,7 @@ export const COLLECTIONS: { key: string; table: string; cols: (x: Rec) => Cols }
   { key: "deliveries", table: "mkt_deliveries", cols: (x) => ({ shop_id: s(x.shopId), holder_id: s(x.holderId), token_id: s(x.tokenId), status: s(x.status), at: when(x.createdAt) }) },
   { key: "movements", table: "mkt_stock_movements", cols: (x) => ({ shop_id: s(x.shopId), holder_id: s(x.holderId), token_id: s(x.tokenId), listing_id: s(x.listingId), status: s(x.type), at: when(x.at), amount: n(x.qty) }) },
   { key: "salesReports", table: "mkt_sales_reports", cols: (x) => ({ shop_id: s(x.shopId), holder_id: s(x.holderId), token_id: s(x.tokenId), contract_id: s(x.contractId), status: s(x.status), at: when(typeof x.month === "string" ? `${x.month}-01` : null) }) },
+  { key: "planInvoices", table: "mkt_plan_invoices", cols: (x) => ({ shop_id: s(x.shopId), status: billStatus(x), at: when(x.periodStart), amount: n(x.amount) }) },
   { key: "serviceFees", table: "mkt_service_fees", cols: (x) => ({ shop_id: s(x.shopId), holder_id: s(x.holderId), contract_id: s(x.contractId), status: billStatus(x), at: when(x.dueDate), amount: n(x.amount) }) },
 ];
 /** Everything else in the document (fee settings, feature switches, counters…), one row per field. */

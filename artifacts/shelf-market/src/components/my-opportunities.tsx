@@ -4,7 +4,7 @@ import { Card, Empty, Pill } from "@/components/kit";
 import { ShelfQr } from "@/components/qr";
 import { countryName } from "@/lib/data";
 import { awaitingVersion, contractStatus, executedVersion } from "@/lib/selectors";
-import { usd, type useStore } from "@/lib/store";
+import { eur, type useStore } from "@/lib/store";
 import { daysUntil, fmtDate } from "@/lib/util";
 import type { Contract } from "@/lib/types";
 import { offerNeeded } from "@/lib/ops";
@@ -22,7 +22,7 @@ export function MyOpportunities({ st, holderId }: { st: ReturnType<typeof useSto
   const renewals = active.filter((c) => daysUntil(executedVersion(c)!.snapshot.terms.end) <= 30);
   const saved = st.shops.filter((s) => st.saved.includes(s.id));
   const shopOf = (c: Contract) => st.shops.find((s) => s.id === c.shopId);
-  const terms = (c: Contract) => { const tr = (awaitingVersion(c) ?? executedVersion(c) ?? c.versions[0]).snapshot.terms; return c.model === "consignment" ? t("Consignment · {pct}% commission", { pct: tr.salesSharePct }) : t("{amount}/mo", { amount: usd(tr.monthlyRent) }); };
+  const terms = (c: Contract) => { const tr = (awaitingVersion(c) ?? executedVersion(c) ?? c.versions[0]).snapshot.terms; return c.model === "consignment" ? t("Consignment · {pct}% commission", { pct: tr.salesSharePct }) : t("{amount}/mo", { amount: eur(tr.monthlyRent) }); };
 
   const Section = ({ icon: Icon, title, count, children }: { icon: typeof Heart; title: string; count: number; children: React.ReactNode }) => (
     <section>

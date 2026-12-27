@@ -7,7 +7,7 @@ import { Shell, PrimaryButton } from "@/components/shell";
 import { Card } from "@/components/kit";
 import { ShopMap } from "@/components/listing-bits";
 import { PRODUCT_JOURNEY, RATES_AS_OF, countryName, localApprox, shopServes } from "@/lib/data";
-import { LIVE, useStore, usd } from "@/lib/store";
+import { LIVE, useStore, eur } from "@/lib/store";
 import { t, tj, msg } from "@/i18n";
 
 /** Share of shelves assumed rented in the estimate. Illustrative only. */
@@ -54,9 +54,9 @@ function HostFor({ product }: { product: "expiring" | "flying" }) {
         <div className="text-center lg:text-start">
           <p className="mb-3 inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary" data-testid="text-host-product">{t(j.title)} · {t(j.owner.who)}</p>
           <h1 className="font-display text-5xl font-extrabold leading-[0.95] md:text-6xl">{product === "flying" ? t("Your empty airport shelves could earn") : t("Your empty shelves could earn")}</h1>
-          <p className="font-display mt-3 text-6xl font-extrabold text-primary md:text-7xl" data-testid="text-estimate">{usd(monthly).replace(".00", "")}<span className="text-2xl font-bold text-muted-foreground"> {t("/month")}</span></p>
+          <p className="font-display mt-3 text-6xl font-extrabold text-primary md:text-7xl" data-testid="text-estimate">{eur(monthly).replace(".00", "")}<span className="text-2xl font-bold text-muted-foreground"> {t("/month")}</span></p>
           {localApprox(monthly, approved.find((s) => s.city === city)?.country) && <p className="mt-1 text-lg font-semibold text-muted-foreground" data-testid="text-estimate-local">{localApprox(monthly, approved.find((s) => s.city === city)?.country)} {t("/month")} <span className="text-xs font-normal">{t("(approx., {date} rates)", { date: RATES_AS_OF })}</span></p>}
-          <p className="mt-3 text-muted-foreground">{tj("{shelves} at about {price} each, {pct}% rented", { shelves: <b className="text-foreground">{product === "flying" ? t("{count} airport shelf", { count: shelves }, "{count} airport shelves") : t("{count} near-date shelf", { count: shelves }, "{count} near-date shelves")}</b> }, { price: usd(avg).replace(".00", ""), pct: Math.round(OCCUPANCY * 100) })}</p>
+          <p className="mt-3 text-muted-foreground">{tj("{shelves} at about {price} each, {pct}% rented", { shelves: <b className="text-foreground">{product === "flying" ? t("{count} airport shelf", { count: shelves }, "{count} airport shelves") : t("{count} near-date shelf", { count: shelves }, "{count} near-date shelves")}</b> }, { price: eur(avg).replace(".00", ""), pct: Math.round(OCCUPANCY * 100) })}</p>
           <p className="mt-4 max-w-md text-foreground/80 lg:max-w-none">{t(j.owner.pitch)}</p>
           <input type="range" min={1} max={30} value={shelves} onChange={(e) => setShelves(Number(e.target.value))} className="mt-6 w-full max-w-md accent-[hsl(var(--primary))]" aria-label={t("Number of shelves")} data-testid="input-shelves" />
           <div className="mt-4">

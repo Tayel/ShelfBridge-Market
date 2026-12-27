@@ -12,7 +12,7 @@ import { useFeature } from "@/hooks/use-feature";
 import { draftSalesReport, monthOf, reportFor, reportTotals } from "@/lib/marketplace";
 import { contractStatus, shelfLabel } from "@/lib/selectors";
 import { holderOf } from "@/lib/ops";
-import { usd } from "@/lib/store";
+import { eur } from "@/lib/store";
 import { fmtTime } from "@/lib/util";
 import type { SalesReport, Shop, State } from "@/lib/types";
 import { intlTag, t, tm } from "@/i18n";
@@ -31,9 +31,9 @@ function ReportRow({ r, st, children }: { r: SalesReport; st: State; children?: 
         <span className="min-w-0 flex-1"><b>{monthName(r.month)}</b> · {shop && tok ? `${shelfLabel(shop, tok.slot)} · ${shop.name}` : r.ref} · {holderOf(st, r.holderId).name}</span>
         <Pill tone={TONE[r.status]} testId={`status-sales-report-${r.id}`}>{t(r.status)}</Pill>
       </div>
-      <p className="text-sm text-muted-foreground">{t("{count} sold for {amount}", { count: tot.units, amount: usd(tot.revenue) })} · {tot.extraUnits > 0 ? t("{count} more than InRaf recorded", { count: tot.extraUnits }) : t("same as recorded on InRaf")} · {t("sent {time} by {name}", { time: fmtTime(r.submittedAt), name: r.submittedBy })}</p>
+      <p className="text-sm text-muted-foreground">{t("{count} sold for {amount}", { count: tot.units, amount: eur(tot.revenue) })} · {tot.extraUnits > 0 ? t("{count} more than InRaf recorded", { count: tot.extraUnits }) : t("same as recorded on InRaf")} · {t("sent {time} by {name}", { time: fmtTime(r.submittedAt), name: r.submittedBy })}</p>
       <details className="text-sm"><summary className="cursor-pointer text-muted-foreground">{t("Products")}</summary>
-        <ul className="mt-1">{r.lines.map((l) => <li key={l.listingId} className="flex justify-between border-b border-border py-1"><span>{l.name}</span><span className="tabular-nums">{l.units} · {usd(l.revenue)}{l.units !== l.recordedUnits && <span className="text-muted-foreground"> {t("(recorded {count})", { count: l.recordedUnits })}</span>}</span></li>)}</ul>
+        <ul className="mt-1">{r.lines.map((l) => <li key={l.listingId} className="flex justify-between border-b border-border py-1"><span>{l.name}</span><span className="tabular-nums">{l.units} · {eur(l.revenue)}{l.units !== l.recordedUnits && <span className="text-muted-foreground"> {t("(recorded {count})", { count: l.recordedUnits })}</span>}</span></li>)}</ul>
         {r.note && <p className="mt-1 text-muted-foreground">{t("Shop's note: {note}", { note: r.note })}</p>}
       </details>
       {r.decisionNote && <p className="text-sm">{r.status === "disputed" ? t("Disputed: {note}", { note: r.decisionNote }) : t("Note: {note}", { note: r.decisionNote })}</p>}
@@ -79,7 +79,7 @@ export function OwnerSalesReports({ st, shops }: { st: State; shops: Shop[] }) {
               <div className="hidden grid-cols-[1fr_90px_110px] gap-2 text-xs text-muted-foreground sm:grid"><span>{t("Product")}</span><span>{t("Units sold")}</span><span>{t("Takings")}</span></div>
               {draft.map((d) => (
                 <div key={d.listingId} className="grid grid-cols-[1fr_90px_110px] items-center gap-2 text-sm" data-testid={`row-report-line-${d.listingId}`}>
-                  <span className="min-w-0 truncate">{d.name}<span className="block text-xs text-muted-foreground">{t("recorded in InRaf: {count} · {amount}", { count: d.recordedUnits, amount: usd(d.recordedRevenue) })}</span></span>
+                  <span className="min-w-0 truncate">{d.name}<span className="block text-xs text-muted-foreground">{t("recorded in InRaf: {count} · {amount}", { count: d.recordedUnits, amount: eur(d.recordedRevenue) })}</span></span>
                   <input type="number" min={d.recordedUnits} value={val(d.listingId, "units", d.units)} onChange={(e) => set(d.listingId, "units", e.target.value)} className={inputCls} aria-label={t("{product} units", { product: d.name })} data-testid={`input-report-units-${d.listingId}`} />
                   <input type="number" min={0} step="0.01" value={val(d.listingId, "revenue", d.revenue)} onChange={(e) => set(d.listingId, "revenue", e.target.value)} className={inputCls} aria-label={t("{product} takings", { product: d.name })} data-testid={`input-report-revenue-${d.listingId}`} />
                 </div>

@@ -38,7 +38,7 @@ Rules:
 
 ## Voice
 
-Write the way people talk, not formal or machine-like. Short sentences. Keep placeholders, numbers, `$`, `%`,
+Write the way people talk, not formal or machine-like. Short sentences. Keep placeholders, numbers, `€`, `%`,
 emoji and the brand **InRaf** exactly as they are (in Arabic text too, Latin letters). Digits stay 0–9.
 
 - **ar — Egyptian Arabic (Masri), not Modern Standard Arabic.** e.g. "مينفعش" not "لا يمكن", "جرّب تاني" not
@@ -64,6 +64,8 @@ emoji and the brand **InRaf** exactly as they are (in Arabic text too, Latin let
 | rent | إيجار | kira | renda |
 | deposit | تأمين | depozito | caução |
 | service fee | رسوم الخدمة | hizmet bedeli | taxa de serviço |
+| placement fee | رسوم حجز الرف | yerleştirme bedeli | taxa de colocação |
+| plan (shop plan) | باقة | plan | plano |
 | share of sales / commission | نسبة من المبيعات | satış payı | percentagem das vendas |
 | offer | عرض | teklif | proposta |
 | agreement / contract | عقد | sözleşme | contrato |

@@ -10,7 +10,7 @@ import { MakerCard, MakerLinks, MakerLogo } from "@/components/maker-profile";
 import { useFeature } from "@/hooks/use-feature";
 import { MAKER_KINDS, makerKindLabel, publishedMakers, shopCategoriesOf, shopsForMaker } from "@/lib/marketplace";
 import { categoryLabel, countryName } from "@/lib/data";
-import { isMine, useSession, useStore, usd } from "@/lib/store";
+import { isMine, useSession, useStore, eur } from "@/lib/store";
 import { t } from "@/i18n";
 
 function NotYet() {
@@ -89,7 +89,7 @@ export function MakerPage() {
         {products.length > 0 && (
           <section><h2 className="font-display text-xl font-bold">{t("Products on sale")}</h2>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">{products.slice(0, 12).map((l) => (
-              <li key={l.id} className="flex items-center gap-3 rounded-2xl border border-border p-3"><ProductImage color={l.color} url={l.imageUrl} name={l.name} className="h-12 w-12" /><span className="min-w-0 flex-1 truncate">{l.name}</span><span className="text-sm">{usd(l.retail)}</span></li>
+              <li key={l.id} className="flex items-center gap-3 rounded-2xl border border-border p-3"><ProductImage color={l.color} url={l.imageUrl} name={l.name} className="h-12 w-12" /><span className="min-w-0 flex-1 truncate">{l.name}</span><span className="text-sm">{eur(l.retail)}</span></li>
             ))}</ul>
           </section>
         )}

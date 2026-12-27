@@ -14,7 +14,7 @@ export const FEATURES = [
   { key: "intelligence", label: msg("InRaf Intelligence"), stage: 3, about: msg("Aggregated market dashboards from real marketplace records, shown only with enough data.") },
   { key: "recommendations", label: msg("Placement recommendations"), stage: 3, about: msg("Rules-based shop suggestions for makers. Never a promise of sales.") },
   { key: "benchmarking", label: msg("Shop benchmarking"), stage: 3, about: msg("Compare a shop with anonymised groups of similar shops.") },
-  { key: "subscriptions", label: msg("Subscriptions (Shop Pro, Maker plans)"), stage: 4, about: msg("Paid plans. Needs a payment provider.") },
+  { key: "subscriptions", label: msg("Paid extras for makers"), stage: 4, about: msg("Optional paid tools for makers. Shop plans are separate and already on. Not planned until makers ask for them.") },
   { key: "reports", label: msg("Paid market reports"), stage: 4, about: msg("Quarterly and custom research built from aggregated data.") },
   { key: "campaigns", label: msg("Brand campaigns"), stage: 4, about: msg("Brands book coordinated placements across several shops.") },
   { key: "wholesale", label: msg("Wholesale discovery"), stage: 4, about: msg("Wholesalers and retailers discover makers and request introductions.") },

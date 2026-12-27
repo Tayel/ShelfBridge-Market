@@ -9,6 +9,7 @@ import { throwsLike, visitor, world } from "./helpers";
 const ADMIN_ONLY: [string, unknown[]][] = [
   ["decideOwnerRequest", ["x", "accepted", ""]], ["setShopStatus", ["SHOP", "approved", ""]], ["approveContract", ["CTR"]],
   ["rejectVersion", ["CTR", "no"]], ["setPricing", [{ feePct: 5, minMonthly: 1, firstContractFree: true }]],
+  ["billShopPlans", []], ["confirmPlanPaid", ["x"]], ["waivePlanInvoice", ["x", "why"]], ["addLaunchEntry", [{ kind: "shop_interview", date: "2026-01-01" }]], ["removeLaunchEntry", ["x"]],
   ["confirmServiceFeePaid", ["x", {}]], ["waiveServiceFee", ["x", "reason"]], ["decideRefund", ["x", true, false, ""]],
   ["confirmPayout", ["x", true]], ["setFeature", ["intelligence", true]],
 ];

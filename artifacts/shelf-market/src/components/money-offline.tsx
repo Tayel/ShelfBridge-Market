@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { Banknote, CheckCircle2, Receipt, RotateCcw, ShoppingBag } from "lucide-react";
 import { GhostButton, PrimaryButton } from "@/components/shell";
 import { ErrorNote, Field, Modal, Pill, SmallButton, inputCls } from "@/components/kit";
-import { LIVE, usd } from "@/lib/store";
+import { LIVE, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { ONLINE_PAYMENTS, PAYMENT_METHODS, SETTLEMENT_DAYS } from "@/lib/payments";
 import { invoiceStatus } from "@/lib/selectors";
@@ -42,7 +42,7 @@ function useDialog(act: Act) {
 
 /** Status line for an invoice paid outside InRaf. */
 export function InvoiceNote({ inv }: { inv: RentInvoice }) {
-  if (inv.returned) return <span className="block text-xs text-muted-foreground">{t("Returned {amount} by {method} on {date}", { amount: usd(inv.returned.amount), method: t(inv.returned.method), date: fmtLongDate(inv.returned.at) })}{inv.returned.deductions ? ` · ${t("deductions: {list}", { list: inv.returned.deductions })}` : ""}</span>;
+  if (inv.returned) return <span className="block text-xs text-muted-foreground">{t("Returned {amount} by {method} on {date}", { amount: eur(inv.returned.amount), method: t(inv.returned.method), date: fmtLongDate(inv.returned.at) })}{inv.returned.deductions ? ` · ${t("deductions: {list}", { list: inv.returned.deductions })}` : ""}</span>;
   if (inv.paidAt) return <span className="block text-xs text-muted-foreground">{inv.method ? t("Received {date} by {method}", { date: fmtLongDate(inv.paidAt), method: t(inv.method) }) : t("Received {date}", { date: fmtLongDate(inv.paidAt) })}{inv.paymentRef ? ` · ${t("ref. {ref}", { ref: inv.paymentRef })}` : ""}{inv.lateFeeWaived ? ` · ${t("late fee waived")}` : ""}</span>;
   if (inv.reported) return <span className="block text-xs text-amber-700">{inv.reported.reference ? t("Renter reports paying on {date} by {method} (ref. {ref}): waiting for the store to confirm", { date: fmtLongDate(inv.reported.paidOn), method: t(inv.reported.method), ref: inv.reported.reference }) : t("Renter reports paying on {date} by {method}: waiting for the store to confirm", { date: fmtLongDate(inv.reported.paidOn), method: t(inv.reported.method) })}</span>;
   return null;
@@ -59,7 +59,7 @@ export function ReportPaid({ inv, act, pending }: { inv: RentInvoice; act: Act; 
       <SmallButton tone={inv.reported ? "outline" : "solid"} disabled={pending} onClick={() => d.setOpen(true)} testId={`button-report-paid-${inv.id}`}><Receipt className="h-4 w-4" />{inv.reported ? t("Update payment details") : t("I've paid")}</SmallButton>
       <Dialog open={d.open} onClose={() => d.setOpen(false)} title={t("Tell the store you paid {ref}", { ref: inv.ref })} submit={t("Send to the store")} pending={pending} error={d.error}
         onSubmit={() => void d.run(() => actions.reportInvoicePaid(inv.id, { paidOn, method, reference }), t("The store has been told"))}>
-        <p className="text-sm text-muted-foreground">{t("Pay {amount} directly to the store owner, then tell them here. They confirm when the money arrives and you get a receipt. InRaf doesn't take or hold the money.", { amount: usd(inv.total) })}</p>
+        <p className="text-sm text-muted-foreground">{t("Pay {amount} directly to the store owner, then tell them here. They confirm when the money arrives and you get a receipt. InRaf doesn't take or hold the money.", { amount: eur(inv.total) })}</p>
         <Field label={t("Date you paid")}><input type="date" max={today()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} className={inputCls} data-testid="input-paid-on" /></Field>
         <MethodSelect value={method} onChange={setMethod} />
         <Field label={t("Reference (optional)")} hint={t("Bank transfer reference, receipt number…")}><input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} className={inputCls} data-testid="input-reference" /></Field>
@@ -99,8 +99,8 @@ export function ReturnDeposit({ inv, ended, act, pending }: { inv: RentInvoice; 
       <Dialog open={d.open} onClose={() => d.setOpen(false)} title={t("Return the security deposit")} submit={t("Record the return")} pending={pending} error={d.error}
         onSubmit={() => void d.run(() => actions.returnDeposit(inv.id, { amount, deductions, method, reference }), t("Deposit return recorded"))}>
         <p className="text-sm text-muted-foreground">{t("Under clause 5 the deposit goes back within 14 days of the end, less only documented deductions for unpaid amounts or damage beyond fair wear and tear. The renter sees what you enter and can dispute it.")}</p>
-        <Field label={t("Amount returned (of {amount})", { amount: usd(inv.total) })}><input type="number" min={0} max={inv.total} step="0.01" value={amount} onChange={(e) => setAmount(Number(e.target.value))} className={inputCls} data-testid="input-return-amount" /></Field>
-        {amount < inv.total && <Field label={t("Deductions ({amount})", { amount: usd(round2(inv.total - amount)) })} hint={t("Each item, its cost and the evidence (photos or invoices on the shelf's incident)")}><textarea rows={3} value={deductions} onChange={(e) => setDeductions(e.target.value)} className={inputCls} data-testid="input-deductions" /></Field>}
+        <Field label={t("Amount returned (of {amount})", { amount: eur(inv.total) })}><input type="number" min={0} max={inv.total} step="0.01" value={amount} onChange={(e) => setAmount(Number(e.target.value))} className={inputCls} data-testid="input-return-amount" /></Field>
+        {amount < inv.total && <Field label={t("Deductions ({amount})", { amount: eur(round2(inv.total - amount)) })} hint={t("Each item, its cost and the evidence (photos or invoices on the shelf's incident)")}><textarea rows={3} value={deductions} onChange={(e) => setDeductions(e.target.value)} className={inputCls} data-testid="input-deductions" /></Field>}
         <MethodSelect value={method} onChange={setMethod} />
         <Field label={t("Reference (optional)")}><input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} className={inputCls} /></Field>
       </Dialog>
@@ -159,13 +159,13 @@ export function MakerSettlements({ st, shopIds, act, pending }: { st: State; sho
           {rows.map((r) => (
             <li key={r.tokenId} className="flex flex-wrap items-center gap-2 py-2" data-testid={`row-due-${r.tokenId}`}>
               <span className="flex-1">{r.label}<span className="block text-xs text-muted-foreground">{t("{count} sale since the last payment", { count: r.list.length }, "{count} sales since the last payment")}</span></span>
-              <b className="tabular-nums">{usd(r.total)}</b>
+              <b className="tabular-nums">{eur(r.total)}</b>
               <SmallButton tone="solid" disabled={pending} onClick={() => { setOpen(r.tokenId); setError(null); setReference(""); }} testId={`button-settle-${r.tokenId}`}><Banknote className="h-4 w-4" />{t("Record payment")}</SmallButton>
             </li>
           ))}
         </ul>
       )}
-      <Dialog open={!!cur} onClose={() => setOpen(null)} title={cur?.maker ? t("Record paying {name}", { name: cur.maker }) : t("Record paying the maker")} submit={t("Record {amount} paid", { amount: cur ? usd(cur.total) : "" })} pending={pending} error={error}
+      <Dialog open={!!cur} onClose={() => setOpen(null)} title={cur?.maker ? t("Record paying {name}", { name: cur.maker }) : t("Record paying the maker")} submit={t("Record {amount} paid", { amount: cur ? eur(cur.total) : "" })} pending={pending} error={error}
         onSubmit={async () => { if (!cur) return; const r = await act(() => actions.settleWithMaker(cur.tokenId, { method, reference }), t("Payment to maker recorded")); if (r.ok) setOpen(null); else setError(r.error); }}>
         <p className="text-sm text-muted-foreground">{t("Pay the maker first, then record it. They're told straight away and can raise an incident if it doesn't arrive.")}</p>
         <MethodSelect value={method} onChange={setMethod} />

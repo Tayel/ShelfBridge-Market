@@ -15,7 +15,7 @@ import { nowIso, today } from "./util";
 import { getLocale, msg } from "../i18n/core";
 
 export type { Shop, Token, State } from "./types";
-export { usd } from "./util";
+export { eur } from "./util";
 export { slotsOf, takenSlots } from "./selectors";
 
 const KEY = "inraf-demo-v2";

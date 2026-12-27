@@ -17,7 +17,10 @@ export function addMonths(dateIso: string, n: number): string {
 export const daysUntil = (dateIso: string) =>
   Math.round((new Date(`${dateIso.slice(0, 10)}T12:00:00Z`).getTime() - new Date(`${today()}T12:00:00Z`).getTime()) / 864e5);
 
-export const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+/** Every amount on InRaf is in euros. Written the same way in all four languages so figures can be compared. */
+export const eur = (n: number) => n.toLocaleString("en-IE", { style: "currency", currency: "EUR" });
+/** Euros without cents when the amount is whole, for prices in headlines and tables: €19, €5.50. */
+export const eurShort = (n: number) => (Number.isInteger(n) ? n.toLocaleString("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }) : eur(n));
 export const fmtDate = (iso?: string) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(intlTag(), { day: "numeric", month: "short", year: "numeric" }) : "—");
 const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "4 December 2026" in English (as in agreements), the reader's own long date in other languages. */

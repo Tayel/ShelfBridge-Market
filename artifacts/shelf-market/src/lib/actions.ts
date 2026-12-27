@@ -1,7 +1,9 @@
 import * as ops from "./ops";
+import * as billing from "./billing";
+import * as launch from "./launch";
 import * as mkt from "./marketplace";
 import { call, resetDemo, setViewRole } from "./store";
-import type { Result, Role } from "./types";
+import type { LaunchKind, PlanId, Result, Role } from "./types";
 
 /** UI-facing actions. Each returns a Promise of a Result and never throws. Live mode sends them to the server. */
 export const actions = {
@@ -50,11 +52,18 @@ export const actions = {
   recordDelivery: (a: Parameters<typeof ops.recordDelivery>[1]) => call("recordDelivery", [a], (d) => ops.recordDelivery(d, a)),
   cancelDelivery: (id: string) => call("cancelDelivery", [id], (d) => ops.cancelDelivery(d, id)),
   receiveDelivery: (id: string, a: Parameters<typeof ops.receiveDelivery>[2]) => call("receiveDelivery", [id, a], (d) => ops.receiveDelivery(d, id, a)),
-  setPricing: (a: { feePct: number; minMonthly: number; firstContractFree: boolean }) => call("setPricing", [a], (d) => ops.setPricing(d, a, "Platform admin")),
+  setPricing: (a: { feePct: number; minMonthly: number; firstContractFree: boolean; planPrices?: Partial<Record<PlanId, number>> }) => call("setPricing", [a], (d) => ops.setPricing(d, a, "Platform admin")),
   reportServiceFeePaid: (id: string, a: { paidOn: string; method: string; reference?: string }) => call("reportServiceFeePaid", [id, a], (d) => ops.reportServiceFeePaid(d, id, a)),
   confirmServiceFeePaid: (id: string, a: { method?: string; reference?: string } = {}) => call("confirmServiceFeePaid", [id, a], (d) => ops.confirmServiceFeePaid(d, id, a)),
   setFeature: (key: string, on: boolean) => call("setFeature", [key, on], (d) => ops.setFeature(d, key, on, "Platform admin")),
   waiveServiceFee: (id: string, reason: string) => call("waiveServiceFee", [id, reason], (d) => ops.waiveServiceFee(d, id, reason)),
+  setShopPlan: (shopId: string, plan: PlanId) => call("setShopPlan", [shopId, plan], (d) => billing.setShopPlan(d, shopId, plan)),
+  reportPlanPaid: (id: string, a: { paidOn: string; method: string; reference?: string }) => call("reportPlanPaid", [id, a], (d) => billing.reportPlanPaid(d, id, a)),
+  confirmPlanPaid: (id: string, a: { method?: string; reference?: string } = {}) => call("confirmPlanPaid", [id, a], (d) => billing.confirmPlanPaid(d, id, a)),
+  waivePlanInvoice: (id: string, reason: string) => call("waivePlanInvoice", [id, reason], (d) => billing.waivePlanInvoice(d, id, reason)),
+  billShopPlans: () => call("billShopPlans", [], (d) => { billing.billShopPlans(d); }),
+  addLaunchEntry: (a: { kind: LaunchKind; date: string; value?: number; note?: string }) => call("addLaunchEntry", [a], (d) => launch.addLaunchEntry(d, a, "Platform admin")),
+  removeLaunchEntry: (id: string) => call("removeLaunchEntry", [id], (d) => launch.removeLaunchEntry(d, id)),
   // Stage 2 modules (src/lib/marketplace.ts). In the browser demo the maker is always the sample "you".
   setMakerProfile: (a: mkt.MakerProfileInput, publish: boolean, consent: boolean) => call("setMakerProfile", [a, publish, consent], (d) => mkt.setMakerProfile(d, ops.YOU_HOLDER, a, publish, consent)),
   setShopPin: (shopId: string, lat: number | null, lng: number | null) => call("setShopPin", [shopId, lat, lng], (d) => mkt.setShopPin(d, shopId, lat, lng)),
