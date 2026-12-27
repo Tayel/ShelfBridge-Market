@@ -509,6 +509,11 @@ const d: Dict = {
   "Rent EUR / month": "Renda (EUR / mês)",
   "Deposit EUR": "Caução (EUR)",
   "Item price, an illustrative tax amount and a disclosed platform service fee. All amounts are demo euros.": "O preço do artigo, um valor de imposto ilustrativo e uma taxa de serviço da plataforma indicada. Todos os valores são em euros de demonstração.",
+  "The characters are invented.": "As personagens são inventadas.",
+  "Kind of shop": "Tipo de loja",
+  "Which spots could you spare?": "Que espaços podias dispensar?",
+  "Tap a numbered spot in the drawing to see what it could bring in.": "Toca num espaço numerado do desenho para ver quanto poderia render.",
+  "Example prices with one maker in each spot, before tax. You set your own prices, and rent depends on makers choosing your shop.": "Preços de exemplo, com um criador em cada espaço, antes de impostos. És tu que defines os teus preços, e a renda depende de os criadores escolherem a tua loja.",
 };
 
 export default d;

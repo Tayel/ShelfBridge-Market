@@ -508,6 +508,11 @@ const d: Dict = {
   "Rent EUR / month": "Kira, avro / ay",
   "Deposit EUR": "Depozito, avro",
   "Item price, an illustrative tax amount and a disclosed platform service fee. All amounts are demo euros.": "Ürün fiyatı, örnek bir vergi tutarı ve açıkça gösterilen platform hizmet bedeli. Tüm tutarlar demo avrosudur.",
+  "The characters are invented.": "Karakterler hayal ürünüdür.",
+  "Kind of shop": "Dükkân türü",
+  "Which spots could you spare?": "Hangi köşeleri kiraya verebilirsin?",
+  "Tap a numbered spot in the drawing to see what it could bring in.": "Ne kadar getirebileceğini görmek için çizimde numaralı bir noktaya dokun.",
+  "Example prices with one maker in each spot, before tax. You set your own prices, and rent depends on makers choosing your shop.": "Her noktada bir üretici olduğu varsayılan, vergi öncesi örnek fiyatlar. Fiyatlarını sen belirlersin; kira, üreticilerin dükkânını seçmesine bağlıdır.",
 };
 
 export default d;

@@ -508,6 +508,11 @@ const d: Dict = {
   "Rent EUR / month": "الإيجار (يورو / شهر)",
   "Deposit EUR": "التأمين (يورو)",
   "Item price, an illustrative tax amount and a disclosed platform service fee. All amounts are demo euros.": "سعر المنتج، ومبلغ ضريبة للتوضيح، ورسوم خدمة المنصة ظاهرة قدامك. كل المبالغ باليورو التجريبي.",
+  "The characters are invented.": "الشخصيات من خيالنا.",
+  "Kind of shop": "نوع المحل",
+  "Which spots could you spare?": "أنهي أماكن عندك ممكن تأجّرها؟",
+  "Tap a numbered spot in the drawing to see what it could bring in.": "دوس على مكان مرقّم في الرسمة وشوف ممكن يدخّلك كام.",
+  "Example prices with one maker in each spot, before tax. You set your own prices, and rent depends on makers choosing your shop.": "أسعار للتوضيح، على أساس صانع واحد في كل مكان وقبل الضريبة. إنت اللي بتحدد أسعارك، والإيجار بيعتمد على إن الصنّاع يختاروا محلك.",
 };
 
 export default d;

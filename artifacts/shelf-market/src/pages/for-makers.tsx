@@ -2,6 +2,8 @@ import { Shell } from "@/components/shell";
 import { useStore } from "@/lib/store";
 import { pricingOf } from "@/lib/pricing";
 import { CtaLink, FaqList, FinalCall, MakerCalculator, MakerPrice, Section, Steps, Ticks, usePageMeta } from "@/components/marketing";
+import { FilmCard } from "@/components/holder-discovery";
+import { ChartColumn, Handshake, PackageCheck, Search } from "lucide-react";
 import { t } from "@/i18n";
 
 export default function ForMakers() {
@@ -14,17 +16,22 @@ export default function ForMakers() {
         <div>
           <h1 className="font-display text-balance text-[2.6rem] font-extrabold leading-[1] tracking-[-0.02em] md:text-6xl">{t("Your products on a shelf in a real shop")}</h1>
           <p className="mt-6 max-w-lg text-lg text-muted-foreground">{t("Rent one shelf in an independent shop instead of opening your own. Know what it costs, and what you need to sell, before you sign.")}</p>
-          <div className="mt-8 flex flex-wrap gap-3"><CtaLink href={find} testId="cta-find-shelf">{t("Find Your Shelf")}</CtaLink><CtaLink href="#calculator" tone="outline">{t("Check the numbers")}</CtaLink></div>
+          <div className="mt-8 flex flex-wrap gap-3"><CtaLink href="/start?as=holder" testId="cta-find-shelf">{t("Find Your Shelf")}</CtaLink><CtaLink href="#calculator" tone="outline">{t("Check the numbers")}</CtaLink></div>
         </div>
         <img src={`${import.meta.env.BASE_URL}images/holder.png`} alt={t("Drawing of a wooden shelf with soap, honey and ceramic cups")} width={1024} height={1024} className="w-full rounded-[2.5rem]" />
       </section>
 
+      <div className="mt-14 grid gap-5 md:grid-cols-2" data-testid="maker-films">
+        <FilmCard product="flying" kicker={t("Airport · local makers")} />
+        <FilmCard product="expiring" kicker={t("Neighbourhood grocery · near-date stock")} />
+      </div>
+
       <Section title={t("How it works for makers")}>
         <Steps items={[
-          { title: t("Find shops that fit"), text: t("Filter by area, type of shop, product and rent. Look at photos and how busy the shop is.") },
-          { title: t("Apply for a shelf"), text: t("Accept the listed price or suggest your own. The shop replies on InRaf.") },
-          { title: t("Sign and deliver"), text: t("Read the offer, accept it and bring your products. The shop approves each one.") },
-          { title: t("Follow what sells"), text: t("See each sale and what's left in stock. Restock, renew or move on.") },
+          { icon: Search, title: t("Find shops that fit"), text: t("Filter by area, type of shop, product and rent. Look at photos and how busy the shop is.") },
+          { icon: Handshake, title: t("Apply for a shelf"), text: t("Accept the listed price or suggest your own. The shop replies on InRaf.") },
+          { icon: PackageCheck, title: t("Sign and deliver"), text: t("Read the offer, accept it and bring your products. The shop approves each one.") },
+          { icon: ChartColumn, title: t("Follow what sells"), text: t("See each sale and what's left in stock. Restock, renew or move on.") },
         ]} />
       </Section>
 

@@ -151,7 +151,7 @@ function ChannelNote({ id, st }: { id: OpportunityId; st: ReturnType<typeof useS
 
 /** One product film: loops silently, wide. Clicking anywhere on the card opens the full film with sound; it doesn't
  *  navigate — the journey starts from "Start application". */
-function FilmCard({ product, kicker }: { product: ProductId; kicker: string }) {
+export function FilmCard({ product, kicker }: { product: ProductId; kicker: string }) {
   const j = PRODUCT_JOURNEY[product];
   const [watch, setWatch] = useState(false);
   return (

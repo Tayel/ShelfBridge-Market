@@ -2,6 +2,8 @@ import { Shell } from "@/components/shell";
 import { useStore } from "@/lib/store";
 import { pricingOf } from "@/lib/pricing";
 import { CtaLink, FaqList, FinalCall, PlanCards, PlanNotes, Section, ShopCalculator, Steps, Ticks, usePageMeta } from "@/components/marketing";
+import { ShelfSpots } from "@/components/shelf-spots";
+import { BadgeCheck, Camera, Handshake, Wallet } from "lucide-react";
 import { t } from "@/i18n";
 
 export default function ForShops() {
@@ -18,6 +20,8 @@ export default function ForShops() {
         <img src={`${import.meta.env.BASE_URL}images/owner.png`} alt={t("Drawing of a small neighbourhood shop with wooden shelves and local products")} width={1024} height={1024} className="w-full rounded-[2.5rem]" />
       </section>
 
+      <Section center id="spots" title={t("Which spots could you spare?")} intro={t("Tap a numbered spot in the drawing to see what it could bring in.")}><ShelfSpots /></Section>
+
       <Section id="income" title={t("What could your shelves bring in?")} intro={t("Start with shelves that sell little today. Set a price you would be happy with.")}><ShopCalculator /></Section>
 
       <Section title={t("Why shops join")}>
@@ -26,10 +30,10 @@ export default function ForShops() {
 
       <Section title={t("From listing to first rent")}>
         <Steps items={[
-          { title: t("List your shelf"), text: t("Two photos, the size, your price and what you'd like to sell. It takes about ten minutes.") },
-          { title: t("We review your shop"), text: t("We check the business registration and photos before makers can see it.") },
-          { title: t("Choose a maker"), text: t("Read who they are and what they make. Accept, decline or send a different offer.") },
-          { title: t("Get paid directly"), text: t("The maker pays the rent to you. Confirm it on InRaf and the receipt is issued.") },
+          { icon: Camera, title: t("List your shelf"), text: t("Two photos, the size, your price and what you'd like to sell. It takes about ten minutes.") },
+          { icon: BadgeCheck, title: t("We review your shop"), text: t("We check the business registration and photos before makers can see it.") },
+          { icon: Handshake, title: t("Choose a maker"), text: t("Read who they are and what they make. Accept, decline or send a different offer.") },
+          { icon: Wallet, title: t("Get paid directly"), text: t("The maker pays the rent to you. Confirm it on InRaf and the receipt is issued.") },
         ]} />
       </Section>
 

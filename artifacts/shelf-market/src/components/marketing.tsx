@@ -1,7 +1,7 @@
 /** Building blocks shared by the public pages: sections, plan cards, the two calculators, questions and closing calls. */
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, type LucideIcon } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { pricingOf } from "@/lib/pricing";
 import { PLANS, PLAN_IDS, PLAN_TRIAL_DAYS, planPrice } from "@/lib/plans";
@@ -26,10 +26,10 @@ export function usePageMeta(path?: string) {
   return m;
 }
 
-export function Section({ id, eyebrow, title, intro, children, tint }: { id?: string; eyebrow?: string; title: string; intro?: ReactNode; children: ReactNode; tint?: boolean }) {
+export function Section({ id, eyebrow, title, intro, children, tint, center }: { id?: string; eyebrow?: string; title: string; intro?: ReactNode; children: ReactNode; tint?: boolean; center?: boolean }) {
   return (
     <section id={id} className={`mt-20 scroll-mt-24 md:mt-28 ${tint ? "rounded-[2.5rem] bg-muted/60 px-5 py-12 md:px-12 md:py-16" : ""}`} data-testid={id ? `section-${id}` : undefined}>
-      <div className="max-w-2xl">
+      <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-2xl"}>
         {eyebrow && <p className="text-sm font-semibold text-primary">{eyebrow}</p>}
         <h2 className="font-display mt-1.5 text-balance text-3xl font-bold leading-[1.08] md:text-[2.75rem]">{title}</h2>
         {intro && <p className="mt-4 text-pretty text-lg text-muted-foreground">{intro}</p>}
@@ -49,13 +49,13 @@ export function Ticks({ items }: { items: string[] }) {
   return <ul className="space-y-3">{items.map((x) => <li key={x} className="flex gap-3"><Check className="mt-1 h-4 w-4 shrink-0 text-primary" strokeWidth={3} aria-hidden /><span>{x}</span></li>)}</ul>;
 }
 
-export function Steps({ items }: { items: { title: string; text: string }[] }) {
+export function Steps({ items }: { items: { icon: LucideIcon; title: string; text: string }[] }) {
   return (
-    <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="list-steps">
       {items.map((s, i) => (
-        <li key={s.title} className="border-t-2 border-foreground/15 pt-4">
-          <span className="font-display text-lg font-bold text-primary tabular-nums">{i + 1}</span>
-          <h3 className="font-display mt-1 text-xl font-bold">{s.title}</h3>
+        <li key={s.title} className="rounded-[1.75rem] border border-border p-6">
+          <div className="flex items-center justify-between"><s.icon className="h-9 w-9 text-primary" strokeWidth={1.5} aria-hidden /><span className="font-display text-3xl font-extrabold tabular-nums text-primary/30">{i + 1}</span></div>
+          <h3 className="font-display mt-4 text-xl font-bold">{s.title}</h3>
           <p className="mt-1.5 text-muted-foreground">{s.text}</p>
         </li>
       ))}
@@ -130,7 +130,7 @@ function Line({ label, value, strong, sub, testId }: { label: ReactNode; value: 
   return (
     <div className={`flex items-baseline justify-between gap-4 py-2.5 ${strong ? "border-t border-foreground/20 pt-4" : ""}`}>
       <dt className={strong ? "font-semibold" : ""}>{label}{sub && <span className="block text-sm text-muted-foreground">{sub}</span>}</dt>
-      <dd className={`shrink-0 tabular-nums ${strong ? "font-display text-3xl font-extrabold" : "font-semibold"}`} data-testid={testId}>{value}</dd>
+      <dd dir="ltr" className={`shrink-0 tabular-nums ${strong ? "font-display text-3xl font-extrabold" : "font-semibold"}`} data-testid={testId}>{value}</dd>
     </div>
   );
 }
