@@ -138,11 +138,12 @@ export default function ShopDetail() {
   const pickedName = picked === null ? null : nameOf(picked);
 
   /** Choose a unit from the list or the walk-in; the floor plan below shows the same choice. */
-  const choose = (n: number, more?: { brand: string; products: ProductLine[] }) => {
+  const choose = (n: number, more?: { brand?: string; products?: ProductLine[] }) => {
     const i = numbers.indexOf(n);
     if (i < 0 || taken.has(n)) return;
     setBrick(shop.bricks[Math.floor(i / shop.tiers)]!); setTier(i % shop.tiers);
-    if (more) { setBrand(more.brand); setProducts(more.products); }
+    if (more?.brand !== undefined) setBrand(more.brand);
+    if (more?.products) setProducts(more.products);
     saveChosen({ shopId: shop.id, slot: n, brand: more?.brand ?? brand, products: more?.products ?? products });
   };
   const edit = (p: { brand?: string; products?: ProductLine[] }) => {
@@ -165,7 +166,8 @@ export default function ShopDetail() {
     const g = shop.spaces && groupsOf(place, shop.spaces, taken).find((x) => x.space === r.space);
     if (!g?.free.length) return void toast({ title: t("Couldn't do that"), description: tm("This space isn't for rent any more. Pick another."), variant: "destructive" });
     const lines = await Promise.all(r.items.slice(0, 6).map(async (x) => ({ name: x.name.slice(0, 80), price: x.price === "" ? "" : String(eurFromLocal(Number(x.price), style)), image: x.image ? await shrinkPicture(x.image).catch(() => undefined) : undefined })));
-    choose(g.free[0]!, { brand: r.brand.slice(0, 60), products: lines });
+    // Asked for without a picture or a brand: keep what the maker may have typed in the form before.
+    choose(g.free[0]!, { ...(r.brand.trim() ? { brand: r.brand.slice(0, 60) } : {}), ...(lines.length ? { products: lines } : {}) });
     if (!open) return;
     setParams({ apply: "1" }); setConfirm(true);
   };
