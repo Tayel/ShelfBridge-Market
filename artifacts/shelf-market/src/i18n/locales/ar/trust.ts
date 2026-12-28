@@ -232,6 +232,11 @@ const d: Dict = {
   "Istanbul": "إسطنبول",
   "Cairo": "القاهرة",
   "Dubai": "دبي",
+  "Add the licence number, or clear who issued it and its date.": "ضيف رقم الرخصة، أو امسح جهة الإصدار والتاريخ.",
+  "Shoppers a day must be a whole number, or empty.": "عدد الزباين في اليوم لازم يكون رقم صحيح، أو سيبه فاضي.",
+  "Add the certificate's number, or remove the certificate.": "ضيف رقم الشهادة، أو شيل الشهادة.",
+  "Give each product a name, or remove it.": "اكتب اسم لكل منتج، أو شيله.",
+  "Store facilities: {features}": "إمكانيات المحل: {features}",
 };
 
 export default d;

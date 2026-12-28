@@ -128,7 +128,9 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
       r.userId = m.id;
       if (r.shopId) {
         const shop = find(s.shops, r.shopId, "Store");
-        shop.ownerUserId = m.id; shop.ownerName = m.name || m.email.split("@")[0]; shop.registration = "";
+        shop.ownerUserId = m.id; shop.registration = "";
+        // Without a name on the account, the contact person they typed, never a piece of their email address.
+        shop.ownerName = m.name || r.business.contact.trim().slice(0, 120) || m.email.split("@")[0];
       }
       break;
     }

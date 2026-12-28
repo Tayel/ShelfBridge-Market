@@ -63,6 +63,7 @@ const Choice = ({ value, set, list, id }: { value?: string; set: (v: string) => 
 /** The owner's side: what a maker wants to know before paying rent. */
 export function ShopTrustForm({ shop }: { shop: Shop }) {
   const [f, setF] = useState<ShopTrust>(() => { const { spots: _s, ...r } = shop.trust ?? {}; return r; });
+  const [traffic, setTraffic] = useState(shop.listing.footTraffic ? String(shop.listing.footTraffic) : ""), [sellsWell, setSellsWell] = useState(shop.listing.sellsWell);
   const { act, error, pending } = useAct();
   const set = (p: Partial<ShopTrust>) => setF((x) => ({ ...x, ...p }));
   const lic = (p: Partial<NonNullable<ShopTrust["license"]>>) => set({ license: { number: "", ...f.license, ...p } });
@@ -77,6 +78,8 @@ export function ShopTrustForm({ shop }: { shop: Shop }) {
         <Field label={t("Trade licence number")}><input value={f.license?.number ?? ""} maxLength={60} onChange={(e) => lic({ number: e.target.value })} className={inputCls} data-testid="input-license" /></Field>
         <Field label={t("Issued by")}><input value={f.license?.issuer ?? ""} maxLength={80} onChange={(e) => lic({ issuer: e.target.value })} className={inputCls} data-testid="input-license-issuer" /></Field>
         <Field label={t("Valid until")}><input type="date" value={f.license?.until ?? ""} onChange={(e) => lic({ until: e.target.value })} className={inputCls} data-testid="input-license-until" /></Field>
+        <Field label={t("Shoppers a day (your best guess)")}><input type="number" min={0} max={100000} value={traffic} onChange={(e) => setTraffic(e.target.value)} className={inputCls} data-testid="input-traffic" /></Field>
+        <Field label={t("What sells well here")}><input value={sellsWell} maxLength={160} onChange={(e) => setSellsWell(e.target.value)} className={inputCls} data-testid="input-sells-well" /></Field>
         {line("busy", t("Busiest times"), t("For example: weekdays 8:00–10:00, Saturday mornings"))}
         {line("customers", t("Typical customers"), t("For example: neighbours, office workers, tourists in summer"))}
         {line("sells", t("What your shop sells itself"), t("So makers can avoid competing with you"))}
@@ -87,7 +90,7 @@ export function ShopTrustForm({ shop }: { shop: Shop }) {
       <Tick on={!!f.trial} set={(trial) => set({ trial })} label={t("Let a maker's first rental be just 1 month")} id="check-trial" />
       <Tick on={!!f.showRegistration} set={(showRegistration) => set({ showRegistration })} label={t("Show my registration and licence numbers to everyone. If off, only makers who ask for a shelf see them.")} id="check-show-registration" />
       <ErrorNote error={error && tm(error)} />
-      <PrimaryButton disabled={pending} onClick={() => void act(() => actions.updateShopTrust(shop.id, f), t("Saved"))} data-testid="button-save-trust">{t("Save")}</PrimaryButton>
+      <PrimaryButton disabled={pending} onClick={() => void act(() => actions.updateShopTrust(shop.id, { ...f, footTraffic: Math.round(Number(traffic) || 0), sellsWell }), t("Saved"))} data-testid="button-save-trust">{t("Save")}</PrimaryButton>
     </Card>
   );
 }

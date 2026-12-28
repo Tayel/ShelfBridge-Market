@@ -45,7 +45,7 @@ export function shopFacts(shop: Shop, record?: TrustRecord): ShopFacts {
         said(t("Shop owner"), shop.ownerName),
         shop.registration ? claim(t("Business registration"), shop.registration, C.registration, by) : { k: t("Business registration"), v: hidden, note: checked(C.registration), is: C.registration ? "ok" : "said" },
         licence ? { ...claim(t("Trade licence"), [licence.number, licence.issuer].filter(Boolean).join(" · "), expired ? undefined : C.license, by), ...(expired ? { note: t("Expired on {date}", { date: fmtDate(licence.until) }), is: "bad" as const } : {}) }
-          : C.license ? { k: t("Trade licence"), v: hidden, note: checked(C.license), is: "ok" } : said(t("Trade licence"), undefined),
+          : C.license || T.licenseOnFile ? { k: t("Trade licence"), v: hidden, note: C.license ? checked(C.license) : by, is: C.license ? "ok" : "said" } : said(t("Trade licence"), undefined),
         said(t("Address"), [shop.address, shop.city].filter((x, i, l) => x && !(i && l[0]?.includes(x))).join(", ")),
         C.visited ? { k: t("Visited by InRaf"), v: fmtDate(C.visited.at), is: "ok" } : { k: t("Visited by InRaf"), v: t("Not yet"), is: "none" },
       ] },

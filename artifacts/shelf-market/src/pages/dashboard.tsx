@@ -304,7 +304,7 @@ function Shelves({ st, d, act, pending, go }: { st: State; d: B; act: Act; pendi
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Where it is")}</p>
                 <p>{v?.snapshot.shelf.floorNote ?? s.floorNote}</p>
                 <p>{t("{w} × {h} × {d} cm · up to {cap} units · {type}", { w: s.shelf.widthCm, h: s.shelf.heightCm, d: s.shelf.depthCm, cap: s.shelf.capacity, type: t(shelfTypeLabel(s.listing.shelfType)) })}</p>
-                <p>{t("Store facilities: {features} · ~{count} shoppers/day (owner's estimate)", { features: s.listing.features.length ? s.listing.features.map((f) => t(featureLabel(f))).join(", ") : t("none listed"), count: s.listing.footTraffic })}</p>
+                <p>{t(s.listing.footTraffic ? "Store facilities: {features} · ~{count} shoppers/day (owner's estimate)" : "Store facilities: {features}", { features: s.listing.features.length ? s.listing.features.map((f) => t(featureLabel(f))).join(", ") : t("none listed"), count: s.listing.footTraffic })}</p>
                 <div className="mt-2 flex gap-2">{s.photos.slice(0, 3).map((p, i) => <img key={i} src={p.url} alt={t(p.kind)} referrerPolicy="no-referrer" className="h-14 w-20 rounded-lg object-cover" />)}</div>
                 <p className="text-[11px] text-muted-foreground">{s.photos.some((p) => p.source === "owner") ? t("Listing photos, taken by the owner.") : t("Listing photos, stock photos (sample store).")}</p>
               </div>

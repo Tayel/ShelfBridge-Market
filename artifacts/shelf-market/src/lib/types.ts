@@ -62,6 +62,8 @@ export type ShopCheckKey = "registration" | "license" | "visited" | "spaces" | "
 export interface SpotFacts { photo?: string; takenOn?: string; light?: boolean; socket?: boolean; locks?: boolean }
 export interface ShopTrust {
   license?: { number: string; issuer?: string; until?: string };
+  /** Added by the API when the licence is on file but not shown to this person. Never stored. */
+  licenseOnFile?: boolean;
   /** Show the registration and licence numbers to everyone. Off: only to makers who asked for a shelf there. */
   showRegistration?: boolean;
   /** A maker's first rental here can be one month. */

@@ -13,7 +13,7 @@ export const actions = {
   createShop: (a: ops.ShopInput) => call("createShop", [a], (d) => ops.createShop(d, a)),
   updateShop: (id: string, p: Parameters<typeof ops.updateShop>[2]) => call("updateShop", [id, p], (d) => ops.updateShop(d, id, p)),
   updateSpaces: (id: string, a: Parameters<typeof ops.updateSpaces>[2]) => call("updateSpaces", [id, a], (d) => ops.updateSpaces(d, id, a)),
-  updateShopTrust: (id: string, a: Partial<ShopTrust>) => call("updateShopTrust", [id, a], (d) => trust.updateShopTrust(d, id, a)),
+  updateShopTrust: (id: string, a: trust.ShopTrustInput) => call("updateShopTrust", [id, a], (d) => trust.updateShopTrust(d, id, a)),
   setSpotFacts: (id: string, spot: string, a: SpotFacts) => call("setSpotFacts", [id, spot, a], (d) => trust.setSpotFacts(d, id, spot, a)),
   setShopCheck: (id: string, key: ShopCheckKey, on: boolean) => call("setShopCheck", [id, key, on], (d) => trust.setShopCheck(d, id, key, on, "InRaf")),
   setCertificateCheck: (id: string, i: number, on: boolean) => call("setCertificateCheck", [id, i, on], (d) => trust.setCertificateCheck(d, id, i, on, "InRaf")),

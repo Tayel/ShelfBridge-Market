@@ -37,7 +37,7 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
       if (myShops.has(x.id)) return y;
       // The shop's numbers: to makers who asked for a shelf there (their agreement names them), or to everyone if the owner chose that.
       const numbers = x.trust?.showRegistration || (!!me && s.contracts.some((c) => c.shopId === x.id && c.holderId === myHolder));
-      return { ...y, registration: numbers ? x.registration : "", statusNote: undefined, plan: undefined, trust: x.trust && { ...x.trust, license: numbers ? x.trust.license : undefined } };
+      return { ...y, registration: numbers ? x.registration : "", statusNote: undefined, plan: undefined, trust: x.trust && { ...x.trust, license: numbers ? x.trust.license : undefined, licenseOnFile: !numbers && !!x.trust.license } };
     });
   const visibleShops = new Set(shops.map((x) => x.id));
   const party = (shopId: string, holderId: string) => myShops.has(shopId) || holderId === myHolder;

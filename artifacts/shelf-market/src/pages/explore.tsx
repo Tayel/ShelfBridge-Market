@@ -258,7 +258,7 @@ export function ShopCard({ shop: s, i, months, qs = "", active, saved, free, pen
           <Rating shop={s} compact />
         </div>
         <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-          {t(shelfTypeLabel(L.shelfType))} · <Users className="h-3.5 w-3.5" />{t("{count}/day", { count: L.footTraffic })}
+          {t(shelfTypeLabel(L.shelfType))}{L.footTraffic > 0 && <> · <Users className="h-3.5 w-3.5" />{t("{count}/day", { count: L.footTraffic })}</>}
         </p>
         <p className="mt-2 text-sm">
           <b className="font-display text-base">{priceText(s)}</b>

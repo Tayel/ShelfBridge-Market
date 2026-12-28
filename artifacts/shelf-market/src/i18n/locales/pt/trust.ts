@@ -232,6 +232,11 @@ const d: Dict = {
   "Istanbul": "Istambul",
   "Cairo": "Cairo",
   "Dubai": "Dubai",
+  "Add the licence number, or clear who issued it and its date.": "Adiciona o número da licença, ou apaga quem a emitiu e a data.",
+  "Shoppers a day must be a whole number, or empty.": "Os clientes por dia têm de ser um número inteiro, ou ficar em branco.",
+  "Add the certificate's number, or remove the certificate.": "Adiciona o número do certificado, ou remove o certificado.",
+  "Give each product a name, or remove it.": "Dá um nome a cada produto, ou remove-o.",
+  "Store facilities: {features}": "Condições da loja: {features}",
 };
 
 export default d;

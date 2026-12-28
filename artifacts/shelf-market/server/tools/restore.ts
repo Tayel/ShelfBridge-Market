@@ -15,6 +15,8 @@ import { COMPLIANCE_SCHEMA } from "../compliance";
 import { MIRROR_SCHEMA } from "../mirror";
 import { MESSAGES_SCHEMA } from "../messages";
 import { ERRORS_SCHEMA } from "../errors";
+import { LEADS_SCHEMA } from "../leads";
+import { PICTURES_SCHEMA } from "../pictures";
 import { identityOf } from "./shared";
 
 const file = process.argv[2];
@@ -46,9 +48,11 @@ try {
   await c.query(MIRROR_SCHEMA);
   await c.query(MESSAGES_SCHEMA);
   await c.query(ERRORS_SCHEMA);
+  await c.query(LEADS_SCHEMA);
+  await c.query(PICTURES_SCHEMA);
   for (const t of tables) {
     const { columns, rows } = b.tables[t];
-    if (!(await has(t))) { console.warn(`  skipping ${t}: the app doesn't create this table`); continue; }
+    if (!(await has(t))) { console.error(`Refusing: this tool doesn't know the table ${t}, so its rows would be lost. Add its schema here.`); process.exitCode = 2; await c.query("rollback"); process.exit(2); }
     const types = new Map((await c.query<{ column_name: string; data_type: string }>("select column_name, data_type from information_schema.columns where table_schema = 'public' and table_name = $1", [t])).rows.map((x) => [x.column_name, x.data_type]));
     const json = columns.map((col) => ["json", "jsonb"].includes(types.get(col) ?? ""));
     for (let i = 0; i < rows.length; i += 200) {

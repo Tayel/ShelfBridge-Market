@@ -74,7 +74,7 @@ export function defaultTerms(country: string): RentalTerms {
 
 export function defaultListing(): ShopListing {
   return {
-    shelfType: "eye-level", footTraffic: 150, features: [], instantBook: false, pricing: "fixed", salesSharePct: 0,
+    shelfType: "eye-level", footTraffic: 0, features: [], instantBook: false, pricing: "fixed", salesSharePct: 0,
     cancellation: "moderate", access: "open", responseRate: 100, responseHours: 24, ownerSince: new Date().getFullYear(),
     sellsWell: "", nearby: [],
   };
@@ -145,6 +145,7 @@ export function updateShop(s: State, id: string, patch: Partial<Pick<Shop, "name
   // Shops listed before photos were required can keep saving other details until they add some.
   if (patch.photos && (patch.photos.length || shop.photos.length)) checkPhotos(patch.photos);
   if (patch.shelf && (patch.shelf.capacity < 1 || patch.shelf.widthCm < 10 || patch.shelf.heightCm < 10 || patch.shelf.depthCm < 10)) fail("Shelf dimensions must be at least 10 cm and capacity at least 1 unit.");
+  if (patch.name !== undefined && !String(patch.name).trim()) fail("Shop name is required.");
   if (patch.price !== undefined && patch.price <= 0) fail("Rent must be above zero.");
   if (patch.hours !== undefined && patch.hours.length > 120) fail("Keep opening hours under 120 characters.");
   if (patch.terms && (patch.terms.months < 1 || patch.terms.months > 36)) fail("Duration must be 1–36 months.");
@@ -265,6 +266,7 @@ function offerTerms(shop: Shop, slot: number, model: ContractModel, months: numb
 /** The optional brand and product lines of a request, trimmed to what the shop needs to read. */
 function cleanApplication(a: Application | undefined): Application | undefined {
   const brand = String(a?.brand ?? "").trim().slice(0, 60) || undefined;
+  if (Array.isArray(a?.products) && a.products.some((p) => !String(p?.name ?? "").trim() && (Number(p?.price) > 0 || p?.certificate))) fail("Give each product a name, or remove it.");
   const products = (Array.isArray(a?.products) ? a.products : []).slice(0, 8)
     .map((p) => ({ name: String(p?.name ?? "").trim().slice(0, 80), price: Number(p?.price) > 0 ? round2(Math.min(Number(p.price), 1_000_000)) : undefined, category: CATEGORIES.some((x) => x.id === p?.category) ? p.category : undefined, certificate: cleanCertificate(p?.certificate) })).filter((p) => p.name);
   const registration = String(a?.registration ?? "").trim().slice(0, 60) || undefined, restock = String(a?.restock ?? "").trim().slice(0, 160) || undefined;
@@ -280,6 +282,9 @@ export function requestContract(s: State, a: { shopId: string; slot: number; hol
   if (!a.start || a.start < today()) fail("Start date can't be in the past.");
   const holder = holderOf(s, a.holderId);
   const model: ContractModel = a.model === "consignment" ? "consignment" : "rental";
+  const application = cleanApplication(a.application);
+  // The business number goes on the maker's own record too, so this agreement and later versions name it.
+  if (application?.registration && !holder.seeded) holder.registration = application.registration;
   const months = a.months ?? shop.terms.months;
   const { rent, sharePct, terms } = offerTerms(shop, a.slot, model, months, a.offer, leastMonths(s, shop, holder.id));
   // The listing's own terms can be booked instantly; anything else is a proposal the owner has to accept.
@@ -293,7 +298,7 @@ export function requestContract(s: State, a: { shopId: string; slot: number; hol
   const c: Contract = {
     id: contractId, ref: nextRef(s, "CTR"), tokenId, shopId: shop.id, holderId: holder.id, versions: [v], createdAt: nowIso(), model,
     offers: [{ by: "holder", monthlyRent: rent, months, sharePct, note: a.offer?.note?.trim().slice(0, 500) || undefined, at: nowIso() }],
-    application: cleanApplication(a.application),
+    application,
   };
   s.contracts.push(c);
   audit(s, ROLE_LABEL.holder, "contract.requested", c.ref, `${holder.name} requested ${shelfLabel(shop, a.slot)} at ${shop.name} (${model}${asListed ? ", listed terms" : `, offer ${model === "consignment" ? `${sharePct}% commission` : `${rent}/mo`}`}), v1 snapshot frozen`);

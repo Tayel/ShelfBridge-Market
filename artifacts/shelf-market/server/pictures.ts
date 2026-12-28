@@ -8,7 +8,7 @@ import type { Me } from "./auth";
 import type { State } from "../src/lib/types";
 import { contractStatus } from "../src/lib/selectors";
 
-const SCHEMA = `
+export const PICTURES_SCHEMA = `
 create table if not exists request_pictures (
   contract_id text not null, n int not null,
   maker_user_id text not null references users(id) on delete cascade,
@@ -16,7 +16,7 @@ create table if not exists request_pictures (
   primary key (contract_id, n)
 );`;
 let made: Promise<unknown> | null = null;
-const ready = () => (made ??= q(SCHEMA).catch((e) => { made = null; throw e; }));
+const ready = () => (made ??= q(PICTURES_SCHEMA).catch((e) => { made = null; throw e; }));
 
 export const MAX_PICTURES = 6;
 /** Each kind of picture has its own numbers in the same table: products, certificates, and the shelf at the start and end. */

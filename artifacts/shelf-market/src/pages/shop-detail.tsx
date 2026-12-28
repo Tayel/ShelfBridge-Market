@@ -93,7 +93,10 @@ export default function ShopDetail() {
   const { act, error, pending } = useAct();
   // What the maker filled in so far, kept on this device through sign-in and a change of language.
   const [brand, setBrand] = useState("");
-  const [about, setAbout] = useState({ registration: "", restock: "" });
+  const [typed, setAbout] = useState<{ registration?: string; restock: string }>({ restock: "" });
+  // The business number they gave before is filled in for them; it stays theirs to change.
+  const myNumber = st.holders.find((h) => h.id === YOU_HOLDER)?.registration ?? "";
+  const about = { ...typed, registration: typed.registration ?? (/^(DEMO|—)/.test(myNumber) ? "" : myNumber) };
   const [products, setProducts] = useState<ProductLine[]>([]);
   const [see, setSee] = useState<{ space?: SpaceId; n: number }>({ n: 0 });
   const picture = useRef<HTMLDivElement>(null);
@@ -105,7 +108,7 @@ export default function ShopDetail() {
     if (!WALKIN || !shop) return;
     const c = readChosen(shop.id);
     if (!c) return;
-    setBrand(c.brand); setProducts(c.products); setAbout({ registration: c.registration ?? "", restock: c.restock ?? "" });
+    setBrand(c.brand); setProducts(c.products); setAbout({ registration: c.registration || undefined, restock: c.restock ?? "" });
     const i = allSlots(shop).indexOf(c.slot);
     if (i < 0 || takenSlots(st, shop.id).has(c.slot)) return;
     setBrick(shop.bricks[Math.floor(i / shop.tiers)] ?? null); setTier(i % shop.tiers);
@@ -193,6 +196,7 @@ export default function ShopDetail() {
 
   const request = async () => {
     if (bi < 0 || tier === null) return;
+    if (WALKIN && products.some((p) => p.image && !p.name.trim())) return void toast({ title: t("Couldn't do that"), description: tm("Give each product a name, or remove it."), variant: "destructive" });
     const offer = model === "consignment" ? { sharePct: pct, note: offerNote } : offering ? { monthlyRent: offerRent || monthly, note: offerNote } : offerNote.trim() ? { note: offerNote } : undefined;
     const r = await act(() => actions.requestContract({ shopId: shop.id, slot: slot(bi, tier), holderId: YOU_HOLDER, start, months: term, model, offer, expectRent: monthly, ...(WALKIN ? { application: { brand, ...about, products: products.map((p) => ({ name: p.name, price: Number(p.price) || undefined, category: p.category, certificate: p.certificate as never })) } } : {}) }), proposal ? t("Offer sent to the store owner") : t("Contract request created"));
     if (!r.ok || !r.id) return;
@@ -321,7 +325,7 @@ export default function ShopDetail() {
             <Card testId="card-area">
               <p className="flex items-center gap-2 font-display text-lg font-bold"><MapPin className="h-4 w-4 text-primary" />{t("The area")}</p>
               <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
-                <dt className="text-muted-foreground">{t("Shoppers/day")}</dt><dd>{t("~{count} (owner-declared)", { count: L.footTraffic })}</dd>
+                <dt className="text-muted-foreground">{t("Shoppers/day")}</dt><dd>{L.footTraffic ? t("~{count} (owner-declared)", { count: L.footTraffic }) : t("Not stated yet")}</dd>
                 <dt className="text-muted-foreground">{t("Sells well")}</dt><dd>{L.sellsWell || t("Not stated yet")}</dd>
                 <dt className="text-muted-foreground">{t("Nearby")}</dt><dd>{L.nearby.join(", ") || "—"}</dd>
                 <dt className="text-muted-foreground">{t("Address")}</dt><dd>{shop.address || shop.location}</dd>

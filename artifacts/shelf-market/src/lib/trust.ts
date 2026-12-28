@@ -44,29 +44,38 @@ const photo = (v: unknown) => {
   return v as string;
 };
 
+/** Same content, whatever order the fields are in: the database gives them back in its own order. */
+const key = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? "";
+
 const drop = (shop: Shop, ...keys: ShopCheckKey[]) => { if (shop.checks) for (const k of keys) delete shop.checks[k]; };
 /** A check covers what InRaf saw. When that changes, the check goes. Called after every change to a shop. */
 export function lapseChecks(before: Shop, shop: Shop) {
   if (before.registration !== shop.registration || before.ownerName !== shop.ownerName) drop(shop, "registration");
   if (before.name !== shop.name) drop(shop, "registration", "license");
   if (before.address !== shop.address || before.city !== shop.city) drop(shop, "visited", "traffic", "license");
-  const sizes = (s: Shop) => JSON.stringify([s.shelf, (s.spaces ?? []).filter((x) => x.active).map((x) => [x.id, x.size])]);
+  const sizes = (s: Shop) => key([s.shelf, (s.spaces ?? []).filter((x) => x.active).map((x) => [x.id, x.size])]);
   if (sizes(before) !== sizes(shop)) drop(shop, "spaces");
   if (before.listing.footTraffic !== shop.listing.footTraffic) drop(shop, "traffic");
 }
 
-export function updateShopTrust(s: State, id: string, a: Partial<ShopTrust>) {
+/** The trust form also holds two facts kept with the listing: shoppers a day, and what sells well. */
+export type ShopTrustInput = Partial<ShopTrust> & { footTraffic?: number; sellsWell?: string };
+export function updateShopTrust(s: State, id: string, a: ShopTrustInput) {
   const shop = shopOf(s, id);
   if (shop.seeded) fail("Seeded sample stores are read-only.");
   const was = shop.trust ?? {};
   const number = text(a.license?.number, 60);
+  if (!number && (text(a.license?.issuer, 80) || day(a.license?.until))) fail("Add the licence number, or clear who issued it and its date.");
+  if (a.footTraffic !== undefined && !(Number.isInteger(a.footTraffic) && a.footTraffic >= 0 && a.footTraffic <= 100_000)) fail("Shoppers a day must be a whole number, or empty.");
   shop.trust = {
     license: number ? { number, issuer: text(a.license?.issuer, 80), until: day(a.license?.until) } : undefined,
     showRegistration: a.showRegistration === true, trial: a.trial === true,
     busy: text(a.busy, 120), customers: text(a.customers, 160), sells: text(a.sells, 160),
     payment: pick(a.payment, WHO), restock: pick(a.restock, WHO), reports: pick(a.reports, HOW_OFTEN), spots: was.spots,
   };
-  if (JSON.stringify(was.license) !== JSON.stringify(shop.trust.license)) drop(shop, "license");
+  if (a.footTraffic !== undefined && a.footTraffic !== shop.listing.footTraffic) { shop.listing.footTraffic = a.footTraffic; drop(shop, "traffic"); }
+  if (a.sellsWell !== undefined) shop.listing.sellsWell = text(a.sellsWell, 160) ?? "";
+  if (key(was.license) !== key(shop.trust.license)) drop(shop, "license");
   audit(s, "Store owner", "store.trust_updated", id, "Facts for makers updated");
 }
 
@@ -93,9 +102,11 @@ export function setShopCheck(s: State, id: string, key: ShopCheckKey, on: boolea
   audit(s, "Platform admin", on ? "store.checked" : "store.check_removed", id, `${key} · ${by}`);
 }
 
-/** The maker's certificate for one product, trimmed. No number means no certificate. */
+/** The maker's certificate for one product, trimmed. One without a number is refused, so nothing typed is lost in silence. */
 export function cleanCertificate(c: unknown): Certificate | undefined {
-  const x = (c ?? {}) as Partial<Certificate>, number = text(x.number, 60);
+  if (!c) return undefined;
+  const x = c as Partial<Certificate>, number = text(x.number, 60);
+  if (!number) fail("Add the certificate's number, or remove the certificate.");
   return number ? { kind: pick(x.kind, CERT_KINDS) ?? "other", number, issuer: text(x.issuer, 80), until: day(x.until) } : undefined;
 }
 export const certExpired = (c: Certificate) => !!c.until && c.until < today();
