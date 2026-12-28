@@ -80,6 +80,13 @@ export function SpaceEditor({ place, areas, onArea, country, style, onStyle, sig
     // On phones the settings panel sits below the picture and list, so bring it into view when an area is chosen.
     else if (window.innerWidth < 1024) window.setTimeout(() => document.querySelector("[data-testid=area-panel]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
   };
+  // Opened from a link, a reload or a language change with a space already chosen: keep the picture above the sheet.
+  useEffect(() => {
+    if (!sheet || !selected) return;
+    const id = window.setTimeout(() => picture.current?.scrollIntoView({ behavior: "instant", block: "start" }), 400);
+    return () => window.clearTimeout(id);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [sheet]);
   useEffect(() => {
     if (!WALKIN || !selected) return;
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setSelected(null); };
