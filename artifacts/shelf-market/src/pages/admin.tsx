@@ -1,3 +1,4 @@
+import { ShopChecks } from "@/components/trust-bits";
 import { FEATURES, featureOn } from "@/lib/features";
 import { useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
@@ -306,6 +307,7 @@ export default function Admin() {
             <Pill tone={toneFor(s.status)} testId={`status-store-${s.id}`}>{t(s.status)}</Pill>
             {s.status !== "approved" && <SmallButton tone="solid" disabled={pending} onClick={() => act(() => actions.setShopStatus(s.id, "approved", s.status === "suspended" ? "Reinstated" : "Approved after demo review"), t("Store approved"))} testId={`button-approve-store-${s.id}`}>{s.status === "suspended" ? t("Reinstate") : t("Approve")}</SmallButton>}
             {s.status !== "suspended" && <SmallButton tone="danger" disabled={pending} onClick={() => { const n = window.prompt(t("Suspension reason")); if (n !== null) act(() => actions.setShopStatus(s.id, "suspended", n), t("Store suspended")); }} testId={`button-suspend-store-${s.id}`}>{t("Suspend")}</SmallButton>}
+            {!s.seeded && <ShopChecks shop={s} />}
           </Card>
         ))}
 

@@ -1,5 +1,6 @@
 import { ApplicationCard } from "@/components/application-fields";
 import { WALKIN } from "@/lib/walkin-on";
+import { HandoverCard, RentalTrust, ReviewCard } from "@/components/trust-bits";
 import { fmtLongDate } from "@/lib/util";
 import { useState } from "react";
 import { Link, useParams } from "wouter";
@@ -139,6 +140,9 @@ export default function ContractPage() {
             </Card>
           )}
 
+          {WALKIN && (side !== "other" || session.me?.isAdmin) && <RentalTrust c={c} side={side === "other" ? "admin" : side} />}
+          {WALKIN && (side !== "other" || session.me?.isAdmin) && <HandoverCard c={c} side={side === "other" ? "admin" : side} />}
+          {WALKIN && (side === "owner" || side === "holder") && <ReviewCard c={c} side={side} />}
           {WALKIN && <ApplicationCard c={c} />}
           {(c.offers?.length ?? 0) > 0 && (() => {
             const open = c.versions.length === 1 && c.versions[0].status === "awaiting" && !c.terminatedAt && !(c.versions[0].ownerSig && c.versions[0].holderSig);

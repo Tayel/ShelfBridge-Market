@@ -20,6 +20,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .btn:disabled{background:#e9e6e2;color:#77736d;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:520px){.embed:not(.slim) .steps{max-width:calc(100vw - 12px)}.embed:not(.slim) .steps button{padding:0 9px;font-size:13px}}
+/* Facts about the shop, the space and the rental */
+.facts{margin-top:18px}.facts figure{margin:0 0 14px}.facts figure img{display:block;width:100%;max-height:230px;object-fit:cover;border-radius:16px;background:var(--tint)}.facts figcaption{margin-top:6px;font-size:14px;color:var(--soft)}
+.facts dl{margin:0}.facts dl div{display:grid;grid-template-columns:20px 1fr;gap:0 10px;padding:9px 0;border-top:1px solid var(--line)}.facts dt{grid-column:2;font-size:14px;color:var(--soft);line-height:1.3}.facts dd{grid-column:2;margin:1px 0 0;font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.facts dd small{display:block;font-weight:500;font-size:13px;color:var(--soft)}
+.facts svg{grid-row:1/3;margin-top:3px;color:#8b8f99}.facts .ok svg,.facts .ok dd small{color:#256b4b}.facts .bad svg,.facts .bad dd small{color:#b3261e}
+.time{margin:4px 0 12px}.time p{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:14px;color:var(--soft)}.time p b{color:var(--ink)}.time i{display:block;height:8px;margin:6px 0;border-radius:9px;background:#e7e3dd;overflow:hidden}.time i::after{content:"";display:block;height:100%;width:var(--p);background:var(--or);border-radius:9px}
+.facts .key{font-size:13px;color:var(--soft);margin:14px 0 0}
+#dims{position:fixed;inset:0;z-index:2;pointer-events:none;transition:opacity .3s}#dims span{position:absolute;display:grid;place-items:center;color:#fff;font:600 14px/1 var(--body)}#dims b{padding:5px 9px;border-radius:99px;background:rgba(14,24,23,.86);font-weight:600;white-space:nowrap}#dims .w::before,#dims .h::before{content:"";position:absolute;background:#fff}#dims .w::before{left:0;right:0;height:2px}#dims .h::before{top:0;bottom:0;width:2px}#dims b{position:relative}
 body.real #sample{display:none}/* a shop from the site is not a preview */
 /* Inside another page: a loading screen until the scripts are in, instead of an empty shop chooser */
 #boot{display:none}.emb #boot{display:grid;position:fixed;inset:0;z-index:9;place-content:center;justify-items:center;gap:16px;background:var(--green);color:#eee9e1;font:500 17px var(--body)}
@@ -96,7 +103,7 @@ header>*{pointer-events:auto}
 .ofr{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--tint)}.ofr span{flex:1;line-height:1.3}.ofr small{display:block;font-size:14px;color:var(--soft);margin-top:2px}
 .lst li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line)}.lst li>button:first-child{border:0}.lst li.no b{color:var(--soft)}.lst .sw,.lst .sw:first-child{width:54px;min-height:44px;padding:0;border:0;display:block}.lst em{font-style:normal;font-size:14px;font-weight:600;color:#2f7355}
 .card h3{margin:18px 0 4px;font:700 17px/1.2 var(--body)}.qk{display:flex;gap:8px;flex-wrap:wrap}.qk button{min-height:44px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px #cfccc6;font-weight:600;font-size:15px}.qk button:hover{background:var(--tint)}
-.slim :is(.modes,.panel,.hero,#shade,#drawer,.hint,.sample,#steps [data-list],#steps [data-tour]){display:none!important}.slim.ready .steps{bottom:12px;opacity:1!important;visibility:visible!important;pointer-events:auto!important}.slim .steps button{height:44px}@media(max-width:520px){.slim .pin{font-size:13px;padding:6px 10px}}
+.slim :is(.modes,.panel,.hero,#shade,#drawer,.hint,.sample,#steps [data-list],#steps [data-tour],#steps [data-about]){display:none!important}.slim.ready .steps{bottom:12px;opacity:1!important;visibility:visible!important;pointer-events:auto!important}.slim .steps button{height:44px}@media(max-width:520px){.slim .pin{font-size:13px;padding:6px 10px}}
 .embed .logo,.embed .lang,.embed #shops{display:none}
 .bag u{text-decoration:none}
 .lang{height:44px;padding:0 14px;border:0;border-radius:99px;background:#fff;color:var(--ink);font:600 15px var(--body);cursor:pointer}
@@ -128,7 +135,8 @@ html[dir=rtl] .sw::after{left:auto;right:3px}html[dir=rtl] .sw[aria-checked=true
 <p class="cap" id="cap" aria-hidden="true"></p>
 <p class="hint off" id="hint"></p>
 <div class="hits" id="hits"></div><div class="pins" id="pins"></div>
-<nav class="steps off" id="steps" aria-label="Walk"><button data-t="0" data-i="Street">Street</button><button data-t=".55" data-i="Inside">Inside</button><button data-t="1" data-i="Shelves">Shelves</button><button data-list data-i="All spaces">All spaces</button><button data-tour data-i="Tour">Tour</button></nav>
+<div id="dims" aria-hidden="true" hidden><span class="w"><b></b></span><span class="h"><b></b></span></div>
+<nav class="steps off" id="steps" aria-label="Walk"><button data-t="0" data-i="Street">Street</button><button data-t=".55" data-i="Inside">Inside</button><button data-t="1" data-i="Shelves">Shelves</button><button data-list data-i="All spaces">All spaces</button><button data-tour data-i="Tour">Tour</button><button data-about hidden></button></nav>
 <section id="tour" aria-live="polite" data-ia="Guided tour" aria-label="Guided tour" hidden></section>
 
 <style>
@@ -254,8 +262,25 @@ function start(m,res){
     s.sh=blob(.5*k,.16*k,wl?0:.42);s.sh.position.set(0,.004,-Math.min(.21,s.d*.4));
     s.plate=new THREE.Mesh(new THREE.PlaneGeometry(.54,.081),new THREE.MeshBasicMaterial({map:canvasTex(640,96),transparent:true}));
     if(s.kind=='shelf')s.plate.position.set(0,-.079,.052);else if(wl)s.plate.position.set(0,-.1,.03);else{s.plate.position.set(s.w/2-.2,.045,-.05);s.plate.scale.setScalar(.7)}
-    g.add(s.card,s.sh,s.plate)}
+    g.add(s.card,s.sh,s.plate);
+    // who rents this space, and the product certificates: real cards standing beside the products
+    const cw=Math.min(.34,s.w*.27),mk2=()=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(cw,cw*.8),new THREE.MeshBasicMaterial({map:canvasTex(640,512),transparent:true,toneMapped:false}));q.visible=false;g.add(q);return q};
+    s.who=mk2();s.cert=mk2();const cx=s.w/2-cw/2-s.w*.03;
+    if(wl){s.who.position.set(cx,s.h*.3,.04);s.cert.position.set(cx,s.h*.3+cw*.88,.04)}
+    else if(s.kind=='shelf'){const y=s.h-cw*.4-.05,z=-s.d+.03;s.who.position.set(cx,y,z);s.cert.position.set(-cx,y,z)}
+    else{const y=cw*.4+(/^w[LR]$/.test(s.id)?.1:0);s.who.position.set(cx,y,.01);s.cert.position.set(-cx,y,.01);s.who.rotation.x=s.cert.rotation.x=-.12}}
+  // the shop's registration, framed next to the till, as in a real shop
+  lic=null;const q=by('till');if(q){lic=new THREE.Group();const w=.34,h=.44,f=new THREE.Mesh(new THREE.BoxGeometry(w+.05,h+.05,.02),new THREE.MeshBasicMaterial({color:new THREE.Color('#8a5a34').convertSRGBToLinear()}));f.position.z=-.012;const t=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:canvasTex(680,880),toneMapped:false}));lic.add(f,t);lic.face=t;lic.visible=false;q.g.add(lic);lic.position.set(-q.w/2-w/2-.06,h/2+.02,-q.d*.5);lic.rotation.x=-.08}
 }
+let lic=null;
+/* Cards with facts. Text comes from the site, so nothing here is made up. */
+function card(m,o){const x=m.material.map.image.getContext('2d'),W=m.material.map.image.width,H=m.material.map.image.height;x.clearRect(0,0,W,H);x.fillStyle='#fffaf3';x.beginPath();x.roundRect?x.roundRect(4,4,W-8,H-8,26):x.rect(4,4,W-8,H-8);x.fill();x.lineWidth=6;x.strokeStyle=o.ok?'#256b4b':'#d8cbb8';x.stroke();x.textAlign='center';x.textBaseline='alphabetic';x.direction=isR()?'rtl':'ltr';
+  const B='"DM Sans","IBM Plex Sans Arabic",sans-serif',L=o.lines||[],top=H*.17;x.fillStyle='#cb4320';fit(x,o.kicker||'',W-70,H>W?46:50,'600 #px '+B);x.fillText(o.kicker||'',W/2,top);x.fillStyle='#1d212b';fit(x,o.title,W-60,H>W?84:96,isR()?'800 #px "Cairo",sans-serif':'800 #px "Bricolage Grotesque",sans-serif');x.fillText(o.title,W/2,top+(H>W?120:112));
+  const y0=top+(H>W?215:190),st=(H-y0-(o.ok?96:24))/Math.max(1,L.length);L.forEach((l,i)=>{x.fillStyle='#3c4250';fit(x,l,W-60,Math.min(50,st*.8),'500 #px '+B);x.fillText(l,W/2,y0+i*st)});
+  if(o.ok){x.fillStyle='#256b4b';fit(x,'✓ '+o.ok,W-60,44,'600 #px '+B);x.fillText('✓ '+o.ok,W/2,H-42)}m.material.map.needsUpdate=true}
+function drawFacts(s){if(!s.who)return;const o=info(s),goods=!!(maker(s)||mine(s)?.items.length),w=o?.who,c=o?.cert;s.who.visible=!!w;s.cert.visible=!!c;if(w)card(s.who,w);if(c)card(s.cert,c);
+  const side=!!(w||c)&&goods,sh=s.kind=='shelf';s.goods.scale.setScalar(side?(sh?.7:.74):1);s.goods.position.x=side&&!sh?-s.w*.13*(s.cert.position.x<0&&c?0:1):0}
+function drawLicence(){if(!lic)return;const o=INFO?.shop?.licence;lic.visible=!!o;if(o)card(lic.face,o)}
 let gtx;function glassTex(){if(gtx)return gtx;gtx=canvasTex(256,256);const c=gtx.image.getContext('2d'),g=c.createLinearGradient(0,0,256,256);g.addColorStop(0,'#5a6a86');g.addColorStop(.38,'#2a3346');g.addColorStop(.42,'#8494ae');g.addColorStop(.55,'#6a7a94');g.addColorStop(.58,'#262f40');g.addColorStop(1,'#3e4a62');c.fillStyle=g;c.fillRect(0,0,256,256);gtx.wrapS=gtx.wrapT=THREE.RepeatWrapping;gtx.repeat.set(.4,.4);return gtx}
 function canvasTex(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
 function winTex(lit){const t=canvasTex(128,256),c=t.image.getContext('2d'),g=c.createLinearGradient(0,0,lit?0:128,256);lit?(g.addColorStop(0,'#ffd9a0'),g.addColorStop(1,'#e39a4e')):(g.addColorStop(0,'#5f6d8c'),g.addColorStop(.5,'#333c52'),g.addColorStop(1,'#222a3a'));c.fillStyle=g;c.fillRect(0,0,128,256);if(lit){c.fillStyle='rgba(255,244,222,.55)';c.fillRect(0,0,30,256);c.fillRect(98,0,30,256);for(let i=0;i<5;i++){c.fillStyle='rgba(170,100,40,.18)';c.fillRect(i*6+2,0,2,256);c.fillRect(100+i*6,0,2,256)}}return t}
@@ -285,9 +310,10 @@ function lift(im){const k=Math.min(1,640/Math.max(im.width,im.height)),w=Math.ma
 function lettering(c,name,g,cx,cy,max,size,blur){c.textAlign='center';c.textBaseline='middle';if('letterSpacing'in c)c.letterSpacing=g.track?size*g.track+'px':'0px';fit(c,name,max,size,g.font.replace(/,(sans-serif|serif)$/,',"Cairo",$1'));if(!g.plain){c.fillStyle='rgba(0,0,0,.45)';c.fillText(name,cx+blur,cy+blur*1.7)}c.fillStyle=g.col;c.fillText(name,cx,cy)}
 function drawSign(){const c=signTex.image.getContext('2d');c.clearRect(0,0,2048,176);lettering(c,S.name,meta.sign,1024,92,1900,132,4);signTex.needsUpdate=true}
 function drawSpot(s){
+  drawFacts(s);
   const m=mine(s),mk=maker(s),nm=mk?.[0]||(m&&(m.brand||m.items.length&&_T('Your brand')))||'',c=s.plate.material.map.image.getContext('2d');c.clearRect(0,0,640,96);s.plate.visible=!!nm;
   if(nm){c.fillStyle='#1d1a17';c.beginPath();c.roundRect?c.roundRect(3,3,634,90,18):c.rect(3,3,634,90);c.fill();c.textAlign='center';c.textBaseline='middle';fit(c,nm,590,58,'600 #px "DM Sans","IBM Plex Sans Arabic",sans-serif');c.fillStyle='#f6e2bd';c.fillText(nm,320,51)}s.plate.material.map.needsUpdate=true;
-  const show=!mk&&!(m&&m.items.length)&&(isOpen(s)||mode=='own');s.card.visible=s.sh.visible=show;if(SLIM){s.card.scale.setScalar(.7);s.sh.scale.setScalar(.7);if(s.kind!='wall'){s.card.position.set(0,.102*clamp(Math.min(s.w*.5,s.h*.62)/.46,.62,1.5),-.06);s.sh.position.z=-.07}}
+  const show=!mk&&!(m&&m.items.length)&&!info(s)?.who&&(isOpen(s)||mode=='own');s.card.visible=s.sh.visible=show;if(SLIM){s.card.scale.setScalar(.7);s.sh.scale.setScalar(.7);if(s.kind!='wall'){s.card.position.set(0,.102*clamp(Math.min(s.w*.5,s.h*.62)/.46,.62,1.5),-.06);s.sh.position.z=-.07}}
   if(show){const x=s.card.material.map.image.getContext('2d'),op=isOpen(s);x.clearRect(0,0,640,400);x.fillStyle='#fffaf3';x.beginPath();x.roundRect?x.roundRect(4,4,632,392,26):x.rect(4,4,632,392);x.fill();x.textAlign='center';x.fillStyle=op?'#cb4320':'#5d6472';x.direction=isR()?'rtl':'ltr';fit(x,_T(op?'For rent':'Not for rent'),560,op?104:92,isR()?'800 #px "Cairo",sans-serif':'800 #px "Bricolage Grotesque",sans-serif');x.fillText(_T(op?'For rent':'Not for rent'),320,172);x.fillStyle='#1d212b';const l2=op?month(s):_T('Kept for the shop');fit(x,l2,580,58,'500 #px "DM Sans","IBM Plex Sans Arabic",sans-serif');x.fillText(l2,320,286);s.card.material.map.needsUpdate=true}
 }
 /* Put a maker's pictures in a space */
@@ -313,7 +339,7 @@ let lastDim='';
 function paintDim(force){const key=dimAll.toFixed(3)+SP.map(s=>s.dim.toFixed(3)+s.hov.toFixed(2)).join();if(key===lastDim&&!force)return;lastDim=key;const M={};SP.forEach(s=>M[s.id]=s);
   for(const m of mats){const u=m.userData,s=M[u.n],k=s?s.dim*(1+s.hov*.32):dimAll;if(u.c)m.color.copy(u.c).multiplyScalar(k);else{m.lightMapIntensity=u.li*k;m.envMapIntensity=u.ei*k}}
   glows.forEach(s=>s.material.opacity=s.userData.o*dimAll);
-  for(const s of SP){const k=s.dim*(1+s.hov*.06);s.plate.material.color.setScalar(.9*Math.max(s.dim,dimAll));s.card.material.color.setRGB(k*.97,k*.93,k*.87);s.goods.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{m.userData.b??=m.color.clone();m.color.copy(m.userData.b).multiplyScalar(Math.min(1.06,k))})})}}
+  for(const s of SP){const k=s.dim*(1+s.hov*.06);s.plate.material.color.setScalar(.9*Math.max(s.dim,dimAll));s.card.material.color.setRGB(k*.97,k*.93,k*.87);s.who&&(s.who.material.color.setRGB(k*.97,k*.93,k*.87),s.cert.material.color.setRGB(k*.97,k*.93,k*.87));s.goods.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>{m.userData.b??=m.color.clone();m.color.copy(m.userData.b).multiplyScalar(Math.min(1.06,k))})})}}
 
 /* =====================================================================
    3. CAMERA. t = 0 street, .55 inside, 1 shelf wall. sel = a space in close-up.
@@ -354,7 +380,7 @@ function tick(now){if(!scene||!cp)return;
   const o=ss(.2,.4,t)*1.62;doors[0].rotation.y=o;doors[1].rotation.y=-o;
   glow+=((SLIM?sel?1.5:1.12:1)-glow)*(1-Math.exp(-Math.max(0,dt)*3));renderer.toneMappingExposure=mix(1.18,1.0,ss(.3,.55,t))*glow;
   for(const s of SP){const to=hover==s&&!sel?1:0;s.hov+=(to-s.hov)*(1-Math.exp(-dt*12))}paintDim();
-  captions();renderer.render(scene,camera);place();
+  captions();renderer.render(scene,camera);place();dims();
   if(dt>.045){if(++slow>24&&qual>.55){qual*=.8;slow=0;layout()}}else slow=Math.max(0,slow-1)}
 const corner=(s,sx,sz)=>{const r=[-s.f[1],s.f[0]];pv.copy(P(s.o[0]+r[0]*sx*s.w/2,s.o[1]+r[1]*sx*s.w/2,s.o[2]+sz*s.h)).project(camera);return[(pv.x+1)/2*W,(1-pv.y)/2*H,pv.z]};
 function rect(s){const a=corner(s,-1,1),b=corner(s,1,0);return{x:Math.min(a[0],b[0]),y:a[1],w:Math.abs(b[0]-a[0]),h:b[1]-a[1]}}
@@ -368,6 +394,9 @@ function place(){const at=stopAt();if(at!==shown){shown=at;for(const[s,b]of hits
     for(const[s,b]of pins)if(!b.hidden){pv.copy(P(s.o[0]-s.f[0]*s.d*.4,s.o[1]-s.f[1]*s.d*.4,s.o[2]+s.h*(s.kind=='window'?.86:s.kind=='wall'||s.kind=='corner'?.6:.45)));const back=vb.copy(pv).sub(camera.position).dot(va)<.3;pv.project(camera);const w=b.offsetWidth,h=b.offsetHeight;let x=(pv.x+1)/2*W-w/2,y=(1-pv.y)/2*H-h/2;const rt=isR()&&!T,x0=rt?12:lx,x1=(rt?W-lx:W-12)-w;if(back){x=s.o[0]<0?x0:x1;y=H*.46}q.push({b,w,h,x:clamp(x,x0,x1),y:clamp(y,lo,hi)})}
     if(SLIM)for(const a of q)a.y=clamp(a.y,10,H-76-a.h);q.sort((a,b)=>SLIM?b.y-a.y:a.y-b.y);for(let i=0;i<q.length;i++)for(let j=0;j<i;j++){const a=q[i],c=q[j];if(a.x<c.x+c.w+8&&c.x<a.x+a.w+8&&a.y<c.y+c.h+8&&c.y<a.y+a.h+8)a.y=SLIM?c.y-a.h-8:c.y+c.h+8}
     for(const a of q)a.b.style.transform=`translate(${a.x}px,${a.y}px)`}}
+/* The owner's real measurements, drawn along the space itself */
+function dims(){const d=$('dims'),z=sel&&!anim&&!tour&&info(sel)?.dims;d.hidden=!z;if(!z)return;const r=rect(sel),[w,h]=d.children,k=isR()&&!SLIM?r.x+r.w+14:r.x-16;w.firstChild.textContent=z[0];h.firstChild.textContent=z[1];
+  w.style.cssText=`left:${r.x}px;width:${r.w}px;top:${clamp(r.y-22,12,H-40)}px;height:26px`;h.style.cssText=`left:${clamp(k,h.firstChild.offsetWidth/2+8,W-h.firstChild.offsetWidth/2-8)-20}px;width:40px;top:${r.y}px;height:${r.h}px`}
 const CAPS=[[.28,.42,'Neighbourhood shops share space'],[.62,.84,'Small makers fill it']];
 function captions(){let o=0;for(const[a,b,s]of CAPS)if(t>a&&t<b){o=ss(a,a+.05,t)*(1-ss(b-.05,b,t));const w=_T(s);if($('cap').textContent!==w)$('cap').textContent=w}$('cap').style.opacity=sel?0:o}
 
@@ -378,10 +407,10 @@ let was='',listing=false;
 function stage(){const at=t>.985,st=t<.03,k=at+'|'+st+'|'+!!sel+'|'+listing+'|'+Math.round(t*20)+!!auto;if(k===was)return;was=k;
   $('hero').classList.toggle('off',!st||!!sel||listing||!!tour||mode=='own');$('shade').style.opacity=st&&!sel&&!listing&&!tour?1:0;$('steps').classList.toggle('off',st&&!listing&&mode!='own'||!!sel||!!tour||listing&&tall());const mid=Math.abs(t-.55)<.02;$('hint').classList.toggle('off',!(at||mid)||!!sel||listing||!!tour||mid&&mode=='own');
   document.body.classList.toggle('at-shelf',ready&&(!st||mode!='shop'||listing||!!sel));document.body.classList.toggle('in-shelf',!!sel||listing||!!tour);
-  for(const b of $('steps').children)b.setAttribute('aria-current',b.dataset.t!=null?Math.abs(+b.dataset.t-t)<(+b.dataset.t==1?.02:.06):'list'in b.dataset&&listing);say()}
+  for(const b of $('steps').children)b.setAttribute('aria-current',b.dataset.t!=null?Math.abs(+b.dataset.t-t)<(+b.dataset.t==1?.02:.06):'list'in b.dataset?listing&&!aboutOn:'about'in b.dataset&&aboutOn);say()}
 function say(){const b=Math.abs(t-.55)<.1?'Drag sideways to look around':{shop:'Choose a shelf to meet its maker',make:'Choose a lit shelf to rent it',own:'Choose a shelf to offer it, set its rent or keep it'}[mode];$('hint').textContent=hover?label(hover)+': '+who(hover):_T(b)}
 function walk(b,ms,done){stopIntro();if(sel){close(()=>walk(b,ms,done));return}if(calm||Math.abs(b-t)<.004){t=tt=b;was='';stage();done&&done();return}const d=Math.abs(b-t);auto={a:t,b,done,t0:performance.now(),ms:ms||Math.max(1200,9800*d),ease:k=>k<.5?mix(2*k*k,k,.35):mix(1-((-2*k+2)**2)/2,k,.35)};was='';stage()}
-const unlist=()=>{listing=false;$('panel').innerHTML=''};
+const unlist=()=>{listing=aboutOn=false;$('panel').innerHTML=''};
 function open(s){if(anim||auto)return;stopIntro();if(tour&&tour.l[tour.i]!=s)tour=null,drawTour();const st=STAGE[s.kind];unlist();if(Math.abs(t-st)>.012){const g=()=>walk(st,Math.max(1400,3600*Math.abs(t-st)),()=>open(s));if(sel){was='';close(g)}else g();return}
   const first=!sel;sel=s;hover=null;was='';stage();setDim(s);closeBag();moveTo(()=>spotPose(s),first?1400:1300,()=>tour?arrive():panel());send('space-opened',{shop:S.id,space:s.id})}
 function close(then){if(!sel)return;const f=sel;$('panel').innerHTML='';setDim(null);moveTo(()=>walkPose(t),then?900:1250,()=>{sel=null;was='';shown=null;stage();place();if(!then)[...hits,...pins].find(h=>h[0]==f)?.[1].focus({preventScroll:true});hover=null;say();ownerCard();then&&then()})}
@@ -389,7 +418,7 @@ const TABS={own:[['own','Manage my shop'],['make','See it as a renter']],pub:[['
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 function setMode(m){mode=m;stopIntro();endTour(0,1);if(sel&&!can(sel)){close(()=>setMode(m));return}
   $('modes').hidden=!!LOCK&&LOCK!='own';$('modes').innerHTML=TABS[role=='own'?'own':'pub'].map(([k,n])=>`<button data-m="${k}" aria-pressed="${k==m}">${_T(n)}</button>`).join('');$('bag').hidden=m!='shop';
-  SP.forEach(drawSpot);names();shown=undefined;setDim(sel);hero();own(m=='own'?1:0);if(sel)panel(true);else if(listing)list();else ownerCard();was='';stage()}
+  SP.forEach(drawSpot);names();shown=undefined;setDim(sel);hero();own(m=='own'?1:0);if(sel)panel(true);else if(aboutOn)about3d();else if(listing)list();else ownerCard();was='';stage()}
 
 /* Guided tour: the camera visits every space this viewer can choose, one by one */
 let tour=null;const TORDER=['wL','wR','pav','wall','tab','cor','vit','till'];
@@ -411,12 +440,19 @@ const tag=(s,free,x='')=>`<div class="meta"><i class="dot ${free?'free':''}"></i
 function panel(still){const s=sel;if(!s||SLIM)return;const top=still&&document.querySelector('.scroll')?.scrollTop||0,m=mine(s),k=maker(s);let h,bar='';
   if(mode=='own')h=ownSpot(s);
   else if(k)h=shopView(s,k[0],_T(k[1]),k.slice(2).map(g=>({name:_T(g[0]),price:g[1]})));
-  else if(m&&m.live&&!m.edit)h=mode=='make'?liveView(s,m):shopView(s,m.brand||_T('Your brand'),m.about||_T('New in this shop.'),m.items);
+  else if(m&&m.live&&!m.edit)h=mode=='make'&&!m.other?liveView(s,m):shopView(s,m.brand||_T('Your brand'),m.about||_T('New in this shop.'),m.items);
   else if(!isOpen(s))h=`<div class="meta">${label(s)}</div><h2>${_T("Not for rent")}</h2><p>${_T("The shop is keeping this space for itself.")}</p>`;
   else if(mode=='shop'&&!(m&&m.items.length))h=`${tag(s,1,_T('{0}, {1}','',_T('free now')))}<h2>${_T('This space is waiting for a maker')}</h2><p>${about(s)} ${cm(s)}.</p><div class="sum" style="margin:0 0 4px"><span>${_T("Rent")}</span><b>${eur(rent(s))}<span style="font:500 15px var(--body);letter-spacing:0"> ${_T('a month')}</span></b></div><div class="act"><button class="btn" data-a="rent">${_T("Try this space")}</button></div>`;
   else{h=formView(s);bar=payBar(s,mine(s))}
-  $('panel').innerHTML=shell(h,bar+foot(s));$('panel').classList.toggle('still',!!still);$('panel').querySelector('.scroll').scrollTop=top;if($('items'))drawItems()}
-function shopView(s,brand,about,goods){return`${tag(s)}<h2>${esc(brand)}</h2><p>${esc(about)}</p><ul class="goods">${goods.map((g,j)=>`<li>${g.img?`<img src="${g.cut||g.img}" alt="">`:''}<div><b>${esc(g.name||_T('Untitled product'))}</b><span>${g.price?eur(g.price):_T('Ask for price')}</span></div>${+g.price?`<button class="add" data-add="${j}" aria-label="${esc(_T('Add {0} to bag',g.name||_T('Untitled product')))}">${_T("Add to bag")}</button>`:''}</li>`).join('')}</ul>${maker(s)?`<p class="note">${_T('Sample maker and prices')}</p>`:''}`}
+  h+=facts(info(s));$('panel').innerHTML=shell(h,bar+foot(s));$('panel').classList.toggle('still',!!still);$('panel').querySelector('.scroll').scrollTop=top;if($('items'))drawItems()}
+const MARK={ok:'<circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m6 10.3 2.7 2.7L14 7.6" stroke="#fff" stroke-width="2" fill="none"/>',said:'<circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="2" fill="none"/>',none:'<path d="M5 10h10" stroke="currentColor" stroke-width="2"/>',bad:'<circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 5v6m0 3v.5" stroke="#fff" stroke-width="2.4"/>'};
+const facts=o=>!o||!(o.photo||o.time||o.sections?.length)?'':`<div class="facts">${o.photo&&/^(data:image\/|\/|https:)/.test(o.photo.url)?`<figure><img src="${esc(o.photo.url)}" alt="${esc(o.photo.text)}"><figcaption>${esc(o.photo.text)}</figcaption></figure>`:''}${o.time?`<div class="time"><p><b>${esc(o.time.from)}</b><b>${esc(o.time.to)}</b></p><i style="--p:${clamp(+o.time.part||0)*100}%"></i><p><span>${esc(o.time.text)}</span></p></div>`:''}${(o.sections||[]).map(g=>`<h3>${esc(g.title)}</h3><dl>${g.rows.map(r=>`<div class="${MARK[r.is]?r.is:'said'}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">${MARK[r.is]||MARK.said}</svg><dt>${esc(r.k)}</dt><dd>${esc(r.v)}${r.note?`<small>${esc(r.note)}</small>`:''}</dd></div>`).join('')}</dl>`).join('')}${o.key?`<p class="key">${esc(o.key)}</p>`:''}</div>`;
+let aboutOn=false;
+function about3d(){if(!INFO?.shop)return;listing=true;aboutOn=true;stopIntro();endTour(0,1);$('panel').innerHTML=shell(`<div class="meta">${esc(S.name)}</div><h2>${esc(INFO.shop.title)}</h2>${facts(INFO.shop)}`,`<div class="foot"><button class="back" data-a="unlist">${_T('Close')}</button></div>`);was='';stage()}
+const makersNow=()=>Object.fromEntries(Object.entries(cc().m).map(([k,[n,a,...g]])=>[k,[n,a,...g.map(([x,p])=>[_T(x),p])]]));
+function setInfo(o){INFO=o||null;const b=document.querySelector('[data-about]');b.hidden=!INFO?.shop||SLIM;b.textContent=INFO?.shop?.button||'';if(!ready)return;SP.forEach(s=>{drawSpot(s)});drawLicence();names();shown=undefined;paintDim(true);if(aboutOn&&listing)about3d();else if(sel&&!document.activeElement?.closest?.('#panel input'))panel(true)}
+function even(m){const e=$('even');if(!e)return;const p=m.items.map(x=>+x.price).filter(Boolean),a=p.length?p.reduce((x,y)=>x+y,0)/p.length:0,f=INFO?.even;e.hidden=!a||!f;if(a&&f)e.textContent=f.replace('{n}',Math.ceil((rent(sel)+fee(sel))/a)).replace('{price}',eur(Math.round(a*100)/100))}
+function shopView(s,brand,about,goods){return`${tag(s)}<h2>${esc(brand)}</h2><p>${esc(about)}</p><ul class="goods">${goods.map((g,j)=>`<li>${g.img?`<img src="${g.cut||g.img}" alt="">`:''}<div><b>${esc(g.name||_T('Untitled product'))}</b><span>${g.price?eur(g.price):_T('Ask for price')}</span></div>${+g.price&&!info(s)?.open?`<button class="add" data-add="${j}" aria-label="${esc(_T('Add {0} to bag',g.name||_T('Untitled product')))}">${_T("Add to bag")}</button>`:''}</li>`).join('')}</ul>${maker(s)?`<p class="note">${_T('Sample maker and prices')}</p>`:''}`}
 const draft=s=>S.mine[s.id]??={brand:Object.values(S.mine).find(m=>m.brand)?.brand||'',style:'cut',size:.85,items:[]};
 function formView(s){const m=draft(s),seg=[['cut','Cut-out'],['box','Box'],['frame','Framed']];
   return`${tag(s,1,_T('{0}, {1}','',_T('free now')))}<h2>${_T("Put your product here")}</h2>${m.items.length?'':`<p>${about(s)} ${cm(s)}.</p>`}${units(s)>1?`<p class="note"><b>${_T('{0} units here. You rent one of them.',units(s))}</b></p>`:''}
@@ -425,7 +461,7 @@ function formView(s){const m=draft(s),seg=[['cut','Cut-out'],['box','Box'],['fra
   <div id="more" ${m.items.length?'':'hidden'}>${s.kind=='wall'?'':`<label class="l" id="lst">${_T("Show it as")}</label><div class="seg" role="group" aria-labelledby="lst">${seg.map(([k,n])=>`<button data-style="${k}" aria-pressed="${m.style==k}">${_T(n)}</button>`).join('')}</div>`}
   <label class="l" for="size">${_T("Size in the space")}</label><input type="range" id="size" min=".3" max="1" step=".01" value="${m.size}">
   <label class="l" for="brand">${_T("Brand name")}</label><input class="f" id="brand" maxlength="28" autocomplete="off" placeholder="${_T('The name shoppers will see')}" value="${esc(m.brand)}"></div>
-  <p class="note" style="margin-top:14px!important">${_T('Rent goes straight to the shop. InRaf adds 10% of the rent, at least €4: {0} a month here.',S.c=='pt'?eur(Math.round(fee(s)*100)/100):_T('about {0}',eur(Math.round(fee(s)*100)/100)))}</p>`}
+  <p class="note" id="even" style="margin-top:14px!important" hidden></p><p class="note" style="margin-top:14px!important">${_T('Rent goes straight to the shop. InRaf adds 10% of the rent, at least €4: {0} a month here.',S.c=='pt'?eur(Math.round(fee(s)*100)/100):_T('about {0}',eur(Math.round(fee(s)*100)/100)))}</p>`}
 // Inside the site a space can be requested without a picture: the application form asks for the rest.
 const needsPicture=m=>!m.items.length&&(!EMBED||!!m.live);
 const payBar=(s,m)=>`<div class="pay"><div><b>${eur(rent(s))}</b>${_T('a month')}</div><button class="btn" data-a="request" ${needsPicture(m)?'disabled':''}>${_T(m.live?'Save changes':'Request this space')}</button></div>`;
@@ -436,7 +472,7 @@ function ownSpot(s){const k=maker(s),m=mine(s),r=rented(s),q=cc().r,o=isOpen(s);
 function ownerCard(){if(sel||listing||tour||SLIM)return;if(mode!='own'){$('panel').innerHTML='';return}const R=SP.filter(rented),n=R.length,fr=SP.filter(s=>!rented(s)&&isOpen(s)).reduce((n,s)=>n+units(s),0),no=SP.filter(s=>!rented(s)&&!isOpen(s)).length,sum=R.reduce((a,s)=>a+rent(s),0),pl=n<1?null:n<=3?['Starter',19]:n<=8?['Growth',39]:['Professional',69];
   $('panel').classList.remove('still');$('panel').innerHTML=shell(`<div class="meta">${place_(S.c)}</div><div class="big" style="margin-top:8px"><div><b>${n}</b>${_T('rented')}</div><div><b>${fr}</b>${_T('for rent')}</div><div><b>${no}</b>${_T('not for rent')}</div></div><button class="btn" data-a="list" style="width:100%;margin-bottom:14px">${_T("Choose what to rent out")}</button><p class="note">${n?_T('Rent coming in: {0} a month.',eur(sum))+' ':''}${pl?_T('InRaf plan: {0}, €{1} a month. The first 30 days are free.',_T(pl[0]),pl[1]):_T('No InRaf plan to pay until a space is rented.')}</p><label class="l" for="shop">${_T("Name on the sign")}</label><input class="f" id="shop" maxlength="26" autocomplete="off" value="${esc(S.name)}"><div class="act"><button class="btn ghost" data-a="street">${_T(t<.03?'Go to the shelves':'See the sign from the street')}</button>${S.own&&!EMBED?`<button class="lk" data-a="ask">${_T('Close this shop')}</button><div id="sure" hidden><p class="note"><b>${_T('Close {0}? It will no longer be listed.',esc(S.name))}</b></p><button class="btn" data-a="keep">${_T('Keep it')}</button> <button class="lk" data-a="drop">${_T('Yes, close it')}</button></div>`:''}</div>`);$('panel').firstChild.style.maxWidth='340px'}
 const inOrder=l=>[...l].sort((a,b)=>STAGE[a.kind]-STAGE[b.kind]);
-function list(still){listing=true;stopIntro();endTour(0,1);const o=inOrder(nav()),top=still&&document.querySelector('.scroll')?.scrollTop||0,f=SP.filter(s=>!rented(s)&&isOpen(s)).reduce((n,s)=>n+units(s),0),G=[[0,'On the street'],[.55,'Inside'],[1,'Shelf wall']];
+function list(still){listing=true;aboutOn=false;stopIntro();endTour(0,1);const o=inOrder(nav()),top=still&&document.querySelector('.scroll')?.scrollTop||0,f=SP.filter(s=>!rented(s)&&isOpen(s)).reduce((n,s)=>n+units(s),0),G=[[0,'On the street'],[.55,'Inside'],[1,'Shelf wall']];
   const row=mode=='own'?s=>{const r=rented(s),on=isOpen(s);return`<li class="${r||on?'':'no'}"><button data-open="${s.id}"><span><b>${label(s)}</b><small>${esc(r?_T('Rented by {0}',who(s)):on?month(s):_T('Not for rent'))}</small></span></button>${r?`<em>${_T('Rented')}</em>`:sw(s,on)}</li>`}
     :s=>`<li><button data-open="${s.id}"><i class="dot ${rented(s)?'':'free'}"></i><span><b>${label(s)}</b><small>${esc(rented(s)?who(s):cm(s))}</small></span>${rented(s)?'':`<i>${eur(rent(s))}</i>`}</button></li>`;
   $('panel').classList.toggle('still',!!still);$('panel').innerHTML=shell((mode=='own'?`<div class="meta">${esc(S.name)}</div><h2>${_T("What do you rent out?")}</h2><p>${_T("Switch on the spaces you want to offer. Renters only see those.")}</p><div class="qk"><button data-all="1">${_T("Everything")}</button><button data-all="s">${_T("Shelves only")}</button><button data-all="0">${_T("Nothing")}</button></div>`
@@ -444,7 +480,7 @@ function list(still){listing=true;stopIntro();endTour(0,1);const o=inOrder(nav()
 const offered=()=>send('spaces',{shop:S.id,name:S.name,spaces:Object.fromEntries(SP.map(s=>[s.id,{forRent:isOpen(s),rent:rent(s)}]))});
 function offer(s,on){if(rented(s))return;if(on)delete S.shut[s.id];else S.shut[s.id]=1;drawSpot(s)}
 function drawItems(){const m=mine(sel);$('items').innerHTML=m.items.map((it,j)=>`<div class="it"><img src="${it.cut||it.img}" alt="${_T('Picture {0}',j+1)}"><input class="f" id="n${j}" data-n="${j}" maxlength="40" aria-label="${_T('Product name {0}',j+1)}" placeholder="${_T('Product name')}" value="${esc(it.name)}" autocomplete="off"><input class="f" id="p${j}" data-p="${j}" inputmode="decimal" aria-label="${_T('Price {0} in {1}',j+1,cc().sym)}" placeholder="${cc().sym}" value="${esc(it.price)}" autocomplete="off"><button class="x" data-del="${j}" aria-label="${_T('Remove picture {0}',j+1)}">×</button></div>`).join('');
-  $('more').hidden=!m.items.length;const r=document.querySelector('[data-a=request]');if(r)r.disabled=needsPicture(m);const d=$('drop');if(d)d.hidden=m.items.length>=3,d.classList.toggle('sm',m.items.length>0),d.querySelector('b').textContent=_T(m.items.length?'Add another picture':'Upload product pictures');const sm=document.querySelector('[data-a=sample]');if(sm)sm.hidden=m.items.length>0}
+  $('more').hidden=!m.items.length;const r=document.querySelector('[data-a=request]');if(r)r.disabled=needsPicture(m);const d=$('drop');if(d)d.hidden=m.items.length>=3,d.classList.toggle('sm',m.items.length>0),d.querySelector('b').textContent=_T(m.items.length?'Add another picture':'Upload product pictures');const sm=document.querySelector('[data-a=sample]');if(sm)sm.hidden=m.items.length>0;even(m)}
 function refresh(s){drawSpot(s);build(s);names();save()}
 const err=s=>{const e=$('err');if(e){e.hidden=!s;e.textContent=s||''}};
 const step=d=>{const l=nav();open(l[(l.indexOf(sel)+d+l.length)%l.length])};
@@ -460,7 +496,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   ({back:()=>close(),prev:()=>step(-1),next:()=>step(1),rent:()=>setMode('make'),sample:()=>sample(),unlist:()=>{unlist();was='';stage();ownerCard()},list:()=>list(),
     request:()=>{if(m.items.length){m.live=true;delete m.edit;m.items.forEach((it,j)=>{it.name=it.name.trim()||_T('Product {0}',j+1)});refresh(s);panel(true)}send('request',{shop:S.id,space:s.id,rent:rent(s),brand:m.brand,style:m.style,size:m.size,items:m.items.map(x=>({name:x.name,price:x.price,image:x.cut||x.img}))})},edit:()=>{m.edit=true;panel(true)},asshop:()=>setMode('shop'),clear:()=>{delete S.mine[s.id];refresh(s);panel(true)},
     street:()=>{const u=t<.03;$('panel').innerHTML='';walk(u?1:0,5200,ownerCard)},ask:()=>{$('sure').hidden=false;document.querySelector('[data-a=ask]').hidden=true;document.querySelector('[data-a=keep]').focus()},keep:()=>{$('sure').hidden=true;const b=document.querySelector('[data-a=ask]');b.hidden=false;b.focus()},drop:()=>{L.splice(L.indexOf(S),1);save();leave()}})[d.a]?.()});
-$('panel').addEventListener('input',e=>{const q=e.target,m=sel&&mine(sel);if(q.id=='brand'){m.brand=q.value;drawSpot(sel);save()}else if(q.id=='size'){m.size=+q.value;refresh(sel)}else if(q.dataset.n){m.items[q.dataset.n].name=q.value;save()}else if(q.dataset.p){const c=q.value.replace(',','.').replace(/[^\d.]/g,'');m.items[q.dataset.p].price=c&&isFinite(+c)?+c:'';save()}else if(q.id=='shop'){S.name=q.value.trim()||_T('Your shop');drawSign();hero();save();offered()}});
+$('panel').addEventListener('input',e=>{const q=e.target,m=sel&&mine(sel);if(q.id=='brand'){m.brand=q.value;drawSpot(sel);save()}else if(q.id=='size'){m.size=+q.value;refresh(sel)}else if(q.dataset.n){m.items[q.dataset.n].name=q.value;save()}else if(q.dataset.p){const c=q.value.replace(',','.').replace(/[^\d.]/g,'');m.items[q.dataset.p].price=c&&isFinite(+c)?+c:'';even(m);save()}else if(q.id=='shop'){S.name=q.value.trim()||_T('Your shop');drawSign();hero();save();offered()}});
 /* pictures: read, scale down, lift off a plain background */
 $('file').onchange=e=>{take([...e.target.files]);e.target.value=''};
 for(const ev of['dragover','dragleave','drop'])addEventListener(ev,e=>{e.preventDefault();$('drop')?.classList.toggle('over',ev=='dragover');if(ev=='drop'&&$('drop')&&e.dataTransfer.files.length)take([...e.dataTransfer.files])});
@@ -506,11 +542,11 @@ async function fetchShop(c){
   const [glb]=await Promise.all([pull(c+'/shop.json').then(b=>b.text()).then(x=>{const a=atob(JSON.parse(x).gz),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),...im.map(async([k,f])=>{const b=await pull(f+'.webp'),u=URL.createObjectURL(new Blob([b],{type:'image/webp'})),i=new Image;i.src=u;await i.decode();res[k]=i})]);
   meta.gltf=await new Promise((r,j)=>new THREE.GLTFLoader().parse(glb,'',r,j));return[meta,res]}
 async function enter(s,m=role,at){
-  S=s;mode=m;tour&&endTour(0,1);const n=++load.n;send('entered',{shop:s.id});ready=false;run(false);document.body.classList.remove('ready');$('bg').style.backgroundImage=`url(assets/${s.c}/front.webp)`;hero();$('bar').style.width=0;$('pct').textContent=_T('Opening the shop');$('load').hidden=false;$('cta').hidden=true;$('hero').classList.remove('off');$('shade').style.opacity=1;$('steps').classList.add('off');const pk=$('pick');if(document.documentElement.classList.contains('emb')){pk.style.setProperty('transition','none','important');pk.classList.add('off');pk.offsetWidth;pk.style.transition='';document.documentElement.classList.remove('emb')}else pk.classList.add('off');count();$('sample').textContent=_T(s.own?'Preview, nothing is sent':'Demo shop, nothing here is for rent');
+  S=s;mode=m;tour&&endTour(0,1);const n=++load.n;send('entered',{shop:s.id,makers:s.own?{}:makersNow()});ready=false;run(false);document.body.classList.remove('ready');$('bg').style.backgroundImage=`url(assets/${s.c}/front.webp)`;hero();$('bar').style.width=0;$('pct').textContent=_T('Opening the shop');$('load').hidden=false;$('cta').hidden=true;$('hero').classList.remove('off');$('shade').style.opacity=1;$('steps').classList.add('off');const pk=$('pick');if(document.documentElement.classList.contains('emb')){pk.style.setProperty('transition','none','important');pk.classList.add('off');pk.offsetWidth;pk.style.transition='';document.documentElement.classList.remove('emb')}else pk.classList.add('off');count();$('sample').textContent=_T(s.own?'Preview, nothing is sent':'Demo shop, nothing here is for rent');
   try{
     if(!scene||meta.id!=s.c){const[mt,res]=await fetchShop(s.c);if(n!=load.n)return;boot();SP=mt.spots;start(mt,res)}
     const all=meta.spots;SP=all.filter(q=>!s.only||s.only.includes(q.id));for(const q of all){q.goods.visible=SP.includes(q);if(!SP.includes(q))q.card.visible=q.sh.visible=q.plate.visible=false}
-    samples.visible=!s.own;makeHits();drawSign();SP.forEach(q=>{q.dim=lit(q);q.hov=0;drawSpot(q);build(q)});names();signFonts().then(()=>document.fonts?.ready).then(()=>{if(n==load.n){drawSign();SP.forEach(drawSpot)}});
+    samples.visible=!s.own;makeHits();drawSign();drawLicence();SP.forEach(q=>{q.dim=lit(q);q.hov=0;drawSpot(q);build(q)});names();signFonts().then(()=>document.fonts?.ready).then(()=>{if(n==load.n){drawSign();drawLicence();SP.forEach(drawSpot)}});
     layout();tw.length=0;auto=anim=sel=null;listing=false;dimAll=1;ow=0;t=tt=at?.v??(INSIDE?.55:0);ready=true;shown=undefined;$('panel').innerHTML='';setMode(m);ow=m=='own'&&!SLIM?1:0;pose=walkPose(t);$('load').hidden=true;$('cta').hidden=false;was='';stage();tick(performance.now());document.body.classList.add('ready');run(true);
     if(at?.s&&by(at.s))api.set(t,at.s);
     if(!calm&&!at&&!want&&!INSIDE&&m!='own'&&!window.HOLD){intro=$('fill').animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:6500,fill:'both'});intro.onfinish=()=>{intro=null;startTour()}}
@@ -521,7 +557,7 @@ async function enter(s,m=role,at){
    ===================================================================== */
 let intro=null;const stopIntro=()=>{if(intro){intro.cancel();intro=null}$('fill').style.transform='scaleX(0)'};
 $('go').onclick=()=>startTour();$('skip').onclick=()=>walk(.55);
-$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('tour'in b.dataset){startTour();return}if('list'in b.dataset){listing?(unlist(),was='',stage(),ownerCard()):list();return}unlist();walk(+b.dataset.t,0,ownerCard)};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('tour'in b.dataset){startTour();return}if('about'in b.dataset){aboutOn?(unlist(),was='',stage(),ownerCard()):(sel?close(about3d):about3d());return}if('list'in b.dataset){listing&&!aboutOn?(unlist(),was='',stage(),ownerCard()):list();return}unlist();walk(+b.dataset.t,0,ownerCard)};
 const scrub=d=>{if(!ready||sel||anim||listing||tour)return;stopIntro();auto=null;const n=clamp(tt+d);if(n<1&&$('panel').innerHTML)$('panel').innerHTML='';tt=calm?(d>0?(tt<.5?.55:1):(tt>.6?.55:0)):n};
 let snap=0;const settle=()=>{clearTimeout(snap);snap=setTimeout(()=>{if(ready&&!sel&&!auto&&!calm){const s=[0,.55,1].find(v=>Math.abs(v-tt)<.07);if(s!=null){tt=s;ownerCard()}}},260)};
 addEventListener('wheel',e=>{if(e.target.closest('.card,#pick,#new'))return;scrub(clamp(e.deltaY*(e.deltaMode?18:1),-90,90)*.00045);settle()},{passive:true});
@@ -530,7 +566,7 @@ addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&!calm){mx=e.client
 addEventListener('keydown',e=>{const f=/INPUT/.test(e.target.tagName);if(e.key=='Escape'){if(!$('new').hidden)$('new').hidden=true;else if(!$('drawer').hidden)closeBag();else if(tour)endTour();else if(sel)close();else if(listing){unlist();was='';stage();ownerCard()}return}if(f||!ready)return;const ky=isR()?{ArrowRight:'ArrowLeft',ArrowLeft:'ArrowRight'}[e.key]||e.key:e.key;if(tour){if(ky=='ArrowRight')tourTo(tour.i+1);if(ky=='ArrowLeft')tourTo(tour.i-1)}else if(sel&&!anim){if(ky=='ArrowRight')step(1);if(ky=='ArrowLeft')step(-1)}else if(!sel){if(e.key=='ArrowDown'||e.key=='PageDown'){scrub(.12);settle()}if(e.key=='ArrowUp'||e.key=='PageUp'){scrub(-.12);settle()}}});
 addEventListener('resize',()=>{if(ready)layout()});
 const lsel=[...document.querySelectorAll('.lang')];lsel.forEach(s=>s.onchange=()=>setLang(s.value,1));
-onLang=()=>{lsel.forEach(s=>s.value=LANG);if(!$('new').hidden)form();if(!$('pick').classList.contains('off'))pick();if(ready){const lst=listing;signFonts().then(()=>{if(ready)SP.forEach(drawSpot)});$('sample').textContent=_T(S.own?'Preview, nothing is sent':'Demo shop, nothing here is for rent');count();closeBag();setMode(mode);if(lst)list()}else hero()};
+onLang=()=>{lsel.forEach(s=>s.value=LANG);if(S&&!S.own&&ready)send('relabel',{shop:S.id,makers:makersNow()});if(!$('new').hidden)form();if(!$('pick').classList.contains('off'))pick();if(ready){const lst=listing;signFonts().then(()=>{if(ready)SP.forEach(drawSpot)});$('sample').textContent=_T(S.own?'Preview, nothing is sent':'Demo shop, nothing here is for rent');count();closeBag();setMode(mode);if(lst)list()}else hero()};
 applyLang();lsel.forEach(s=>s.value=LANG);
 const api=window.shop={L,tick:()=>tick(performance.now()),enter,leave,open:id=>open(by(id)),setMode,take,list,form,get S(){return S},get sel(){return sel?.id},rect:id=>rect(by(id)),startTour,get tour(){return tour&&{i:tour.i,n:tour.l.length,ok:tour.ok}},setRole(m){role=m},project:(x,y,z)=>{pv.copy(P(x,y,z)).project(camera);return[(pv.x+1)/2,(1-pv.y)/2]},get meta(){return meta},
   set(v,id){stopIntro();auto=anim=null;tw.length=0;ow=mode=='own'&&!SLIM?1:0;listing=false;t=tt=v;sel=id?by(id):null;was='';const lo=sel&&sel.kind!='shelf'?.62:.32;dimAll=sel?lo:1;SP.forEach(q=>q.dim=q==sel?1:sel?lo-.02:lit(q));$('panel').innerHTML='';if(sel)panel();else ownerCard();stage();tick(performance.now());tick(performance.now())},
@@ -543,15 +579,16 @@ const api=window.shop={L,tick:()=>tick(performance.now()),enter,leave,open:id=>o
    The page that embeds this sends one real shop, and gets events back. Same site only.
    in : {type:'inraf:open', space:'s3'}   {type:'inraf:lang', lang:'ar'}
         {type:'inraf:load', shop:{id,country:'pt',name,spaces:{s0:{forRent,rent,tenant:{brand,about,products:[{name,price,image}]}}}}}
+        {type:'inraf:info', info:{even, shop:{title,button,licence:{kicker,title,lines,ok},sections}, spaces:{s3:{size,dims,photo,time,sections,who,cert,open}}}}  see src/lib/trust-facts.ts
    out: inraf:ready, entered, space-opened, request, spaces
    ===================================================================== */
 let want=Q.get('space');function openWanted(){if(!want)return;if(!ready){setTimeout(openWanted,250);return}const s=by(want);want=null;if(s&&can(s)){stopIntro();endTour(0,1);open(s)}}
 if(want)openWanted();
-addEventListener('message',e=>{const d=e.data;if(!EMBED||e.origin!==location.origin||e.source!==parent)return;if(d?.type=='inraf:lang'){setLang(d.lang);return}if(d?.type=='inraf:open'){if(d.space){want=d.space;openWanted()}else if(ready&&sel)close();return}
+addEventListener('message',e=>{const d=e.data;if(!EMBED||e.origin!==location.origin||e.source!==parent)return;if(d?.type=='inraf:lang'){setLang(d.lang);return}if(d?.type=='inraf:info'){setInfo(d.info);return}if(d?.type=='inraf:open'){if(d.space){want=d.space;openWanted()}else if(ready&&sel)close();return}
   if(d?.type=='inraf:update'&&S){for(const k of['shut','rent','names','units'])if(d[k])S[k]=d[k];if(d.name)S.name=d.name;if(ready){SP.forEach(drawSpot);names();shown=undefined;drawSign()}return}if(d?.type!='inraf:load'||!C[d.shop?.country])return;const x=d.shop,s=fresh(String(x.id),x.country,String(x.name||'Shop').slice(0,26),1);s.shut={};if(Array.isArray(x.only))s.only=x.only.filter(k=>typeof k=='string');s.units=Object.fromEntries(Object.entries(x.spaces||{}).filter(([,v])=>+v.units>1).map(([k,v])=>[k,Math.floor(+v.units)]));if(x.names)s.names=Object.fromEntries(Object.entries(x.names).map(([k,v])=>[k,String(v).slice(0,60)]));
   for(const k in x.spaces||{}){const v=x.spaces[k];if(v.forRent===false)s.shut[k]=1;if(+v.rent>0)s.rent[k]=+v.rent;const t=v.tenant;if(t)s.mine[k]={live:true,other:true,brand:String(t.brand||''),about:t.about&&String(t.about),style:t.style||'cut',size:+t.size||.85,items:(t.products||[]).slice(0,3).filter(p=>p.image).map(p=>({name:String(p.name||''),price:+p.price||'',img:String(p.image),cut:null}))}}
   for(const m of Object.values(s.mine))for(const it of m.items)pic(it.img).then(im=>{try{if(im&&m.style=='cut'){it.cut=lift(im).cut;const q=S==s&&ready&&SP.find(q=>mine(q)==m);q&&build(q)}}catch(e){}});
-  $('shops').hidden=true;document.body.classList.add('real');enter(s,LOCK||'make')});
+  $('shops').hidden=true;document.body.classList.add('real');setInfo(x.info);enter(s,LOCK||'make')});
 if(EMBED)document.body.classList.add('embed');if(SLIM)document.body.classList.add('slim');
 const booted=()=>document.documentElement.classList.remove('emb');setTimeout(booted,8000);send('ready',{});
 }

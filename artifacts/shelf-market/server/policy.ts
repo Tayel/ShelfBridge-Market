@@ -13,6 +13,8 @@ import * as billing from "../src/lib/billing";
 import * as launch from "../src/lib/launch";
 import { PLAN_IDS } from "../src/lib/plans";
 import type { LaunchKind, PlanId } from "../src/lib/types";
+import * as trust from "../src/lib/trust";
+import type { HandoverPhase, ShopCheckKey } from "../src/lib/types";
 import * as mkt from "../src/lib/marketplace";
 import { walkinSwitch } from "../src/lib/walkin";
 import { type FeatureKey, featureOn } from "../src/lib/features";
@@ -137,6 +139,23 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
       need(ownsShop(s, str(a0, "store"), signedIn(actor)), "Only the store owner can change its spaces.");
       if (name === "updateSpaces") run(() => ops.updateSpaces(s, a0 as string, (args[1] ?? {}) as Parameters<typeof ops.updateSpaces>[2]));
       else run(() => (name === "closeShop" ? ops.closeShop : ops.reopenShop)(s, a0 as string));
+      break;
+    }
+    case "updateShopTrust": case "setSpotFacts": {
+      need(ownsShop(s, str(a0, "store"), signedIn(actor)), "Only the store owner can change this.");
+      if (name === "updateShopTrust") run(() => trust.updateShopTrust(s, a0 as string, (args[1] ?? {}) as object));
+      else run(() => trust.setSpotFacts(s, a0 as string, str(args[1], "space"), (args[2] ?? {}) as object));
+      break;
+    }
+    // InRaf's own checks: never by the people they are about.
+    case "setShopCheck": admin(actor); run(() => trust.setShopCheck(s, str(a0, "store"), args[1] as ShopCheckKey, args[2] === true, me!.name || me!.email)); break;
+    case "setCertificateCheck": admin(actor); run(() => trust.setCertificateCheck(s, str(a0, "contract"), Number(args[1]), args[2] === true, me!.name || me!.email)); break;
+    case "recordHandover": case "answerHandover": case "addReview": {
+      const m = signedIn(actor), c = find(s.contracts, str(a0, "contract"), "Contract");
+      const by = ownsShop(s, c.shopId, m) ? "owner" : isHolder(c.holderId, m) ? "holder" : (() => { throw new HttpError(403, "You aren't a party to this contract."); })();
+      if (name === "recordHandover") run(() => trust.recordHandover(s, c.id, args[1] as HandoverPhase, by, (args[2] ?? {}) as object));
+      else if (name === "answerHandover") run(() => trust.answerHandover(s, c.id, args[1] as HandoverPhase, by, args[2] === true, args[3]));
+      else run(() => trust.addReview(s, c.id, by, (args[1] ?? {}) as object));
       break;
     }
     case "deleteShop": canManageShop(s, str(a0, "store"), actor); run(() => ops.deleteShop(s, a0 as string)); break;

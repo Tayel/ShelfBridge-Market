@@ -92,7 +92,7 @@ function SignInFirst() {
         <ul className="mx-auto mt-6 max-w-sm space-y-3 text-start text-sm">
           <li className="flex gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("We email you a one-time link. New here? The same link creates your account.")}</li>
           <li className="flex gap-3"><Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("Once you submit, your shop is saved to your account and you can manage it from any phone or computer.")}</li>
-          <li className="flex gap-3"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("Your business registration is only seen by you and the InRaf team.")}</li>
+          <li className="flex gap-3"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("Your business registration is seen by you, the InRaf team and makers who ask for a shelf. You can choose to show it to everyone.")}</li>
         </ul>
         <PrimaryButton className="mt-8 w-full" onClick={() => go(`/signin?next=${encodeURIComponent(next)}`)} data-testid="button-owner-signin">{t("Sign in to start")} <ArrowRight className="h-4 w-4" /></PrimaryButton>
       </div>

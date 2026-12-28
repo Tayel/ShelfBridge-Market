@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { SpaceId } from "./spaces";
+import type { WalkInInfo } from "@/lib/trust-facts";
 
 export type Country = "pt" | "hu" | "tr" | "eg" | "ae";
 export type Lang = "en" | "ar" | "tr" | "pt";
@@ -36,6 +37,8 @@ type Props = {
   shop: WalkInShop;
   role: "renter" | "shopper" | "owner";
   lang: Lang;
+  /** facts about the shop, its spaces and rentals, already in the page's language */
+  info?: WalkInInfo;
   /** go straight to one space, for example from the list of spaces */
   openSpace?: SpaceId;
   /** change it to go to `openSpace` again after the person walked away from it */
@@ -53,10 +56,10 @@ type Props = {
 };
 
 /** The walk-in lives in /public/walkin and runs in its own frame, so it cannot affect the rest of the site. */
-export function ShopWalkIn({ shop, role, lang, openSpace, openAgain, onRequest, onSpacesChange, onSpaceOpened, slim, startInside, className }: Props) {
+export function ShopWalkIn({ shop, role, lang, openSpace, openAgain, info, onRequest, onSpacesChange, onSpaceOpened, slim, startInside, className }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const live = useRef({ shop, openSpace, onRequest, onSpacesChange, onSpaceOpened });
-  live.current = { shop, openSpace, onRequest, onSpacesChange, onSpaceOpened };
+  const live = useRef({ shop, info, openSpace, onRequest, onSpacesChange, onSpaceOpened });
+  live.current = { shop, info, openSpace, onRequest, onSpacesChange, onSpaceOpened };
   const firstLang = useRef(lang);
 
   const post = (message: object) =>
@@ -87,7 +90,7 @@ export function ShopWalkIn({ shop, role, lang, openSpace, openAgain, onRequest, 
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
       const { type, ...data } = e.data ?? {};
       if (type === "inraf:ready") {
-        post({ type: "inraf:load", shop: live.current.shop });
+        post({ type: "inraf:load", shop: { ...live.current.shop, info: live.current.info } });
         if (live.current.openSpace) goTo(live.current.openSpace);
       }
       if (type === "inraf:space-opened") {
@@ -113,6 +116,9 @@ export function ShopWalkIn({ shop, role, lang, openSpace, openAgain, onRequest, 
     if (there) return;
     if (openSpace) goTo(openSpace); else if (slim) goTo(undefined);
   }, [openSpace, openAgain, slim]);
+
+  const facts = JSON.stringify(info);
+  useEffect(() => { post({ type: "inraf:info", info: live.current.info }); }, [facts]);
 
   const spaces = JSON.stringify([shop.name, shop.names, shop.spaces]);
   useEffect(() => {

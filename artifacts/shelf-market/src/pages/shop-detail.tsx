@@ -25,7 +25,7 @@ import { addMonths, fmtDate, round2, today } from "@/lib/util";
 import type { Shop } from "@/lib/types";
 import { useFeature } from "@/hooks/use-feature";
 import { getLocale, intlTag, msg, t, tj, tm } from "@/i18n";
-import { ApplicationFields, picturesOf, shrinkPicture } from "@/components/application-fields";
+import { ApplicationFields, certificatePicturesOf, picturesOf, shrinkPicture } from "@/components/application-fields";
 import { ShopPicture, SpaceList, groupName } from "@/components/walkin-bits";
 import { ShopWalkIn, type Lang, type SpaceRequest } from "@/walkin/ShopWalkIn";
 import type { SpaceId } from "@/walkin/spaces";
@@ -35,6 +35,10 @@ import { placeOf } from "@/lib/opportunities";
 import { allSlots, freeCount, isListed, unitAt } from "@/lib/units";
 import { eurFromLocal, groupsOf, styleOf, walkInOf } from "@/lib/walkin-shop";
 import { WALKIN } from "@/lib/walkin-on";
+import { rentalsIn3d, shopFacts, walkInInfo } from "@/lib/trust-facts";
+import { FactList } from "@/components/trust-bits";
+import { shopRecord } from "@/lib/trust";
+import { leastMonths } from "@/lib/ops";
 
 const lower = (s: string) => s.toLocaleLowerCase(intlTag());
 
@@ -89,6 +93,7 @@ export default function ShopDetail() {
   const { act, error, pending } = useAct();
   // What the maker filled in so far, kept on this device through sign-in and a change of language.
   const [brand, setBrand] = useState("");
+  const [about, setAbout] = useState({ registration: "", restock: "" });
   const [products, setProducts] = useState<ProductLine[]>([]);
   const [see, setSee] = useState<{ space?: SpaceId; n: number }>({ n: 0 });
   const picture = useRef<HTMLDivElement>(null);
@@ -100,7 +105,7 @@ export default function ShopDetail() {
     if (!WALKIN || !shop) return;
     const c = readChosen(shop.id);
     if (!c) return;
-    setBrand(c.brand); setProducts(c.products);
+    setBrand(c.brand); setProducts(c.products); setAbout({ registration: c.registration ?? "", restock: c.restock ?? "" });
     const i = allSlots(shop).indexOf(c.slot);
     if (i < 0 || takenSlots(st, shop.id).has(c.slot)) return;
     setBrick(shop.bricks[Math.floor(i / shop.tiers)] ?? null); setTier(i % shop.tiers);
@@ -127,7 +132,8 @@ export default function ShopDetail() {
   const free = freeCount(st, shop);
   const rating = ratingOf(shop);
   const reviews = reviewsOf(shop.id);
-  const term = Math.max(months, T.months);
+  const least = leastMonths(st, shop, YOU_HOLDER);
+  const term = Math.max(months || T.months, least);
   const picked = bi >= 0 && tier !== null ? slot(bi, tier) : null;
   const unit = picked === null ? undefined : unitAt(shop, picked);
   const monthly = rentOf(shop, picked ?? undefined);
@@ -144,15 +150,17 @@ export default function ShopDetail() {
     setBrick(shop.bricks[Math.floor(i / shop.tiers)]!); setTier(i % shop.tiers);
     if (more?.brand !== undefined) setBrand(more.brand);
     if (more?.products) setProducts(more.products);
-    saveChosen({ shopId: shop.id, slot: n, brand: more?.brand ?? brand, products: more?.products ?? products });
+    saveChosen({ shopId: shop.id, slot: n, brand: more?.brand ?? brand, ...about, products: more?.products ?? products });
   };
-  const edit = (p: { brand?: string; products?: ProductLine[] }) => {
+  const edit = (p: { brand?: string; registration?: string; restock?: string; products?: ProductLine[] }) => {
+    const next = { registration: p.registration ?? about.registration, restock: p.restock ?? about.restock };
+    setAbout(next);
     if (p.brand !== undefined) setBrand(p.brand);
     if (p.products) setProducts(p.products);
-    if (picked !== null) saveChosen({ shopId: shop.id, slot: picked, brand: p.brand ?? brand, products: p.products ?? products });
+    if (picked !== null) saveChosen({ shopId: shop.id, slot: picked, brand: p.brand ?? brand, ...next, products: p.products ?? products });
   };
   const openForm = () => {
-    if (WALKIN) { if (picked !== null) saveChosen({ shopId: shop.id, slot: picked, brand, products }); setParams({ apply: "1" }); }
+    if (WALKIN) { if (picked !== null) saveChosen({ shopId: shop.id, slot: picked, brand, ...about, products }); setParams({ apply: "1" }); }
     setConfirm(true);
   };
   const closeForm = () => { setConfirm(false); if (WALKIN) setParams({ apply: null }); };
@@ -171,10 +179,12 @@ export default function ShopDetail() {
     if (!open) return;
     setParams({ apply: "1" }); setConfirm(true);
   };
+  const record = shop.record ?? shopRecord(st, shop);
+  const info3d = spaces ? walkInInfo({ shop, place, spots: spaces, record, rentals: rentalsIn3d(st, shop, place, spaces, taken, mine ? "owner" : account?.isAdmin ? "admin" : "holder") }) : undefined;
   const shelfPhoto = shop.photos.find((p) => p.kind === "shelf");
   const rent = round2(monthly * term);
   const tax = round2((rent * T.taxRate) / 100);
-  const lengths = [...new Set([T.months, 3, 6, 12, 24].filter((m) => m >= T.months))].sort((a, b) => a - b);
+  const lengths = [...new Set([least, T.months, 3, 6, 12, 24].filter((m) => m === least || m >= T.months))].sort((a, b) => a - b);
   const banned = CATEGORIES.filter((c) => !shop.categories.includes(c.id));
   const pct = sharePct || L.salesSharePct || 15;
   // Anything other than the listing's own rent is a proposal: the owner has to accept it (no instant booking).
@@ -184,11 +194,11 @@ export default function ShopDetail() {
   const request = async () => {
     if (bi < 0 || tier === null) return;
     const offer = model === "consignment" ? { sharePct: pct, note: offerNote } : offering ? { monthlyRent: offerRent || monthly, note: offerNote } : offerNote.trim() ? { note: offerNote } : undefined;
-    const r = await act(() => actions.requestContract({ shopId: shop.id, slot: slot(bi, tier), holderId: YOU_HOLDER, start, months: term, model, offer, expectRent: monthly, ...(WALKIN ? { application: { brand, products: products.map((p) => ({ name: p.name, price: Number(p.price) || undefined })) } } : {}) }), proposal ? t("Offer sent to the store owner") : t("Contract request created"));
+    const r = await act(() => actions.requestContract({ shopId: shop.id, slot: slot(bi, tier), holderId: YOU_HOLDER, start, months: term, model, offer, expectRent: monthly, ...(WALKIN ? { application: { brand, ...about, products: products.map((p) => ({ name: p.name, price: Number(p.price) || undefined, category: p.category, certificate: p.certificate as never })) } } : {}) }), proposal ? t("Offer sent to the store owner") : t("Contract request created"));
     if (!r.ok || !r.id) return;
-    const pictures = WALKIN && LIVE ? picturesOf(products) : [];
-    if (pictures.length) {
-      const up = await apiRequest(`/requests/${r.id}/pictures`, { pictures }).catch(() => ({ ok: false }));
+    for (const [kind, pictures] of WALKIN && LIVE ? [["product", picturesOf(products)], ["certificate", certificatePicturesOf(products)]] as const : []) {
+      if (!pictures.length) continue;
+      const up = await apiRequest(`/requests/${r.id}/pictures`, { kind, pictures }).catch(() => ({ ok: false }));
       if (!up.ok) toast({ title: t("Your request was sent, but the pictures weren't saved."), description: t("Send them to the shop in a message instead."), variant: "destructive" });
     }
     if (WALKIN) clearChosen();
@@ -228,7 +238,7 @@ export default function ShopDetail() {
           <div ref={picture} className="scroll-mt-20">
             {walking ? (
               <>
-                <ShopWalkIn key={JSON.stringify(spaces) + [...taken].join()} role="renter" lang={getLocale() as Lang} startInside={place !== "street"} openSpace={see.space} openAgain={see.n} onRequest={(r) => void fromWalkIn(r)}
+                <ShopWalkIn key={JSON.stringify(spaces) + [...taken].join()} role="renter" lang={getLocale() as Lang} startInside={place !== "street"} openSpace={see.space} openAgain={see.n} onRequest={(r) => void fromWalkIn(r)} info={info3d}
                   shop={walkInOf({ id: shop.id, name: shop.name, place, style, spots: spaces, held: taken, tr: t, taken: t("A maker") })} />
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                   <p className="max-w-2xl text-sm text-muted-foreground">{t("A model shop, not the real one. The list below has the real sizes and rents.")}</p>
@@ -346,8 +356,8 @@ export default function ShopDetail() {
               </>
             ) : (
               <>
-                <h2 className="font-display text-2xl font-bold">{t("No reviews yet")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{t("Reviews open once a renter finishes a contract here.")}</p>
+                <h2 className="font-display text-2xl font-bold">{record.reviews ? t("{stars} of 5, from {count} review", { stars: record.stars ?? 0, count: record.reviews }, "{stars} of 5, from {count} reviews") : t("No reviews yet")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("Only makers who really rented here can review.")}</p>
               </>
             )}
           </section>
@@ -361,9 +371,9 @@ export default function ShopDetail() {
                 <p className="text-xs text-muted-foreground">{t("Hosting since {year}", { year: L.ownerSince })}</p>
               </div>
               <div className="space-y-2 text-sm">
-                <p className="flex items-center gap-2"><MessageSquare className="h-4 w-4" />{tj("Response rate: {rate}", { rate: <b>{L.responseRate}%</b> })}</p>
-                <p className="flex items-center gap-2"><Clock className="h-4 w-4" />{tj("Usually replies within {time}", { time: <b>{t("{count} hour", { count: L.responseHours }, "{count} hours")}</b> })}</p>
-                <p className="flex items-center gap-2"><BadgeCheck className="h-4 w-4" />{t("Business registration on file: {number}", { number: shop.registration })}</p>
+                {shop.seeded && <p className="flex items-center gap-2"><MessageSquare className="h-4 w-4" />{tj("Response rate: {rate}", { rate: <b>{L.responseRate}%</b> })}</p>}
+                {shop.seeded && <p className="flex items-center gap-2"><Clock className="h-4 w-4" />{tj("Usually replies within {time}", { time: <b>{t("{count} hour", { count: L.responseHours }, "{count} hours")}</b> })}</p>}
+                {shop.registration && <p className="flex items-center gap-2"><BadgeCheck className="h-4 w-4" />{t("Business registration on file: {number}", { number: shop.registration })}</p>}
                 <p className="flex items-start gap-2 pt-2 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />{t("To protect your stock and payments, always pay and agree terms through InRaf, never off-platform.")}</p>
                 <MessageShopButton shop={shop} />
               </div>
@@ -404,6 +414,7 @@ export default function ShopDetail() {
                 <li className="flex gap-2 text-muted-foreground"><Eye className="mt-0.5 h-4 w-4 shrink-0" />{t("Escrow for rent and deposits: coming with real payments.")}</li>
               </ul>
             </div>
+            {WALKIN && !shop.seeded && <div className="mt-8" data-testid="section-shop-facts"><h2 className="font-display mb-4 text-2xl font-bold">{t("About this shop")}</h2><FactList facts={shopFacts(shop, record)} /></div>}
             {(!live || shop.registration) && <p className="mt-6 text-xs text-muted-foreground">{live ? t("Registration: {number}", { number: shop.registration }) : t("Registration: {number} (demo value)", { number: shop.registration })}</p>}
             <button onClick={() => setReport(true)} className="mt-2 inline-flex items-center gap-1.5 text-sm underline" data-testid="button-report"><Flag className="h-3.5 w-3.5" />{t("Report this listing")}</button>
           </section>
@@ -447,7 +458,7 @@ export default function ShopDetail() {
               <label className="flex flex-col px-3 py-2">
                 <span className="text-[10px] font-bold uppercase">{t("Length")}</span>
                 <select value={term} onChange={(e) => setMonths(Number(e.target.value))} className="bg-transparent text-sm outline-none" data-testid="select-term">
-                  {lengths.map((m) => <option key={m} value={m}>{m === T.months ? t("{count} month (min)", { count: m }, "{count} months (min)") : t("{count} month", { count: m }, "{count} months")}</option>)}
+                  {lengths.map((m) => <option key={m} value={m}>{m === least ? t("{count} month (min)", { count: m }, "{count} months (min)") : t("{count} month", { count: m }, "{count} months")}</option>)}
                 </select>
               </label>
             </div>
@@ -494,7 +505,7 @@ export default function ShopDetail() {
         <div className="mt-4 space-y-1 text-sm">
           <p>{fmtDate(start)} → {fmtDate(addMonths(start, term))} · {t("{count} month", { count: term }, "{count} months")}</p>
           <p>{model === "consignment" ? t("Consignment: no rent, {pct}% commission to the store on each sale", { pct }) : offering ? t("Your offer: {amount} a month (listed {listed})", { amount: eur(offerRent || monthly), listed: eur(monthly) }) : unit && L.pricing === "fixed" ? t("{amount} a month", { amount: eur(monthly) }) : priceText(shop)}{T.deposit ? ` · ${t("{amount} deposit", { amount: eur(T.deposit) })}` : ""}</p>
-          {WALKIN && <div className="pt-3"><ApplicationFields brand={brand} products={products} onChange={edit} /></div>}
+          {WALKIN && <div className="pt-3"><ApplicationFields brand={brand} {...about} products={products} onChange={edit} /></div>}
           <label className="mt-3 block"><span className="text-xs text-muted-foreground">{t("Message to the owner (optional)")}</span>
             <textarea value={offerNote} onChange={(e) => setOfferNote(e.target.value.slice(0, 500))} rows={2} className={inputCls} placeholder={t("What you'll sell, when you can stock it, any questions")} data-testid="input-offer-note" /></label>
           <ErrorNote error={error} />

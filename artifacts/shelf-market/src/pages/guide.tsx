@@ -48,7 +48,7 @@ function LiveGuide() {
           <p className="font-display text-xl font-bold">{t("Accounts and privacy")}</p>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
             <li>{t("No passwords. You sign in with a one-time link sent to your email.")}</li>
-            <li>{t("Your name is shown to the store owners and makers you deal with. Business registration numbers are only seen by you and the InRaf team.")}</li>
+            <li>{t("Your name is shown to the store owners and makers you deal with. Business registration numbers are seen by the InRaf team and by the shop or maker you deal with.")}</li>
             <li>{t("Contracts, invoices, orders and earnings are only visible to the people involved and the InRaf team.")}</li>
           </ul>
         </Card>

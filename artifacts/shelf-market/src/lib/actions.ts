@@ -1,6 +1,8 @@
 import * as ops from "./ops";
 import * as billing from "./billing";
 import * as launch from "./launch";
+import * as trust from "./trust";
+import type { HandoverPhase, ShopCheckKey, ShopTrust, SpotFacts } from "./types";
 import * as mkt from "./marketplace";
 import { call, resetDemo, setViewRole } from "./store";
 import type { LaunchKind, PlanId, Result, Role } from "./types";
@@ -11,6 +13,13 @@ export const actions = {
   createShop: (a: ops.ShopInput) => call("createShop", [a], (d) => ops.createShop(d, a)),
   updateShop: (id: string, p: Parameters<typeof ops.updateShop>[2]) => call("updateShop", [id, p], (d) => ops.updateShop(d, id, p)),
   updateSpaces: (id: string, a: Parameters<typeof ops.updateSpaces>[2]) => call("updateSpaces", [id, a], (d) => ops.updateSpaces(d, id, a)),
+  updateShopTrust: (id: string, a: Partial<ShopTrust>) => call("updateShopTrust", [id, a], (d) => trust.updateShopTrust(d, id, a)),
+  setSpotFacts: (id: string, spot: string, a: SpotFacts) => call("setSpotFacts", [id, spot, a], (d) => trust.setSpotFacts(d, id, spot, a)),
+  setShopCheck: (id: string, key: ShopCheckKey, on: boolean) => call("setShopCheck", [id, key, on], (d) => trust.setShopCheck(d, id, key, on, "InRaf")),
+  setCertificateCheck: (id: string, i: number, on: boolean) => call("setCertificateCheck", [id, i, on], (d) => trust.setCertificateCheck(d, id, i, on, "InRaf")),
+  recordHandover: (id: string, phase: HandoverPhase, by: "owner" | "holder", a: { condition: string; units: number; note?: string }) => call("recordHandover", [id, phase, a], (d) => trust.recordHandover(d, id, phase, by, a)),
+  answerHandover: (id: string, phase: HandoverPhase, by: "owner" | "holder", ok: boolean, note = "") => call("answerHandover", [id, phase, ok, note], (d) => trust.answerHandover(d, id, phase, by, ok, note)),
+  addReview: (id: string, by: "owner" | "holder", a: { stars: number; text?: string }) => call("addReview", [id, a], (d) => trust.addReview(d, id, by, a)),
   closeShop: (id: string) => call("closeShop", [id], (d) => ops.closeShop(d, id)),
   reopenShop: (id: string) => call("reopenShop", [id], (d) => ops.reopenShop(d, id)),
   setShopStatus: (id: string, status: "approved" | "suspended" | "pending", note: string) => call("setShopStatus", [id, status, note], (d) => ops.setShopStatus(d, id, status, note)),

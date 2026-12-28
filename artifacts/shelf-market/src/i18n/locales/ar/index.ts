@@ -9,5 +9,6 @@ import admin from "./admin";
 import legal from "./legal";
 import business from "./business";
 import walkin from "./walkin";
+import trust from "./trust";
 
-export default { ...core, ...shell, ...start, ...owner, ...holder, ...shop, ...admin, ...legal, ...business, ...walkin };
+export default { ...core, ...shell, ...start, ...owner, ...holder, ...shop, ...admin, ...legal, ...business, ...walkin, ...trust };

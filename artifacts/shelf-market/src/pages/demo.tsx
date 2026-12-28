@@ -8,6 +8,7 @@ import { CountryPills, DEMO_NAMES, DemoBadge } from "@/components/walkin-bits";
 import { useSetParams } from "@/hooks/use-url-param";
 import { STYLES } from "@/lib/walkin-shop";
 import type { ShopStyle } from "@/lib/types";
+import { demoInfo } from "@/lib/demo-facts";
 import { getLocale, t } from "@/i18n";
 
 export default function Demo() {
@@ -22,6 +23,8 @@ export default function Demo() {
   useEffect(() => {
     const listen = (e: MessageEvent) => {
       if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.type === "inraf:request") setDone(true);
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data?.type === "inraf:entered" || e.data?.type === "inraf:relabel") && STYLES.some((x) => x.id === e.data.shop))
+        frame.current?.contentWindow?.postMessage({ type: "inraf:info", info: demoInfo(e.data.shop as ShopStyle, e.data.makers ?? {}) }, window.location.origin);
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);

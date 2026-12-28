@@ -14,7 +14,8 @@ import type { Shop, ShopSpot, ShopStyle, State, VenueType } from "@/lib/types";
 import { t } from "@/i18n";
 
 /** The example shop of each country, as named on its sign. Demo only: none of them is a real shop. */
-export const DEMO_NAMES: Record<ShopStyle, string> = { pt: "Casa Alma", hu: "Aranykapu", tr: "Lale Han", eg: "Beit El Fanous", ae: "Dar Al Noor" };
+export { DEMO_NAMES } from "@/lib/demo-names";
+import { DEMO_NAMES } from "@/lib/demo-names";
 
 export const NewBadge = () => <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{t("New")}</span>;
 export const DemoBadge = () => <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground" data-testid="demo-badge">{t("Demo")}</span>;

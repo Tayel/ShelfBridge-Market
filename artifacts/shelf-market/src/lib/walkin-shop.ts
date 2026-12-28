@@ -8,7 +8,7 @@ import type { Shop, ShopSpot, ShopStyle, VenueType } from "./types";
 export const STYLES: { id: ShopStyle; country: string }[] = [{ id: "pt", country: "PT" }, { id: "hu", country: "HU" }, { id: "tr", country: "TR" }, { id: "eg", country: "EG" }, { id: "ae", country: "AE" }];
 export const styleForCountry = (country?: string) => STYLES.find((x) => x.country === country)?.id;
 export const styleOf = (shop: Pick<Shop, "style" | "country">): ShopStyle => shop.style ?? styleForCountry(shop.country) ?? "pt";
-const countryOfStyle = (s: ShopStyle) => STYLES.find((x) => x.id === s)!.country;
+export const countryOfStyle = (s: ShopStyle) => STYLES.find((x) => x.id === s)!.country;
 
 /** The 3D spaces that stand for a spot. None: the spot is only in the drawing. */
 export const spacesOfSpot = (place: VenueType, id: string): SpaceId[] =>

@@ -14,6 +14,7 @@ import { StreetMap } from "@/components/street-map";
 import { geoOf } from "@/components/listing-bits";
 import { CloseShop, ClosedNotice, OwnerSpaces } from "@/components/owner-spaces";
 import { WALKIN } from "@/lib/walkin-on";
+import { ShopTrustForm } from "@/components/trust-bits";
 import { msg, t, tj, tm } from "@/i18n";
 
 const TERM_LABEL: Record<"maintenance" | "display" | "liability" | "dispute", string> = { maintenance: msg("Maintenance"), display: msg("Display"), liability: msg("Liability"), dispute: msg("Dispute") };
@@ -86,9 +87,10 @@ function Form({ shop }: { shop: Shop }) {
             <Field label={t("Owner name")}><input disabled={ro} value={info.ownerName} onChange={(e) => setInfo({ ...info, ownerName: e.target.value })} className={inputCls} data-testid="input-owner" /></Field>
             <Field label={t("Address")}><input disabled={ro} value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} className={inputCls} data-testid="input-address" /></Field>
             <Field label={t("Opening hours")} hint={t("Shown to makers, e.g. Sat–Thu 9:00–22:00, Fri 14:00–22:00")}><input disabled={ro} maxLength={120} value={info.hours} onChange={(e) => setInfo({ ...info, hours: e.target.value })} className={inputCls} data-testid="input-hours" /></Field>
-            <Field label={t("Registration no.")} hint={LIVE ? t("Your trade licence or commercial registration number. Only you and the InRaf team see it.") : t("Demo value only — don't enter real registration data.")}><input disabled={ro} value={info.registration} onChange={(e) => setInfo({ ...info, registration: e.target.value })} className={inputCls} data-testid="input-registration" /></Field>
+            <Field label={t("Registration no.")} hint={LIVE ? t("Your commercial registration number. You, the InRaf team and makers who ask for a shelf see it.") : t("Demo value only — don't enter real registration data.")}><input disabled={ro} value={info.registration} onChange={(e) => setInfo({ ...info, registration: e.target.value })} className={inputCls} data-testid="input-registration" /></Field>
           </div>
         </Card>
+        {WALKIN && isMine(shop, session) && <ShopTrustForm shop={shop} />}
         {!ro && <PinCard shop={shop} />}
         <Card className="space-y-4" testId="card-photos">
           <div>

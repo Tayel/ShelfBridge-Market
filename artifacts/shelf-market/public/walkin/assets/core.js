@@ -73,11 +73,12 @@ const cc=()=>C[S.c],eur=n=>{n=+n;const d=n%1?2:0;return(LANG=='ar'&&AR[S.c]||cc(
 const base=s=>Math.max(cc().r,Math.round(s.rent*cc().f/cc().r)*cc().r),rent=s=>S.rent[s.id]??base(s),fee=s=>Math.max(rent(s)*.1,Math.round(4*cc().f));
 const maker=s=>S.own?null:cc().m[s.id],mine=s=>S.mine[s.id],rented=s=>!!(maker(s)||mine(s)?.live),isOpen=s=>!S.shut[s.id];
 // what each viewer may choose: renters only free spaces the owner offers, shoppers everything on show, owners everything
-const can=s=>mode=='own'||(mode=='make'?!maker(s)&&!mine(s)?.other&&(isOpen(s)||!!mine(s)?.live):rented(s)||isOpen(s));
+const can=s=>mode=='own'||!!info(s)?.open||(mode=='make'?!maker(s)&&!mine(s)?.other&&(isOpen(s)||!!mine(s)?.live):rented(s)||isOpen(s));
 const nav=()=>SP.filter(can),lit=s=>mode=='make'&&!can(s)?.1:1;
+let INFO=null;const info=s=>INFO?.spaces?.[s.id]; // facts the site sends, already in the reader's language
 let SP=[];const by=id=>SP.find(s=>s.id==id);
 const label=s=>{const n=S.names?.[s.id];if(typeof n=='string')return esc(n);if(n)return(n[2]?n[2]+(n[1]?'abcdefgh'[n[1]-1]:'')+' · ':'')+_T(n[0])+(n[1]&&!n[2]?' '+n[1]:'');return s.kind=='shelf'?_T('Shelf {0}',+s.id[1]+1):s.id=='wL'?_T('Left window'):s.id=='wR'?_T('Right window'):_T(KIND[s.kind])};
-const pc=v=>Math.round(v*100),cm=s=>s.kind=='wall'?_T('{0} by {1} cm',pc(s.w),pc(s.h)):_T('{0} by {1} cm, {2} cm high',pc(s.w),pc(s.d),pc(s.h));
+const pc=v=>Math.round(v*100),cm=s=>info(s)?.size?esc(info(s).size):s.kind=='wall'?_T('{0} by {1} cm',pc(s.w),pc(s.h)):_T('{0} by {1} cm, {2} cm high',pc(s.w),pc(s.d),pc(s.h));
 const units=s=>S.units?.[s.id]||1,left=s=>Math.max(0,units(s)-(mine(s)?.live&&!mine(s).other?1:0)); // how many units of a space are offered, and still free
 const month=s=>_T('{0} a month',(units(s)>1?units(s)+' × ':'')+eur(rent(s))),about=s=>_T(ABOUT[s.kind]);
 const who=s=>maker(s)?.[0]||(mine(s)?.live?mine(s).brand||_T('Your brand'):isOpen(s)?_T('For rent, {0} a month',eur(rent(s))):_T('Not for rent'));

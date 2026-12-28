@@ -19,6 +19,7 @@ import { spotsOf, suggestedSize } from "@/lib/spots";
 import { spacesOfSpot, spotOfSpace, walkInOf } from "@/lib/walkin-shop";
 import { WALKIN } from "@/lib/walkin-on";
 import { eur } from "@/lib/util";
+import type { WalkInInfo } from "@/lib/trust-facts";
 import type { ShopStyle, SpaceArea, VenueType } from "@/lib/types";
 import { getLocale, t, tj, msg } from "@/i18n";
 
@@ -54,11 +55,15 @@ interface Props {
   sign: string; shopKey: string;
   /** units already rented or requested, by spot */
   held?: Record<string, number>;
+  /** facts shown on the spaces in 3D */
+  info?: WalkInInfo;
+  /** more settings for the chosen spot */
+  more?: (id: string) => React.ReactNode;
   /** below the settings of the chosen spot */
   children?: React.ReactNode;
 }
 
-export function SpaceEditor({ place, areas, onArea, country, style, onStyle, sign, shopKey, held = {}, children }: Props) {
+export function SpaceEditor({ place, areas, onArea, country, style, onStyle, sign, shopKey, held = {}, info, more, children }: Props) {
   const [selected, setSelectedRaw] = useUrlParam("spot", WALKIN);
   const [viewParam, setView] = useUrlParam("view", WALKIN);
   const in3d = WALKIN && viewParam === "3d";
@@ -150,6 +155,7 @@ export function SpaceEditor({ place, areas, onArea, country, style, onStyle, sig
         {WALKIN && <SizeFields size={a.size ?? suggestedSize(place, a.id)} onChange={(size) => onArea(a.id, { size })} />}
         <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm">{tj("This area: {amount} a month if every unit is rented.", { amount: <b data-testid="area-total">{eur(a.units * a.price)}</b> })}</p>
       </div>
+      {a.active && more?.(a.id)}
     </motion.div>
   );
 
@@ -160,7 +166,7 @@ export function SpaceEditor({ place, areas, onArea, country, style, onStyle, sig
         <div className="min-w-0">
           <div ref={picture} className="relative scroll-mt-[4.5rem] overflow-hidden rounded-[2rem] border border-border bg-muted" data-testid="space-picture">
             {in3d
-              ? <ShopWalkIn slim role="owner" lang={getLocale() as Lang} shop={shop3d} openSpace={openSpace}
+              ? <ShopWalkIn slim role="owner" lang={getLocale() as Lang} shop={shop3d} info={info} openSpace={openSpace}
                   onSpaceOpened={(s) => { const id = spotOfSpace(place, s); setTapped(s); if (id && id !== selected) setSelected(id); }} />
               : <SceneInteractive venue={place} selected={selected} active={Object.fromEntries(areas.map((x) => [x.id, x.active]))} onSelect={setSelected} />}
             {selected && <button type="button" onClick={() => setSelected(null)} className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold shadow backdrop-blur" data-testid="button-zoom-out"><ArrowLeft className="h-3.5 w-3.5" /> {t("Whole space")}</button>}

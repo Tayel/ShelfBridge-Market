@@ -13,6 +13,8 @@ import { spotsOf, suggestedSize } from "@/lib/spots";
 import { buildSpots, heldSlots, type SpotInput } from "@/lib/units";
 import { groupsOf, styleForCountry, styleOf } from "@/lib/walkin-shop";
 import { eur } from "@/lib/util";
+import { SpotFactsForm } from "@/components/trust-bits";
+import { rentalsIn3d, walkInInfo } from "@/lib/trust-facts";
 import type { Shop, ShopSpot, ShopStyle, SpaceArea } from "@/lib/types";
 import { t, tm } from "@/i18n";
 
@@ -85,7 +87,8 @@ export function OwnerSpaces({ shop, name, onName }: { shop: Shop; name: string; 
       {status === "error" && <div className="mt-3 flex flex-wrap items-center gap-3"><ErrorNote error={error} /><button type="button" className="min-h-11 text-sm font-semibold underline" onClick={() => { dirty.current = true; void save(); }} data-testid="button-save-again">{t("Try again")}</button></div>}
       {!shop.spaces && <div className="mt-4"><Notice tone="info" testId="notice-first-setup">{t("Your shop has one rent for every shelf today. When you switch on the first space here, this list replaces those shelves.")}</Notice></div>}
       <div className="mt-6">
-        <SpaceEditor place={place} areas={areas} country={shop.country} style={style} sign={name.trim() || shop.name} shopKey={shop.id} held={heldBy}
+        <SpaceEditor place={place} areas={areas} country={shop.country} style={style} sign={name.trim() || shop.name} shopKey={shop.id} held={heldBy} more={(id) => <SpotFactsForm key={id} shop={shop} spot={id} />}
+          info={walkInInfo({ shop, place, spots: preview, rentals: rentalsIn3d(st, shop, place, preview, held, "owner") })}
           onStyle={styleForCountry(shop.country) ? undefined : (v) => { setStyle(v); changed(); }}
           onArea={(id, p) => { setAreas((l) => l.map((a) => (a.id === id ? { ...a, ...p } : a))); changed(); }}>
           <Card className="!bg-muted/60" testId="owner-estimate">

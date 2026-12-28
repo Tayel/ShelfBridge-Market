@@ -49,7 +49,36 @@ export interface Shop {
   ownerUserId?: string;
   /** The InRaf plan the owner chose. Absent = Starter at today's price. */
   plan?: ShopPlan;
+  /** What the owner tells makers about the shop (src/lib/trust.ts). Declared, not checked. */
+  trust?: ShopTrust;
+  /** What InRaf checked, and when. A check goes when the thing it covers changes. */
+  checks?: Partial<Record<ShopCheckKey, Check>>;
+  /** Added by the API from real rentals. Never stored. */
+  record?: TrustRecord;
 }
+
+export interface Check { at: string; /** who at InRaf; only the InRaf team sees it */ by?: string }
+export type ShopCheckKey = "registration" | "license" | "visited" | "spaces" | "traffic";
+export interface SpotFacts { photo?: string; takenOn?: string; light?: boolean; socket?: boolean; locks?: boolean }
+export interface ShopTrust {
+  license?: { number: string; issuer?: string; until?: string };
+  /** Show the registration and licence numbers to everyone. Off: only to makers who asked for a shelf there. */
+  showRegistration?: boolean;
+  /** A maker's first rental here can be one month. */
+  trial?: boolean;
+  busy?: string; customers?: string; /** what the shop itself sells */ sells?: string;
+  payment?: "shop" | "maker" | "both"; restock?: "shop" | "maker" | "both"; reports?: "weekly" | "monthly";
+  /** by spot id */
+  spots?: Record<string, SpotFacts>;
+}
+export interface TrustRecord { rentals: number; finished: number; reviews: number; stars?: number; due?: number; onTime?: number }
+export interface Certificate { kind: "food" | "beauty" | "safety" | "organic" | "other"; number: string; issuer?: string; until?: string; checked?: Check }
+export type HandoverPhase = "start" | "end";
+export interface Handover {
+  by: "owner" | "holder"; at: string; condition: "good" | "marks" | "damaged"; units: number; note?: string;
+  confirmed?: { at: string; by: "owner" | "holder" }; disputed?: { at: string; by: "owner" | "holder"; note: string };
+}
+export interface RentalReview { stars: number; text?: string; at: string }
 
 export type PhotoKind = "front" | "inside" | "shelf";
 export interface ShopPhoto {
@@ -102,6 +131,8 @@ export interface Holder {
   seeded: boolean;
   /** Public brand page (Stage 2, switch `makerProfiles`). Shown to others only while published. */
   profile?: MakerProfile;
+  /** Added by the API for the shops this maker deals with. Never stored. */
+  record?: TrustRecord;
 }
 
 export interface MakerProfile {
@@ -210,6 +241,10 @@ export interface Contract {
   offers?: ContractOffer[];
   /** What the maker said about their brand and products when asking. Pictures are kept apart (server/pictures.ts). */
   application?: Application;
+  /** The shelf's condition and stock at the start and the end, recorded by one side and confirmed by the other. */
+  handovers?: Partial<Record<HandoverPhase, Handover>>;
+  /** What each side said about the other, after a real rental. */
+  reviews?: { owner?: RentalReview; holder?: RentalReview };
   terminatedAt?: string; terminationReason?: string;
   createdAt: string;
 }
@@ -329,7 +364,10 @@ export type Result = { ok: true; id?: string } | { ok: false; error: string };
 export type ShopStyle = "pt" | "hu" | "tr" | "eg" | "ae";
 /** One display spot. `slots` holds a fixed number for every unit; the size is of one unit, in cm, checked by the owner. */
 export interface ShopSpot { id: string; active: boolean; price: number; size: { w: number; h: number; d: number }; slots: number[] }
-export interface Application { brand?: string; products?: { name: string; price?: number }[] }
+export interface Application {
+  brand?: string; /** the maker's own business number */ registration?: string; /** how often they bring stock */ restock?: string;
+  products?: { name: string; price?: number; category?: string; certificate?: Certificate }[];
+}
 
 export type VenueType = "street" | "mall" | "airport" | "hotel" | "factory" | "supermarket" | "cafe" | "other";
 export type OfferKind = "rent" | "sell" | "surplus";

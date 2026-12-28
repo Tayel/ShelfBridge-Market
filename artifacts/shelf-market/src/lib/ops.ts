@@ -13,16 +13,17 @@ import {
   awaitingVersion, contractOfToken, contractStatus, executedVersion, invoiceStatus, isExpired, lateFeeFor,
   listingBlockReason, reservedQty, shelfBlockReason, shelfLabel, shelfUnits, takenSlots,
 } from "./selectors";
-import { CUSTOMER_SERVICE_FEE, EXPIRING_WINDOW_DAYS, PLATFORM_COMMISSION_PCT, countryName, demoTaxFor } from "./data";
+import { CATEGORIES, CUSTOMER_SERVICE_FEE, EXPIRING_WINDOW_DAYS, PLATFORM_COMMISSION_PCT, countryName, demoTaxFor } from "./data";
 import { addDays, addMonths, nowIso, round2, today, uid } from "./util";
 import { CURRENT_TEMPLATE, OFFER_VALIDITY_CHOICES, OFFER_VALID_DAYS, buildAgreement, longDate, offerNoOf } from "./agreement";
 import { FEE_PCT_RANGE, MIN_FEE_RANGE, PRICING_EDITION, amendedFee, pricingOf, renewalFee, serviceFeeFor } from "./pricing";
 import { buildSpots, freeSlots, heldSlots, isListed, spotInfo, syncFromSpots, unitAt, unitsOf, type SpotInput } from "./units";
 import { placeOf } from "./opportunities";
+import { cleanCertificate, lapseChecks } from "./trust";
 import { PLANS, PLAN_IDS, PLAN_PRICE_RANGE, planFor, planOf, planPrice, rentalsHeld, roomLeft } from "./plans";
 
 export class DemoError extends Error {}
-function fail(m: string): never { throw new DemoError(m); }
+export function fail(m: string): never { throw new DemoError(m); }
 
 export const YOU_HOLDER = "h-you";
 export const ROLE_LABEL: Record<Role, string> = { owner: msg("Store owner"), holder: msg("Token holder"), customer: msg("Customer"), admin: msg("Platform admin") };
@@ -50,9 +51,9 @@ function ledger(s: State, e: Omit<LedgerEntry, "id" | "seq" | "at" | "financial"
   s.ledger.push({ financial: true, ...e, id: `LED-${String(s.seq).padStart(6, "0")}`, seq: s.seq, at: nowIso(), amount: round2(e.amount) });
 }
 
-const shopOf = (s: State, id: string) => s.shops.find((x) => x.id === id) ?? fail("Store not found.");
+export const shopOf = (s: State, id: string) => s.shops.find((x) => x.id === id) ?? fail("Store not found.");
 const tokenOf = (s: State, id: string) => s.tokens.find((x) => x.id === id) ?? fail("Shelf token not found.");
-const contractOf = (s: State, id: string) => s.contracts.find((x) => x.id === id) ?? fail("Contract not found.");
+export const contractOf = (s: State, id: string) => s.contracts.find((x) => x.id === id) ?? fail("Contract not found.");
 const listingOf = (s: State, id: string) => s.listings.find((x) => x.id === id) ?? fail("Product not found.");
 const orderOf = (s: State, id: string) => s.orders.find((x) => x.id === id) ?? fail("Order not found.");
 export const holderOf = (s: State, id: string): Holder =>
@@ -147,8 +148,10 @@ export function updateShop(s: State, id: string, patch: Partial<Pick<Shop, "name
   if (patch.price !== undefined && patch.price <= 0) fail("Rent must be above zero.");
   if (patch.hours !== undefined && patch.hours.length > 120) fail("Keep opening hours under 120 characters.");
   if (patch.terms && (patch.terms.months < 1 || patch.terms.months > 36)) fail("Duration must be 1–36 months.");
-  // Only these fields can be changed here: never the approval, the plan or who owns the shop.
+  const before = structuredClone(shop);
+  // Only these fields can be changed here: never the approval, the plan, InRaf's checks or who owns the shop.
   for (const k of SHOP_FIELDS) if (patch[k] !== undefined && !(k === "price" && shop.spaces)) Object.assign(shop, { [k]: patch[k] });
+  lapseChecks(before, shop);
   audit(s, ROLE_LABEL.owner, "store.updated", id, "Store and shelf details updated (existing contract versions unchanged)");
 }
 
@@ -160,6 +163,7 @@ const styleOk = (v: unknown): ShopStyle => (STYLES.includes(v as string) ? (v as
 export function updateSpaces(s: State, id: string, a: { spaces?: SpotInput[]; style?: ShopStyle; name?: string }) {
   const shop = shopOf(s, id);
   if (shop.seeded) fail("Seeded sample stores are read-only.");
+  const before = structuredClone(shop);
   if (a.name !== undefined) { if (typeof a.name !== "string" || !a.name.trim() || a.name.length > 80) fail("Add the shop's name (up to 80 characters)."); shop.name = a.name.trim(); }
   if (a.style !== undefined) shop.style = styleOk(a.style);
   if (a.spaces) {
@@ -168,6 +172,7 @@ export function updateSpaces(s: State, id: string, a: { spaces?: SpotInput[]; st
     shop.spaces = buildSpots(placeOf(shop), a.spaces, { prev: shop.spaces, held, used: s.tokens.filter((x) => x.shopId === id).map((x) => x.slot), fail });
     syncFromSpots(shop);
   }
+  lapseChecks(before, shop);
   audit(s, ROLE_LABEL.owner, "store.spaces", id, `Spaces updated: ${unitsOf(shop).length} units on offer (existing contract versions unchanged)`);
 }
 
@@ -237,8 +242,12 @@ const unitNote = (shop: Shop, u: NonNullable<ReturnType<typeof unitAt>>) =>
 export interface ContractOfferInput { monthlyRent?: number; sharePct?: number; note?: string }
 
 /** The terms a contract would freeze for a model and an offer, checked against the listing. */
-function offerTerms(shop: Shop, slot: number, model: ContractModel, months: number, offer: ContractOfferInput | undefined) {
-  if (months < shop.terms.months) fail(`${shop.name} rents shelves for at least ${shop.terms.months} months.`);
+/** The shortest rental this maker can ask for. A shop can let a maker's first one be a single month. */
+export const leastMonths = (s: State, shop: Shop, holderId: string, except?: string) =>
+  shop.trust?.trial && !s.contracts.some((c) => c.shopId === shop.id && c.holderId === holderId && c.id !== except && c.versions.some((v) => v.status === "executed")) ? 1 : shop.terms.months;
+
+function offerTerms(shop: Shop, slot: number, model: ContractModel, months: number, offer: ContractOfferInput | undefined, least = shop.terms.months) {
+  if (!Number.isInteger(months) || months < least) fail(`${shop.name} rents shelves for at least ${least} months.`);
   if (months > 36) fail("Rentals can run for up to 36 months.");
   if (model === "consignment") {
     const pct = Math.round(offer?.sharePct ?? (shop.listing.salesSharePct || 15));
@@ -257,8 +266,9 @@ function offerTerms(shop: Shop, slot: number, model: ContractModel, months: numb
 function cleanApplication(a: Application | undefined): Application | undefined {
   const brand = String(a?.brand ?? "").trim().slice(0, 60) || undefined;
   const products = (Array.isArray(a?.products) ? a.products : []).slice(0, 8)
-    .map((p) => ({ name: String(p?.name ?? "").trim().slice(0, 80), price: Number(p?.price) > 0 ? round2(Math.min(Number(p.price), 1_000_000)) : undefined })).filter((p) => p.name);
-  return brand || products.length ? { brand, products: products.length ? products : undefined } : undefined;
+    .map((p) => ({ name: String(p?.name ?? "").trim().slice(0, 80), price: Number(p?.price) > 0 ? round2(Math.min(Number(p.price), 1_000_000)) : undefined, category: CATEGORIES.some((x) => x.id === p?.category) ? p.category : undefined, certificate: cleanCertificate(p?.certificate) })).filter((p) => p.name);
+  const registration = String(a?.registration ?? "").trim().slice(0, 60) || undefined, restock = String(a?.restock ?? "").trim().slice(0, 160) || undefined;
+  return brand || products.length || registration || restock ? { brand, registration, restock, products: products.length ? products : undefined } : undefined;
 }
 
 export function requestContract(s: State, a: { shopId: string; slot: number; holderId: string; start: string; months?: number; model?: ContractModel; offer?: ContractOfferInput; /** the rent the maker was shown */ expectRent?: number; application?: Application }): string {
@@ -271,7 +281,7 @@ export function requestContract(s: State, a: { shopId: string; slot: number; hol
   const holder = holderOf(s, a.holderId);
   const model: ContractModel = a.model === "consignment" ? "consignment" : "rental";
   const months = a.months ?? shop.terms.months;
-  const { rent, sharePct, terms } = offerTerms(shop, a.slot, model, months, a.offer);
+  const { rent, sharePct, terms } = offerTerms(shop, a.slot, model, months, a.offer, leastMonths(s, shop, holder.id));
   // The listing's own terms can be booked instantly; anything else is a proposal the owner has to accept.
   const asListed = model === "rental" && rent === rentOf(shop, a.slot);
   const tokenId = uid("tok"); const contractId = uid("ctr");
@@ -312,7 +322,7 @@ export function counterOffer(s: State, contractId: string, by: "holder" | "owner
   if (v.ownerSig && v.holderSig) fail("Both sides have already signed.");
   const shop = shopOf(s, c.shopId); const token = tokenOf(s, c.tokenId);
   const model: ContractModel = c.model ?? "rental";
-  const { rent, sharePct, terms } = offerTerms(shop, token.slot, model, a.months, { monthlyRent: a.monthlyRent, sharePct: a.sharePct });
+  const { rent, sharePct, terms } = offerTerms(shop, token.slot, model, a.months, { monthlyRent: a.monthlyRent, sharePct: a.sharePct }, leastMonths(s, shop, c.holderId, c.id));
   const last = (c.offers ?? []).at(-1);
   if (last && last.monthlyRent === rent && last.months === a.months && last.sharePct === sharePct) fail("That's the same as the current offer. Sign it to accept.");
   v.snapshot = snapshot(s, shop, token, holderOf(s, c.holderId), v.snapshot.terms.start, a.months, rent, terms);

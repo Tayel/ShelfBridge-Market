@@ -194,7 +194,7 @@ export function Privacy() {
       </Section>
       <Section n={4} title={t("Who sees it")}>
         <ul>
-          <li>{t("The people you deal with see your name and the details needed for the contract or order. Registration numbers are only seen by you and InRaf.")}</li>
+          <li>{t("The people you deal with see your name and the details needed for the contract or order. A shop's registration and licence numbers are seen by makers who ask for a shelf there, or by everyone if the shop chooses that. A maker's business number, certificates and product pictures are seen by the shop they asked. InRaf sees both.")}</li>
           <li>{rich(t("**Anyone** can see a published brand profile, and a shop’s map pin together with its listing. Your email address is never shown."))}</li>
           <li>{rich(t("**Messages** are seen by the maker and the shop in the conversation, and by the InRaf team only as described in section 3."))}</li>
           <li>{rich(t("**Sales reports** are seen by the store, the maker on that shelf and InRaf."))}</li>
