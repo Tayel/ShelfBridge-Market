@@ -141,7 +141,7 @@ const d: Dict = {
   "{count} unit on sale": {"one": "{count} unidade à venda", "other": "{count} unidades à venda"},
   "until {date}": "até {date}",
   "consignment": "consignação",
-  "Free": "Livre",
+  "Free{vacant}": "Livre{vacant}",
   "suspended": "suspensa",
   "Why suspend sales on this shelf? (the maker sees this)": "Porque suspendes as vendas nesta prateleira? (o criador vê isto)",
   "Shelf reinstated": "Prateleira reativada",

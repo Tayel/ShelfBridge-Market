@@ -625,7 +625,7 @@ const d: Dict = {
   "You get your shelf ID and QR code, stock it and start selling.": "بتاخد رقم الرف وكود الـ QR، تملاه بضاعة وتبدأ تبيع.",
   "Your journey": "رحلتك",
   "Apply to hold a retail token": "قدّم عشان تاخد توكن رف في محل",
-  "Rent a real shelf in an airport, a mall or a boutique from verified store owners. Pick a channel and a product type, check the shelf, agree the terms and go live.": "أجّر رف حقيقي في مطار أو مول أو بوتيك من أصحاب محلات متراجعين. اختار القناة ونوع المنتج، اتأكد من الرف، اتفق على الشروط وابدأ.",
+  "Rent a real shelf in an airport, a mall or a boutique from verified store owners. Pick a channel and a product type, check the shelf, agree the terms and go live.": "أجّر رف حقيقي في مطار أو مول أو بوتيك من أصحاب محلات موثّقين. اختار القناة ونوع المنتج، اتأكد من الرف، اتفق على الشروط وابدأ.",
   "Airport · local makers": "مطار · صنّاع محليين",
   "Neighbourhood grocery · near-date stock": "بقالة في الحتة · بضاعة تاريخها قرّب",
   "Pick your retail shelf": "اختار رف المحل بتاعك",

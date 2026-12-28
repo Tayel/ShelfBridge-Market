@@ -446,7 +446,7 @@ function Shelves({ st, d, act, pending }: { st: State; d: D; act: Act; pending: 
                 return (
                   <li key={slot} className="flex flex-wrap items-center gap-2 py-2" data-testid={`shelf-${s.id}-${slot}`}>
                     <span className="w-24 font-mono text-xs">{shelfLabel(s, slot)}</span>
-                    <span className="min-w-0 flex-1">{tok ? <>{holderOf(st, tok.holderId).name}<span className="block text-xs text-muted-foreground">{t("{count} unit on sale", { count: units }, "{count} units on sale")}{end ? ` · ${t("until {date}", { date: fmtDate(end) })}` : ""}{c?.model === "consignment" ? ` · ${t("consignment")}` : ""}</span></> : <span className="text-muted-foreground">{t("Free")}</span>}</span>
+                    <span className="min-w-0 flex-1">{tok ? <>{holderOf(st, tok.holderId).name}<span className="block text-xs text-muted-foreground">{t("{count} unit on sale", { count: units }, "{count} units on sale")}{end ? ` · ${t("until {date}", { date: fmtDate(end) })}` : ""}{c?.model === "consignment" ? ` · ${t("consignment")}` : ""}</span></> : <span className="text-muted-foreground">{t("Free{vacant}", { vacant: "" }) /* an empty shelf; plain "Free" means no charge */}</span>}</span>
                     {tok?.suspended && <Pill tone="bad">{t("suspended")}</Pill>}
                     {c && cs && <Link href={`/contracts/${c.id}`}><StatusPill s={cs} /></Link>}
                     {tok && !s.seeded && cs === "active" && (

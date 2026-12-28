@@ -141,7 +141,7 @@ const d: Dict = {
   "{count} unit on sale": {"zero": "مفيش قطع معروضة للبيع", "one": "قطعة واحدة معروضة للبيع", "two": "قطعتين معروضين للبيع", "few": "{count} قطع معروضة للبيع", "many": "{count} قطعة معروضة للبيع", "other": "{count} قطعة معروضة للبيع"},
   "until {date}": "لحد {date}",
   "consignment": "بضاعة أمانة",
-  "Free": "فاضي",
+  "Free{vacant}": "فاضي{vacant}",
   "suspended": "موقوف",
   "Why suspend sales on this shelf? (the maker sees this)": "ليه عايز توقف البيع على الرف ده؟ (الصانع هيشوف ده)",
   "Shelf reinstated": "الرف رجع يشتغل",

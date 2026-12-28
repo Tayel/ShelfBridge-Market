@@ -141,7 +141,7 @@ const d: Dict = {
   "{count} unit on sale": "{count} adet satışta",
   "until {date}": "{date} tarihine kadar",
   "consignment": "konsinye",
-  "Free": "Boş",
+  "Free{vacant}": "Boş{vacant}",
   "suspended": "askıya alındı",
   "Why suspend sales on this shelf? (the maker sees this)": "Bu raftaki satışları neden durduruyorsun? (üretici bunu görür)",
   "Shelf reinstated": "Raf yeniden açıldı",
