@@ -21,9 +21,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:520px){.embed:not(.slim) .steps{max-width:calc(100vw - 12px)}.embed:not(.slim) .steps button{padding:0 9px;font-size:13px}}
 body.real #sample{display:none}/* a shop from the site is not a preview */
+/* Inside another page: a loading screen until the scripts are in, instead of an empty shop chooser */
+#boot{display:none}.emb #boot{display:grid;position:fixed;inset:0;z-index:9;place-content:center;justify-items:center;gap:16px;background:var(--green);color:#eee9e1;font:500 17px var(--body)}
+#boot i{width:34px;height:34px;border-radius:50%;border:4px solid #fff3;border-top-color:var(--or);animation:boot 1s linear infinite}@keyframes boot{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#boot i{animation:none}}
 </style>
 </head>
 <body>
+<div id="boot" role="status"><i></i><span></span></div>
+<script>if(/[?&]embed=1/.test(location.search)){document.documentElement.classList.add('emb');let l=new URLSearchParams(location.search).get('lang');try{l=l||localStorage.getItem('inraf.lang')}catch(e){}document.querySelector('#boot span').textContent={ar:'بنفتح المحل',tr:'Dükkân açılıyor',pt:'A abrir a loja'}[l]||'Opening the shop'}</script>
 
 <style>
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.1s}
@@ -499,7 +504,7 @@ async function fetchShop(c){
   const [glb]=await Promise.all([pull(c+'/shop.json').then(b=>b.text()).then(x=>{const a=atob(JSON.parse(x).gz),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}),...im.map(async([k,f])=>{const b=await pull(f+'.webp'),u=URL.createObjectURL(new Blob([b],{type:'image/webp'})),i=new Image;i.src=u;await i.decode();res[k]=i})]);
   meta.gltf=await new Promise((r,j)=>new THREE.GLTFLoader().parse(glb,'',r,j));return[meta,res]}
 async function enter(s,m=role,at){
-  S=s;mode=m;tour&&endTour(0,1);const n=++load.n;send('entered',{shop:s.id});ready=false;run(false);document.body.classList.remove('ready');$('bg').style.backgroundImage=`url(assets/${s.c}/front.webp)`;hero();$('bar').style.width=0;$('pct').textContent=_T('Opening the shop');$('load').hidden=false;$('cta').hidden=true;$('hero').classList.remove('off');$('shade').style.opacity=1;$('steps').classList.add('off');$('pick').classList.add('off');count();$('sample').textContent=_T(s.own?'Preview, nothing is sent':'Demo shop, nothing here is for rent');
+  S=s;mode=m;tour&&endTour(0,1);const n=++load.n;send('entered',{shop:s.id});ready=false;run(false);document.body.classList.remove('ready');$('bg').style.backgroundImage=`url(assets/${s.c}/front.webp)`;hero();$('bar').style.width=0;$('pct').textContent=_T('Opening the shop');$('load').hidden=false;$('cta').hidden=true;$('hero').classList.remove('off');$('shade').style.opacity=1;$('steps').classList.add('off');const pk=$('pick');if(document.documentElement.classList.contains('emb')){pk.style.setProperty('transition','none','important');pk.classList.add('off');pk.offsetWidth;pk.style.transition='';document.documentElement.classList.remove('emb')}else pk.classList.add('off');count();$('sample').textContent=_T(s.own?'Preview, nothing is sent':'Demo shop, nothing here is for rent');
   try{
     if(!scene||meta.id!=s.c){const[mt,res]=await fetchShop(s.c);if(n!=load.n)return;boot();SP=mt.spots;start(mt,res)}
     const all=meta.spots;SP=all.filter(q=>!s.only||s.only.includes(q.id));for(const q of all){q.goods.visible=SP.includes(q);if(!SP.includes(q))q.card.visible=q.sh.visible=q.plate.visible=false}
@@ -546,7 +551,7 @@ addEventListener('message',e=>{const d=e.data;if(!EMBED||e.origin!==location.ori
   for(const m of Object.values(s.mine))for(const it of m.items)pic(it.img).then(im=>{try{if(im&&m.style=='cut'){it.cut=lift(im).cut;const q=S==s&&ready&&SP.find(q=>mine(q)==m);q&&build(q)}}catch(e){}});
   $('shops').hidden=true;document.body.classList.add('real');enter(s,LOCK||'make')});
 if(EMBED)document.body.classList.add('embed');if(SLIM)document.body.classList.add('slim');
-send('ready',{});
+const booted=()=>document.documentElement.classList.remove('emb');setTimeout(booted,8000);send('ready',{});
 }
 </script>
 </body>
