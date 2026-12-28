@@ -62,15 +62,43 @@ export function ShopWalkIn({ shop, role, lang, openSpace, openAgain, onRequest, 
   const post = (message: object) =>
     frame.current?.contentWindow?.postMessage(message, window.location.origin);
 
+  // The 3D shop ignores "open" while its camera is moving, so ask again until it has arrived. `asked` holds the spaces
+  // we sent it to: one that opens late, after the person has moved on, must not change what they chose since.
+  const want = useRef<SpaceId | null>(null);
+  const asked = useRef(new Set<string>());
+  const again = useRef(0);
+  const tapped = useRef<SpaceId | null>(null);
+  const goTo = (space: SpaceId | undefined) => {
+    window.clearInterval(again.current);
+    want.current = space ?? null;
+    if (!space) return post({ type: "inraf:open" });
+    asked.current.add(space);
+    post({ type: "inraf:open", space });
+    let tries = 0;
+    again.current = window.setInterval(() => {
+      if (want.current !== space || ++tries > 40) return window.clearInterval(again.current);
+      post({ type: "inraf:open", space });
+    }, 400);
+  };
+  useEffect(() => () => window.clearInterval(again.current), []);
+
   useEffect(() => {
     const listen = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
       const { type, ...data } = e.data ?? {};
       if (type === "inraf:ready") {
         post({ type: "inraf:load", shop: live.current.shop });
-        if (live.current.openSpace) post({ type: "inraf:open", space: live.current.openSpace });
+        if (live.current.openSpace) goTo(live.current.openSpace);
       }
-      if (type === "inraf:space-opened") live.current.onSpaceOpened?.((data as { space: SpaceId }).space);
+      if (type === "inraf:space-opened") {
+        const { space } = data as { space: SpaceId };
+        const ours = asked.current.delete(space);
+        if (ours && want.current !== space) { if (!want.current) post({ type: "inraf:open" }); return; }
+        if (!ours) tapped.current = space;
+        want.current = null;
+        window.clearInterval(again.current);
+        live.current.onSpaceOpened?.(space);
+      }
       if (type === "inraf:request") live.current.onRequest?.(data as SpaceRequest);
       if (type === "inraf:spaces") live.current.onSpacesChange?.(data as SpacesChange);
     };
@@ -79,7 +107,12 @@ export function ShopWalkIn({ shop, role, lang, openSpace, openAgain, onRequest, 
   }, []);
 
   useEffect(() => { post({ type: "inraf:lang", lang }); }, [lang]);
-  useEffect(() => { if (openSpace) post({ type: "inraf:open", space: openSpace }); else if (slim) post({ type: "inraf:open" }); }, [openSpace, openAgain, slim]);
+  useEffect(() => {
+    const there = slim && !!openSpace && tapped.current === openSpace; // the person tapped it, so the camera is on its way
+    tapped.current = null;
+    if (there) return;
+    if (openSpace) goTo(openSpace); else if (slim) goTo(undefined);
+  }, [openSpace, openAgain, slim]);
 
   const spaces = JSON.stringify([shop.name, shop.names, shop.spaces]);
   useEffect(() => {

@@ -94,7 +94,7 @@ export function SpaceList({ place, spots, held, onSee, onPick, picked }: {
         const on = picked !== null && picked !== undefined && g.slots.includes(picked);
         return (
           <li key={`${g.spot.id}-${g.no ?? 0}`} data-testid={`space-${g.spot.id}${g.no ? `-${g.no}` : ""}`} data-free={g.free.length} data-price={g.spot.price}
-            className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3 ${on ? "border-primary bg-primary/5" : "border-border"}`}>
+            className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3 ${on ? "rounded-xl border-primary bg-primary/5 px-3" : "border-border"}`}>
             <span className="min-w-0"><b className="block">{groupName(g)}</b><span className="block text-sm text-muted-foreground">{sizeText(g.spot.size)}</span></span>
             <span className="flex flex-wrap items-center gap-2">
               <b className="me-1">{g.free.length > 1 ? `${g.free.length} × ` : ""}{t("{amount} a month", { amount: eurShort(g.spot.price) })}</b>

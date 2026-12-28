@@ -19,6 +19,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .btn:hover{background:var(--or2)}.btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.ghost:hover{background:var(--tint)}
 .btn:disabled{background:#e9e6e2;color:#77736d;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.real #sample{display:none}/* a shop from the site is not a preview */
 </style>
 </head>
 <body>
@@ -542,7 +543,7 @@ addEventListener('message',e=>{const d=e.data;if(!EMBED||e.origin!==location.ori
   if(d?.type=='inraf:update'&&S){for(const k of['shut','rent','names','units'])if(d[k])S[k]=d[k];if(d.name)S.name=d.name;if(ready){SP.forEach(drawSpot);names();shown=undefined;drawSign()}return}if(d?.type!='inraf:load'||!C[d.shop?.country])return;const x=d.shop,s=fresh(String(x.id),x.country,String(x.name||'Shop').slice(0,26),1);s.shut={};if(Array.isArray(x.only))s.only=x.only.filter(k=>typeof k=='string');s.units=Object.fromEntries(Object.entries(x.spaces||{}).filter(([,v])=>+v.units>1).map(([k,v])=>[k,Math.floor(+v.units)]));if(x.names)s.names=Object.fromEntries(Object.entries(x.names).map(([k,v])=>[k,String(v).slice(0,60)]));
   for(const k in x.spaces||{}){const v=x.spaces[k];if(v.forRent===false)s.shut[k]=1;if(+v.rent>0)s.rent[k]=+v.rent;const t=v.tenant;if(t)s.mine[k]={live:true,other:true,brand:String(t.brand||''),about:t.about&&String(t.about),style:t.style||'cut',size:+t.size||.85,items:(t.products||[]).slice(0,3).filter(p=>p.image).map(p=>({name:String(p.name||''),price:+p.price||'',img:String(p.image),cut:null}))}}
   for(const m of Object.values(s.mine))for(const it of m.items)pic(it.img).then(im=>{try{if(im&&m.style=='cut'){it.cut=lift(im).cut;const q=S==s&&ready&&SP.find(q=>mine(q)==m);q&&build(q)}}catch(e){}});
-  $('shops').hidden=true;enter(s,LOCK||'make')});
+  $('shops').hidden=true;document.body.classList.add('real');enter(s,LOCK||'make')});
 if(EMBED)document.body.classList.add('embed');if(SLIM)document.body.classList.add('slim');
 send('ready',{});
 }
