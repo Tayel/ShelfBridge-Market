@@ -28,7 +28,7 @@ const ROADMAP = [
 ];
 
 /**
- * "Apply to hold a retail token": the start of the token holder journey, laid out as one organised screen — a
+ * "Rent a shelf in a real shop": the start of the token holder journey, laid out as one organised screen — a
  * four-step journey bar, InRaf's two product films side by side (looping silently, with sound on request), and three
  * steps: pick a retail channel, pick a product type, then see the roadmap and start. Counts come from real stores.
  */
@@ -62,7 +62,7 @@ export function HolderDiscovery() {
       </ol>
 
       <div className="mx-auto mt-10 max-w-3xl text-center">
-        <h1 className="font-display text-4xl font-extrabold leading-[1.05] md:text-6xl">{t("Apply to hold a retail token")}</h1>
+        <h1 className="font-display text-4xl font-extrabold leading-[1.05] md:text-6xl">{t("Rent a shelf in a real shop")}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{t("Rent a real shelf in an airport, a mall or a boutique from verified store owners. Pick a channel and a product type, check the shelf, agree the terms and go live.")}</p>
       </div>
 

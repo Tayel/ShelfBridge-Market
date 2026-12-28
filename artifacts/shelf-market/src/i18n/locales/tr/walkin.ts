@@ -16,6 +16,8 @@ const d: Dict = {
   "Keep it": "Kalsın",
   "Yes, close it": "Evet, kapat",
   "Undo": "Geri al",
+  "Walk into a 3D demo shop in": "3D demo dükkânı gez:",
+  "A {country}-style demo shop, not a real one. Tap a numbered spot to stand in front of it.": "{country} tarzında bir demo dükkân, gerçek bir dükkân değil. Karşısında durmak için numaralı bir noktaya dokun.",
   "In the drawing only": "Sadece çizimde",
   "Show it in the drawing": "Çizimde göster",
   "Stand in front of it in 3D": "3D olarak karşısında dur",

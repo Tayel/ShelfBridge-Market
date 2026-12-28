@@ -16,6 +16,8 @@ const d: Dict = {
   "Keep it": "خليه",
   "Yes, close it": "أيوه، اقفله",
   "Undo": "رجّعه",
+  "Walk into a 3D demo shop in": "ادخل محل تجربة 3D في",
+  "A {country}-style demo shop, not a real one. Tap a numbered spot to stand in front of it.": "محل تجربة على طراز {country}، مش محل حقيقي. دوس على مكان مرقّم عشان تقف قدامه.",
   "In the drawing only": "في الرسمة بس",
   "Show it in the drawing": "وريهولي في الرسمة",
   "Stand in front of it in 3D": "اقف قدامه 3D",

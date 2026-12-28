@@ -16,6 +16,8 @@ const d: Dict = {
   "Keep it": "Manter",
   "Yes, close it": "Sim, fechar",
   "Undo": "Anular",
+  "Walk into a 3D demo shop in": "Entra numa loja de demonstração em 3D:",
+  "A {country}-style demo shop, not a real one. Tap a numbered spot to stand in front of it.": "Uma loja de demonstração ao estilo deste país: {country}. Não é uma loja real. Toca num ponto numerado para o veres de frente.",
   "In the drawing only": "Só no desenho",
   "Show it in the drawing": "Mostrar no desenho",
   "Stand in front of it in 3D": "Ver de frente em 3D",

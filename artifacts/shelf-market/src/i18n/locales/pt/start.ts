@@ -624,7 +624,7 @@ const d: Dict = {
   "Shelf live": "Prateleira ativa",
   "You get your shelf ID and QR code, stock it and start selling.": "Recebes o ID e o código QR da prateleira, enches-a e começas a vender.",
   "Your journey": "O teu percurso",
-  "Apply to hold a retail token": "Candidata-te a um token de prateleira",
+  "Rent a shelf in a real shop": "Aluga uma prateleira numa loja real",
   "Rent a real shelf in an airport, a mall or a boutique from verified store owners. Pick a channel and a product type, check the shelf, agree the terms and go live.": "Aluga uma prateleira real num aeroporto, num centro comercial ou numa boutique, a donos de lojas verificados. Escolhe um canal e um tipo de produto, vê a prateleira, acerta as condições e começa.",
   "Airport · local makers": "Aeroporto · criadores locais",
   "Neighbourhood grocery · near-date stock": "Mercearia de bairro · stock perto da validade",

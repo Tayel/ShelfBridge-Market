@@ -624,7 +624,7 @@ const d: Dict = {
   "Shelf live": "Raf yayında",
   "You get your shelf ID and QR code, stock it and start selling.": "Raf numaranı ve QR kodunu alırsın, rafını doldurur ve satmaya başlarsın.",
   "Your journey": "Yolculuğun",
-  "Apply to hold a retail token": "Perakende raf tokeni almak için başvur",
+  "Rent a shelf in a real shop": "Gerçek bir dükkânda raf kirala",
   "Rent a real shelf in an airport, a mall or a boutique from verified store owners. Pick a channel and a product type, check the shelf, agree the terms and go live.": "Havalimanında, AVM'de ya da bir butikte, doğrulanmış dükkân sahiplerinden gerçek bir raf kirala. Bir kanal ve ürün türü seç, rafı kontrol et, şartlarda anlaş ve yayına çık.",
   "Airport · local makers": "Havalimanı · yerel üreticiler",
   "Neighbourhood grocery · near-date stock": "Mahalle bakkalı · tarihi yaklaşan stok",

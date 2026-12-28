@@ -50,7 +50,7 @@ export function ShopRow({ st, from }: { st: State; from?: "maker" }) {
   );
 }
 
-export function CountryPills({ value, onChange, dark, label }: { value: ShopStyle; onChange: (s: ShopStyle) => void; dark?: boolean; label: string }) {
+export function CountryPills({ value, onChange, dark, label }: { value: ShopStyle | null; onChange: (s: ShopStyle) => void; dark?: boolean; label: string }) {
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
       {STYLES.map((s) => (
