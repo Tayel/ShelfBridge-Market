@@ -2,6 +2,7 @@
  * Public maker pages (Stage 2, switch `makerProfiles`): /makers lists published brand profiles, /makers/:id shows
  * one brand with its products on sale, the shops it is on, and (for the maker or a shop) shops that take what it makes.
  */
+import { isListed } from "@/lib/units";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { Shell, PageTitle } from "@/components/shell";
@@ -58,7 +59,7 @@ export function MakerPage() {
   const p = h.profile;
   const products = st.listings.filter((l) => l.holderId === h.id && l.status === "active");
   const shelves = st.tokens.filter((tk) => tk.holderId === h.id && !tk.released && st.contracts.some((c) => c.id === tk.contractId));
-  const atShops = [...new Set(shelves.map((tk) => tk.shopId))].map((sid) => st.shops.find((s) => s.id === sid)).filter((s): s is NonNullable<typeof s> => !!s && s.status === "approved");
+  const atShops = [...new Set(shelves.map((tk) => tk.shopId))].map((sid) => st.shops.find((s) => s.id === sid)).filter((s): s is NonNullable<typeof s> => !!s && isListed(s));
   const ownsAShop = st.shops.some((s) => isMine(s, session));
   const fits = mine || ownsAShop ? shopsForMaker(st, h).filter((s) => !atShops.includes(s)).slice(0, 6) : [];
   return (

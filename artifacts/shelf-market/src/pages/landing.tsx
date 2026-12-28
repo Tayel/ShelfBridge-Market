@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { ArrowRight, FileSignature, Handshake, ShoppingBag, Store } from "lucide-react";
 import { Shell } from "@/components/shell";
-import { slotsOf, takenSlots, useSession, useStore } from "@/lib/store";
+import { useSession, useStore } from "@/lib/store";
 import { JourneyVideo } from "@/components/journey-video";
 import { useMouseHover } from "@/components/product-video";
 import { CountryStreet } from "@/components/country-street";
@@ -12,6 +12,9 @@ import { ShelfSpots } from "@/components/shelf-spots";
 import { CtaLink, FaqList, FinalCall, LaunchNote, MakerCalculator, MakerPrice, PlanCards, PlanNotes, Section, Steps, usePageMeta } from "@/components/marketing";
 import { businessOf } from "@/lib/data";
 import { priceText } from "@/components/listing-bits";
+import { freeCount, isListed } from "@/lib/units";
+import { WALKIN } from "@/lib/walkin-on";
+import { DemoBanner, NewBadge, ShopRow, walkInShops } from "@/components/walkin-bits";
 import { pricingOf } from "@/lib/pricing";
 import type { Holder, Shop } from "@/lib/types";
 import { t, msg } from "@/i18n";
@@ -27,7 +30,7 @@ export default function Landing() {
   usePageMeta("/");
   const st = useStore(); const session = useSession(); const p = pricingOf(st);
   // Real records only: sample stores and makers never appear on this page.
-  const open = st.shops.filter((s) => s.status === "approved" && !s.seeded).map((s) => ({ s, free: slotsOf(s) - takenSlots(st, s.id).size })).filter((x) => x.free > 0);
+  const open = st.shops.filter((s) => isListed(s) && !s.seeded).map((s) => ({ s, free: freeCount(st, s) })).filter((x) => x.free > 0);
   const lisbon = open.filter((x) => /lisbo/i.test(x.s.city));
   const shops = [...lisbon, ...open.filter((x) => !lisbon.includes(x))].slice(0, 6);
   const makers = st.holders.filter((h) => !h.seeded && h.profile?.published).slice(0, 4);
@@ -53,6 +56,16 @@ export default function Landing() {
           <Link key={id} href={href!} data-testid={`link-secondary-${id}`} className="rounded-full border border-border px-4 py-2 text-muted-foreground transition hover:border-primary/40 hover:text-foreground">{label}</Link>
         ))}
       </div>
+
+      {WALKIN && walkInShops(st).length > 0 && (
+        <section className="mt-20" data-testid="block-walkin">
+          <NewBadge />
+          <h2 className="font-display mt-3 text-3xl font-bold md:text-4xl">{t("Walk into a shop")}</h2>
+          <p className="mt-2 text-muted-foreground">{t("Shops that joined InRaf. Look around and choose a space.")}</p>
+          <ShopRow st={st} />
+        </section>
+      )}
+      {WALKIN && <div className="mt-16"><DemoBanner /></div>}
 
       <Section center id="how" title={t("Turn Empty Shelves Into New Opportunities.")} intro={t("Connect independent shops with creative brands. Help local makers reach new customers while shops earn more from their retail space.")}>
         <Steps items={[

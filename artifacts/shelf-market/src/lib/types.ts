@@ -36,6 +36,12 @@ export interface Shop {
   venue?: "airport";
   /** The kind of place, from the "I have a shop" journey (street, mall, airport, hotel...). Absent on older stores. */
   place?: VenueType;
+  /** The shop's space, spot by spot. Missing on shops that keep one rent for every shelf (src/lib/units.ts). */
+  spaces?: ShopSpot[];
+  /** Which country's 3D shop stands for this one in the walk-in. */
+  style?: ShopStyle;
+  /** Closed by its owner: hidden from everyone else, never deleted. */
+  closedAt?: string;
   /** Opening hours as the owner writes them, e.g. "Sat–Thu 9:00–22:00, Fri 14:00–22:00". */
   hours?: string;
   photos: ShopPhoto[];
@@ -202,6 +208,8 @@ export interface Contract {
   model?: ContractModel;
   /** Proposals and counter-proposals on the first version, oldest first. */
   offers?: ContractOffer[];
+  /** What the maker said about their brand and products when asking. Pictures are kept apart (server/pictures.ts). */
+  application?: Application;
   terminatedAt?: string; terminationReason?: string;
   createdAt: string;
 }
@@ -318,10 +326,18 @@ export interface State {
 export type Result = { ok: true; id?: string } | { ok: false; error: string };
 
 // ---------- "I have a shop" applications ----------
+export type ShopStyle = "pt" | "hu" | "tr" | "eg" | "ae";
+/** One display spot. `slots` holds a fixed number for every unit; the size is of one unit, in cm, checked by the owner. */
+export interface ShopSpot { id: string; active: boolean; price: number; size: { w: number; h: number; d: number }; slots: number[] }
+export interface Application { brand?: string; products?: { name: string; price?: number }[] }
+
 export type VenueType = "street" | "mall" | "airport" | "hotel" | "factory" | "supermarket" | "cafe" | "other";
 export type OfferKind = "rent" | "sell" | "surplus";
 /** One display area the owner configured in the interactive scene (a wall shelf, a vitrine, a window...). */
-export interface SpaceArea { id: string; label: string; kind: string; dims: string; units: number; price: number; active: boolean; mode: "rent" | "sell" }
+export interface SpaceArea {
+  /** Size of one unit in cm, checked by the owner. */
+  size?: { w: number; h: number; d: number };
+  id: string; label: string; kind: string; dims: string; units: number; price: number; active: boolean; mode: "rent" | "sell" }
 export interface ProductItem { name: string; category: string; qty: number; price: number }
 export interface SurplusItem {
   name: string; category: string; qty: number; originalPrice: number; price: number;

@@ -5,7 +5,8 @@
  */
 import { msg } from "../i18n/core";
 import type { ProductId } from "./data";
-import { executedVersion, contractStatus, slotsOf, takenSlots } from "./selectors";
+import { executedVersion, contractStatus } from "./selectors";
+import { freeCount, isListed } from "./units";
 import { daysUntil } from "./util";
 import type { Shop, State, VenueType } from "./types";
 
@@ -39,11 +40,11 @@ export function freeingUp(s: State, shop: Shop, days = 60) {
     .filter((x) => daysUntil(x.end) >= 0 && daysUntil(x.end) <= days);
 }
 
-export const freeShelves = (s: State, shop: Shop) => slotsOf(shop) - takenSlots(s, shop.id).size;
+export const freeShelves = (s: State, shop: Shop) => freeCount(s, shop);
 
 /** Stores a token holder can rent in, for one opportunity. */
 export function storesFor(s: State, id: OpportunityId): Shop[] {
-  const open = s.shops.filter((x) => x.status === "approved" && !x.legacy);
+  const open = s.shops.filter((x) => isListed(x) && !x.legacy);
   switch (id) {
     case "airport": return open.filter((x) => placeOf(x) === "airport");
     case "mall": return open.filter((x) => placeOf(x) === "mall");

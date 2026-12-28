@@ -8,6 +8,7 @@ import type { State } from "../src/lib/types";
 import { type Me, userIdOfHolder } from "./auth";
 import { featureOn } from "../src/lib/features";
 import { contractStatus } from "../src/lib/selectors";
+import { isListed } from "../src/lib/units";
 import { sampleIds } from "../src/lib/samples";
 
 export function viewFor(s: State, me: Me | null, principal: string, saved: string[], frozen: Set<string> = new Set()): State {
@@ -22,7 +23,7 @@ export function viewFor(s: State, me: Me | null, principal: string, saved: strin
   const samples = sampleIds(s);
   const shops = s.shops
     // Sample stores (seed data that shows how InRaf works) are only shown to the InRaf team on the live site.
-    .filter((x) => (x.status === "approved" && !x.seeded) || myShops.has(x.id))
+    .filter((x) => (isListed(x) && !x.seeded) || myShops.has(x.id))
     .map((x) => (myShops.has(x.id) ? x : { ...x, registration: "", statusNote: undefined, plan: undefined }));
   const visibleShops = new Set(shops.map((x) => x.id));
   const party = (shopId: string, holderId: string) => myShops.has(shopId) || holderId === myHolder;

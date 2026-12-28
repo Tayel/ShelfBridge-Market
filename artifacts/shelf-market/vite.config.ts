@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
+import { walkinSwitch } from './src/lib/walkin';
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
 const rawPort = process.env.PORT;
@@ -26,6 +27,11 @@ if (!basePath) {
     'BASE_PATH environment variable is required but was not provided.',
   );
 }
+
+// The shop walk-in is on everywhere except the live site, unless VITE_SHOP_WALKIN says otherwise (src/lib/walkin.ts).
+const mode = process.argv.includes('build') ? 'production' : 'development';
+const wanted = process.env.VITE_SHOP_WALKIN ?? loadEnv(mode, import.meta.dirname, 'VITE_SHOP_WALKIN').VITE_SHOP_WALKIN;
+process.env.VITE_SHOP_WALKIN = walkinSwitch(wanted, process.env.VERCEL_ENV) ? 'on' : 'off';
 
 /** Serve the API from the dev server too (same code as the Vercel function), with server-only env from .env files. */
 function api(): Plugin {

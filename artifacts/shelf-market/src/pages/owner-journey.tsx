@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Check, Clock, Gem, Gift, Home, Minus, Package, PencilRuler, Plane, Plus, Recycle, Sparkles,
-  Store, Trash2, Cookie, X,
+  ArrowLeft, ArrowRight, Check, Clock, Gem, Gift, Home, Package, PencilRuler, Plane, Plus, Recycle, Sparkles,
+  Store, Trash2, Cookie,
 } from "lucide-react";
 import { Shell, PrimaryButton, GhostButton } from "@/components/shell";
-import { SceneArt, SceneInteractive, sceneHotspots, sceneTitle } from "@/components/owner-scenes";
+import { SceneArt, sceneHotspots } from "@/components/owner-scenes";
+import { SpaceEditor, sizeOk } from "@/components/space-editor";
+import { sizeText } from "@/components/walkin-bits";
+import { useSetParams } from "@/hooks/use-url-param";
+import { spotsOf, suggestedSize } from "@/lib/spots";
+import { STYLES, styleForCountry } from "@/lib/walkin-shop";
+import { WALKIN } from "@/lib/walkin-on";
 import { PhotoUploader, photosComplete } from "@/components/photos";
 import { ErrorNote, Field, inputCls } from "@/components/kit";
 import { PRIORITY_COUNTRIES, countryName, localApprox, RATES_AS_OF, PLATFORM_COMMISSION_PCT } from "@/lib/data";
@@ -18,7 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { DATED_CATEGORIES, MIN_SHELF_LIFE_DAYS, daysLeft, type OwnerRequestInput, type ShopInput } from "@/lib/ops";
 import { today } from "@/lib/util";
 import { t, tj, tm, msg } from "@/i18n";
-import type { AirportDetails, OfferKind, ProductItem, ServiceOffer, ShelfType, ShopPhoto, SpaceArea, SurplusItem, VenueType } from "@/lib/types";
+import type { AirportDetails, OfferKind, ProductItem, ServiceOffer, ShelfType, ShopPhoto, ShopStyle, SpaceArea, SurplusItem, VenueType } from "@/lib/types";
 
 // ---------- what the owner can pick ----------
 const VENUES: { id: VenueType; title: string; text: string; code: string }[] = [
@@ -74,8 +80,12 @@ interface J {
   services: ServiceOffer[];
   name: string; country: string; city: string; address: string; contact: string; phone: string; email: string; typeLabel: string;
   months: number; terms: string; photos: ShopPhoto[];
+  /** the 3D shop shown for this one, once chosen */ style?: ShopStyle; /** the owner checked the sizes on the last step */ sizesOk?: boolean;
 }
-const spacesFor = (v: VenueType): SpaceArea[] => sceneHotspots(v).map((h) => ({ id: h.id, label: h.label, kind: h.kind, dims: h.dims, units: h.units, price: h.price, active: false, mode: "rent" }));
+const spacesFor = (v: VenueType): SpaceArea[] => (WALKIN ? spotsOf(v) : sceneHotspots(v)).map((h) => ({ id: h.id, label: h.label, kind: h.kind, dims: h.dims, units: h.units, price: h.price, active: false, mode: "rent", ...(WALKIN ? { size: suggestedSize(v, h.id) } : {}) }));
+/** Answers saved before a spot or a field existed: keep what was filled in and add the rest. */
+const mergeSpaces = (base: Record<VenueType, SpaceArea[]>, saved: Partial<Record<VenueType, SpaceArea[]>> | undefined) =>
+  Object.fromEntries(Object.entries(base).map(([v, list]) => [v, list.map((a) => ({ ...a, ...(Array.isArray(saved?.[v as VenueType]) ? saved![v as VenueType]!.find((x) => x.id === a.id) : undefined) }))])) as Record<VenueType, SpaceArea[]>;
 const BLANK = (): J => ({
   venue: null, offers: [], cats: [], otherCat: "",
   spaces: Object.fromEntries(VENUES.map((v) => [v.id, spacesFor(v.id)])) as Record<VenueType, SpaceArea[]>,
@@ -92,7 +102,7 @@ function readDraft(): { j: J; step: string } | null {
   try {
     const raw = localStorage.getItem(DRAFT); if (!raw) return null;
     const d = JSON.parse(raw); const b = BLANK();
-    return { j: { ...b, ...d.j, spaces: { ...b.spaces, ...(d.j?.spaces ?? {}) }, airport: { ...b.airport, ...(d.j?.airport ?? {}) } }, step: String(d.step ?? "where") };
+    return { j: { ...b, ...d.j, spaces: mergeSpaces(b.spaces, d.j?.spaces), airport: { ...b.airport, ...(d.j?.airport ?? {}) } }, step: String(d.step ?? "where") };
   } catch { return null; }
 }
 
@@ -102,19 +112,12 @@ const STEP_TITLE: Record<StepId, string> = {
   stock: msg("Your products and stock"), services: msg("Services and earnings"), details: msg("Your business listing"), review: msg("Review and submit"),
 };
 
+/** More units than the older floor plan could show; with the walk-in every unit has its own number instead. */
+const MAX_UNITS = WALKIN ? 400 : 49;
+
 // ---------- helpers ----------
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const num = (v: string) => (v === "" ? 0 : Math.max(0, Number(v)));
-function Stepper({ value, set, min, max, label }: { value: number; set: (n: number) => void; min: number; max: number; label: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <button type="button" aria-label={t("Fewer {what}", { what: t(label) })} onClick={() => set(Math.max(min, value - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-border hover:bg-muted active:scale-90" data-testid={`dec-${label}`}><Minus className="h-4 w-4" /></button>
-      <span className="w-10 text-center text-xl font-bold tabular-nums" data-testid={`value-${label}`}>{value}</span>
-      <button type="button" aria-label={t("More {what}", { what: t(label) })} onClick={() => set(Math.min(max, value + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-border hover:bg-muted active:scale-90" data-testid={`inc-${label}`}><Plus className="h-4 w-4" /></button>
-    </div>
-  );
-}
-
 function money(j: J) {
   const areas = j.venue ? j.spaces[j.venue].filter((a) => a.active) : [];
   const rent = j.offers.includes("rent") ? areas.reduce((t, a) => t + a.units * a.price, 0) : 0;
@@ -181,19 +184,25 @@ export default function OwnerJourney() {
     if (q.get("product") === "expiring") b.offers = ["surplus"];
     return b;
   });
-  const [step, setStep] = useState<StepId>((initial?.step as StepId) ?? "where");
-  const [selected, setSelectedRaw] = useState<string | null>(null);
-  // On phones the settings panel sits below the picture and list, so bring it into view when an area is chosen.
-  const setSelected = (id: string | null) => {
-    setSelectedRaw(id);
-    if (id && window.innerWidth < 1024) window.setTimeout(() => document.querySelector("[data-testid=area-panel]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
-  };
+  const [stepState, setStepState] = useState<StepId>((initial?.step as StepId) ?? "where");
   const [doneId, setDoneId] = useState<string | null>(null);
   const set = (p: Partial<J>) => setJ((x) => ({ ...x, ...p }));
 
   const steps = useMemo<StepId[]>(() => ["where", "what", "cats", ...(j.offers.includes("rent") ? ["space" as const] : []), ...(j.offers.some((o) => o !== "rent") ? ["stock" as const] : []), "services", "details", "review"], [j.offers]);
+  // With the walk-in on, every step has its own address, so the browser's Back button goes back one step.
+  const setParams = useSetParams();
+  const inUrl = q.get("step") as StepId | null;
+  const step = WALKIN && inUrl && steps.includes(inUrl) ? inUrl : stepState;
+  const setStep = (s: StepId) => { setStepState(s); if (WALKIN && s !== step) setParams({ step: s, spot: null, view: null }, { push: true, state: { from: step } }); };
+  useEffect(() => {
+    if (!WALKIN) return;
+    if (inUrl !== step) setParams({ step }); else setStepState(step);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [inUrl, step]);
   const at = Math.max(0, steps.indexOf(step));
-  useEffect(() => { if (!steps.includes(step)) setStep(steps[Math.min(at, steps.length - 1)]); }, [steps, step, at]);
+  useEffect(() => { if (!steps.includes(step)) { const s = steps[Math.min(at, steps.length - 1)]; setStepState(s); if (WALKIN) setParams({ step: s }); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [steps, step, at]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const lastStep = useRef(step);
 
   useEffect(() => {
     if (doneId) return;
@@ -201,12 +210,18 @@ export default function OwnerJourney() {
   }, [j, step, doneId]);
   useEffect(() => { if (initial && initial.step !== "where") toast({ title: t("Picked up where you left off"), description: t("Start over at the bottom of the page if you like.") }); }, [initial, toast]);
   useEffect(() => { if (session.me && !j.email) set({ email: session.me.email, contact: j.contact || session.me.name || "" }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [session.me]);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); setSelectedRaw(null); }, [step]);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (WALKIN && lastStep.current !== step) heading.current?.focus({ preventScroll: true });
+    lastStep.current = step;
+  }, [step]);
 
   const venue = VENUES.find((v) => v.id === j.venue);
   const areas = j.venue ? j.spaces[j.venue] : [];
-  const setArea = (id: string, p: Partial<SpaceArea>) => j.venue && set({ spaces: { ...j.spaces, [j.venue]: areas.map((a) => (a.id === id ? { ...a, ...p } : a)) } });
+  // A changed size needs checking again on the last step.
+  const setArea = (id: string, p: Partial<SpaceArea>) => j.venue && set({ ...(p.size || p.active ? { sizesOk: false } : {}), spaces: { ...j.spaces, [j.venue]: areas.map((a) => (a.id === id ? { ...a, ...p } : a)) } });
   const m = money(j);
+  const style: ShopStyle = j.style ?? styleForCountry(j.country) ?? "pt";
   const t0 = today();
 
   const surplusIssue = (it: SurplusItem): string | null => {
@@ -223,15 +238,23 @@ export default function OwnerJourney() {
     where: !!j.venue,
     what: j.offers.length > 0,
     cats: j.cats.length > 0 || !!j.otherCat.trim(),
-    space: m.areas.length > 0 && m.units <= 49 && m.areas.every((a) => a.price > 0),
+    space: m.areas.length > 0 && m.units <= MAX_UNITS && m.areas.every((a) => a.price > 0 && (!WALKIN || sizeOk(a.size))),
     stock: (!j.offers.includes("sell") || (j.products.length > 0 && j.products.every((p) => p.name.trim() && p.qty > 0 && p.price > 0)))
       && (!j.offers.includes("surplus") || (j.surplus.length > 0 && j.surplus.every((x) => !surplusIssue(x)))),
     services: true,
     details: !!(j.name.trim() && j.country && j.city.trim() && j.address.trim() && j.contact.trim() && /^\+?[0-9 ()-]{7,20}$/.test(j.phone) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email)) && (!rentNeedsPhotos || photosComplete(j.photos)),
-    review: true,
+    review: !WALKIN || !j.offers.includes("rent") || !!j.sizesOk,
   };
+  // A step opened from an old link or by typing an address: go to the first one that still needs an answer.
+  const firstOpen = steps.findIndex((s) => !valid[s]);
+  useEffect(() => { if (WALKIN && firstOpen >= 0 && at > firstOpen) { setStepState(steps[firstOpen]); setParams({ step: steps[firstOpen] }); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [step]);
   const next = () => setStep(steps[Math.min(at + 1, steps.length - 1)]);
-  const prev = () => (at === 0 ? go("/") : setStep(steps[at - 1]));
+  const prev = () => {
+    if (at === 0) return go("/");
+    // Go back in the browser too when that is the same step, so its own Back button doesn't return here.
+    if (WALKIN && window.history.state?.from === steps[at - 1]) return window.history.back();
+    setStep(steps[at - 1]);
+  };
   const startOver = () => { try { localStorage.removeItem(DRAFT); } catch { /* ignore */ } setJ(BLANK()); setStep("where"); };
 
   const submit = async () => {
@@ -239,7 +262,7 @@ export default function OwnerJourney() {
     const v = venue!;
     let shop: ShopInput | undefined;
     if (j.offers.includes("rent")) {
-      const N = m.units, width = Math.min(7, Math.max(2, Math.ceil(Math.sqrt(N)))), depth = Math.min(7, Math.max(2, Math.ceil(N / width)));
+      const N = m.units, side = WALKIN ? 40 : 7, width = Math.min(side, Math.max(2, Math.ceil(Math.sqrt(N)))), depth = Math.min(side, Math.max(2, Math.ceil(N / width)));
       const biggest = m.areas.slice().sort((a, b) => b.units * b.price - a.units * a.price)[0];
       const shopCats = [...new Set(j.cats.map((c) => CATS.find((x) => x.id === c)?.shop ?? "craft"))];
       shop = {
@@ -247,6 +270,7 @@ export default function OwnerJourney() {
         width, depth, bricks: Array.from({ length: N }, (_, i) => i), tiers: 1, price: Math.max(1, Math.round(m.rent / N)),
         categories: shopCats.length ? shopCats : ["craft"], restrictions: [], hue: 12, venue: j.venue === "airport" ? "airport" : undefined, place: j.venue,
         months: j.months, photos: j.photos,
+        ...(WALKIN ? { style, spaces: areas.map((a) => ({ id: a.id, active: a.active, units: a.units, price: a.price, size: a.size })) } : {}),
         listing: {
           shelfType: biggest.kind as ShelfType,
           features: [...(j.services.some((s) => s.id === "pos") ? ["pos"] : []), ...(j.services.some((s) => s.id === "inventory" || s.id === "staff") ? ["restock"] : [])],
@@ -356,59 +380,8 @@ export default function OwnerJourney() {
     ),
     // 4. Interactive space
     space: j.venue ? (
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div>
-          <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted">
-            <SceneInteractive venue={j.venue} selected={selected} active={Object.fromEntries(areas.map((a) => [a.id, a.active]))} onSelect={setSelected} />
-            {selected && <button type="button" onClick={() => setSelected(null)} className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold shadow backdrop-blur" data-testid="button-zoom-out"><ArrowLeft className="h-3.5 w-3.5" /> {t("Whole space")}</button>}
-          </div>
-          <p className="mt-3 text-center text-sm text-muted-foreground">{t("{scene}. Tap a numbered spot to zoom in and set it up. A drawing, not your shop: your own photos come later.", { scene: t(sceneTitle(j.venue)) })}</p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {areas.map((a, i) => (
-              <button key={a.id} type="button" onClick={() => setSelected(a.id)} data-testid={`area-row-${a.id}`}
-                className={`flex items-center gap-3 rounded-2xl border p-3 text-start text-sm transition ${selected === a.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold text-white ${a.active ? "bg-primary" : "bg-foreground/70"}`}>{i + 1}</span>
-                <span className="min-w-0 flex-1"><b className="block truncate">{t(a.label)}</b><span className="text-xs text-muted-foreground">{a.active ? t("{units} × {amount}/mo", { units: a.units, amount: eur(a.price) }) : t("Not offered")}</span></span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="space-y-4">
-          <AnimatePresence mode="wait">
-            {(() => {
-              const a = areas.find((x) => x.id === selected); const h = sceneHotspots(j.venue!).find((x) => x.id === selected);
-              if (!a || !h) return (
-                <motion.div key="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-[2rem] border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                  {t("Tap a display area in the picture to set its units, price and availability.")}
-                </motion.div>
-              );
-              return (
-                <motion.div key={a.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="scroll-mt-24 rounded-[2rem] border border-border bg-card p-6" data-testid="area-panel">
-                  <div className="flex items-start justify-between gap-3">
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("Display area")}</p><p className="font-display text-xl font-bold">{t(a.label)}</p></div>
-                    <button type="button" aria-label={t("Close")} onClick={() => setSelected(null)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted"><X className="h-4 w-4" /></button>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{t(h.hint)}</p>
-                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                    <div><dt className="text-xs text-muted-foreground">{t("Size")}</dt><dd className="font-medium">{t(a.dims)}</dd></div>
-                    <div><dt className="text-xs text-muted-foreground">{t("Status")}</dt><dd className={`font-medium ${a.active ? "text-primary" : ""}`} data-testid="area-status">{a.active ? t("Available to rent") : t("Not offered")}</dd></div>
-                  </dl>
-                  <button type="button" onClick={() => setArea(a.id, { active: !a.active })} aria-pressed={a.active} data-testid="toggle-area"
-                    className={`mt-4 flex w-full items-center justify-between rounded-2xl border-2 px-4 py-3 text-sm font-semibold transition ${a.active ? "border-primary bg-primary/5" : "border-border"}`}>
-                    {a.active ? t("Offered on InRaf") : t("Offer this area")}
-                    <span className={`relative h-6 w-11 rounded-full transition ${a.active ? "bg-primary" : "bg-muted"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${a.active ? "start-[22px]" : "start-0.5"}`} /></span>
-                  </button>
-                  <div className={`mt-4 space-y-4 ${a.active ? "" : "pointer-events-none opacity-40"}`}>
-                    <div className="flex items-center justify-between"><span className="text-sm">{t("Units available")}</span><Stepper label={msg("units")} value={a.units} set={(n) => setArea(a.id, { units: n })} min={1} max={40} /></div>
-                    <Field label={t("Monthly price per unit (EUR)")} hint={j.country && localApprox(a.price, j.country) ? t("{amount} a month", { amount: localApprox(a.price, j.country) }) : t("Set your own price. This is a suggestion.")}>
-                      <input type="number" min={1} max={5000} value={a.price || ""} onChange={(e) => setArea(a.id, { price: Math.min(5000, num(e.target.value)) })} className={inputCls} data-testid="input-area-price" />
-                    </Field>
-                    <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm">{tj("This area: {amount} a month if every unit is rented.", { amount: <b data-testid="area-total">{eur(a.units * a.price)}</b> })}</p>
-                  </div>
-                </motion.div>
-              );
-            })()}
-          </AnimatePresence>
+      <SpaceEditor place={j.venue} areas={areas} onArea={setArea} country={j.country} sign={j.name.trim() || t("Your shop")} shopKey="draft"
+        style={style} onStyle={(v) => set({ style: v, ...(!j.country || styleForCountry(j.country) ? { country: STYLES.find((x) => x.id === v)!.country } : {}) })}>
           {j.venue === "airport" && (
             <div className="rounded-[2rem] border border-border p-6" data-testid="airport-details">
               <p className="inline-flex items-center gap-2 font-display text-lg font-bold"><Plane className="h-5 w-5 text-primary" />{t("Departure passengers")}</p>
@@ -424,9 +397,8 @@ export default function OwnerJourney() {
               <Field label={t("Display format")}><select value={j.airport.format} onChange={(e) => set({ airport: { ...j.airport, format: e.target.value } })} className={inputCls} data-testid="select-format">{FORMATS.map((f) => <option key={f} value={f}>{t(f)}</option>)}</select></Field>
             </div>
           )}
-          {m.units > 49 && <p className="text-sm text-destructive">{t("Up to 49 units in one listing. Lower some units or split your space into two listings.")}</p>}
-        </div>
-      </div>
+          {m.units > MAX_UNITS && <p className="text-sm text-destructive">{t("Up to 49 units in one listing. Lower some units or split your space into two listings.")}</p>}
+      </SpaceEditor>
     ) : <></>,
     // 5. Products and surplus
     stock: (
@@ -555,9 +527,15 @@ export default function OwnerJourney() {
         {j.offers.includes("rent") && (
           <div className="rounded-[2rem] border border-border p-6">
             <p className="font-semibold">{t("Space offered")}</p>
-            <ul className="mt-2 divide-y divide-border text-sm">{m.areas.map((a) => <li key={a.id} className="flex justify-between py-2"><span>{t(a.label)} <span className="text-muted-foreground">· {t(a.dims)}</span></span><span className="tabular-nums">{t("{units} × {amount}/mo", { units: a.units, amount: eur(a.price) })}</span></li>)}</ul>
+            <ul className="mt-2 divide-y divide-border text-sm">{m.areas.map((a) => <li key={a.id} className="flex justify-between gap-3 py-2"><span>{t(a.label)} <span className="text-muted-foreground">· {WALKIN && a.size ? sizeText(a.size) : t(a.dims)}</span></span><span className="tabular-nums">{t("{units} × {amount}/mo", { units: a.units, amount: eur(a.price) })}</span></li>)}</ul>
             {j.venue === "airport" && <p className="mt-2 text-sm text-muted-foreground">{[j.airport.terminal && t("Terminal {name}", { name: j.airport.terminal }), j.airport.zone, j.airport.side === "airside" ? t("after security") : t("before security"), j.airport.departures && t("facing departures"), t(j.airport.format)].filter(Boolean).join(" · ")}</p>}
-            <p className="mt-2 text-xs text-muted-foreground">{t("Makers see one monthly price per unit on your listing: the average of your areas, {amount}. You can change it in shop settings.", { amount: eur(Math.round(m.rent / Math.max(1, m.units))) })}</p>
+            {WALKIN ? (
+              <>
+                <p className="mt-2 text-xs text-muted-foreground">{t("Makers see each space with its own price and size, exactly as listed here. You can change them on your shop's page.")}</p>
+                <label className="mt-4 flex items-start gap-3 rounded-2xl bg-muted/60 p-4 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={!!j.sizesOk} onChange={(e) => set({ sizesOk: e.target.checked })} data-testid="check-sizes" /><span>{t("I measured these spaces, and the sizes above are right. They go into the contract.")}</span></label>
+                <p className="mt-3 text-sm font-medium" data-testid="not-listed-yet">{t("Your shop is not listed until InRaf approves it.")}</p>
+              </>
+            ) : <p className="mt-2 text-xs text-muted-foreground">{t("Makers see one monthly price per unit on your listing: the average of your areas, {amount}. You can change it in shop settings.", { amount: eur(Math.round(m.rent / Math.max(1, m.units))) })}</p>}
           </div>
         )}
         {j.offers.includes("sell") && j.products.length > 0 && <div className="rounded-[2rem] border border-border p-6"><p className="font-semibold">{t("Products")}</p><ul className="mt-2 text-sm">{j.products.map((p, i) => <li key={i} className="flex justify-between py-1"><span>{p.name}</span><span className="tabular-nums">{p.qty} × {eur(p.price)}</span></li>)}</ul></div>}
@@ -582,7 +560,8 @@ export default function OwnerJourney() {
             </li>
           ))}
         </ol>
-        <h1 className="font-display text-4xl font-bold md:text-5xl" data-testid="journey-title">{t(STEP_TITLE[step])}</h1>
+        {WALKIN && <p className="-mt-2 text-sm text-muted-foreground" data-testid="journey-count">{t("Step {step} of {total}", { step: at + 1, total: steps.length })}</p>}
+        <h1 ref={heading} tabIndex={-1} className="font-display text-4xl font-bold outline-none md:text-5xl" data-testid="journey-title">{t(STEP_TITLE[step])}</h1>
       </div>
 
       <div className={`mx-auto mt-8 ${showEarnings && step !== "space" ? "grid max-w-6xl gap-6 lg:grid-cols-[1fr_320px] lg:items-start" : "max-w-6xl"}`}>
@@ -602,7 +581,7 @@ export default function OwnerJourney() {
         ) : needSignIn ? (
           <PrimaryButton onClick={() => go(`/signin?next=${encodeURIComponent("/start?as=owner")}`)} data-testid="journey-signin">{t("Sign in to submit")} <ArrowRight className="h-4 w-4" /></PrimaryButton>
         ) : (
-          <PrimaryButton disabled={pending || !steps.slice(0, -1).every((s) => valid[s])} onClick={submit} data-testid="journey-submit"><Check className="h-4 w-4" /> {t("Submit my application")}</PrimaryButton>
+          <PrimaryButton disabled={pending || !steps.every((s) => valid[s])} onClick={submit} data-testid="journey-submit"><Check className="h-4 w-4" /> {t("Submit my application")}</PrimaryButton>
         )}
       </div>
       {needSignIn && <p className="mt-3 text-center text-sm text-muted-foreground">{t("Sign in with your email (no password). Your answers are kept on this device and you'll come straight back here.")}</p>}

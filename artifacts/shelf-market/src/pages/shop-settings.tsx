@@ -12,6 +12,8 @@ import type { RentalTerms, Shop, ShelfSpec } from "@/lib/types";
 import { useFeature } from "@/hooks/use-feature";
 import { StreetMap } from "@/components/street-map";
 import { geoOf } from "@/components/listing-bits";
+import { CloseShop, ClosedNotice, OwnerSpaces } from "@/components/owner-spaces";
+import { WALKIN } from "@/lib/walkin-on";
 import { msg, t, tj, tm } from "@/i18n";
 
 const TERM_LABEL: Record<"maintenance" | "display" | "liability" | "dispute", string> = { maintenance: msg("Maintenance"), display: msg("Display"), liability: msg("Liability"), dispute: msg("Dispute") };
@@ -72,8 +74,10 @@ function Form({ shop }: { shop: Shop }) {
       <div className="mx-auto mt-5 max-w-3xl space-y-3">
         {isNew && <Notice tone="good">{t("Submitted. Add the details below — they go into every new contract snapshot.")}</Notice>}
         {shop.status === "pending" && <Notice tone="warn">{session.live ? <>{t("Waiting for approval. The InRaf team reviews every new store, and you'll see the decision in your notifications.")}{session.me?.isAdmin && <> {tj("Approve it in the {console}.", { console: <Link href="/admin?tab=stores" className="underline" data-testid="link-admin-stores">{t("Admin console")}</Link> })}</>}</> : <>{tj("Waiting for platform approval. In this demo, switch to the admin view and approve it in the {console}.", { console: <Link href="/admin?tab=stores" className="underline" data-testid="link-admin-stores">{t("Admin console")}</Link> })}</>}</Notice>}
+        {WALKIN && isMine(shop, session) && <ClosedNotice shop={shop} />}
         {ro && <Notice tone="mute">{t("Sample store — read-only.")}</Notice>}
       </div>
+      {WALKIN && isMine(shop, session) && !shop.closedAt && <div className="mx-auto mt-8 max-w-6xl border-b border-border pb-12"><OwnerSpaces shop={shop} name={info.name} onName={(name) => setInfo((x) => ({ ...x, name }))} /></div>}
       <div className="mx-auto mt-6 grid max-w-3xl gap-5">
         <Card className="space-y-4">
           <p className="font-display text-lg font-bold">{t("Store & registration")}</p>
@@ -96,11 +100,12 @@ function Form({ shop }: { shop: Shop }) {
         <Card className="space-y-4">
           <p className="font-display text-lg font-bold">{t("Each shelf")}</p>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Field label={t("Width cm")}><input disabled={ro} type="number" value={shelf.widthCm} onChange={(e) => setShelf({ ...shelf, widthCm: n(e.target.value) })} className={inputCls} data-testid="input-width" /></Field>
-            <Field label={t("Height cm")}><input disabled={ro} type="number" value={shelf.heightCm} onChange={(e) => setShelf({ ...shelf, heightCm: n(e.target.value) })} className={inputCls} data-testid="input-height" /></Field>
-            <Field label={t("Depth cm")}><input disabled={ro} type="number" value={shelf.depthCm} onChange={(e) => setShelf({ ...shelf, depthCm: n(e.target.value) })} className={inputCls} data-testid="input-depth" /></Field>
+            <Field label={t("Width cm")}><input disabled={ro || !!shop.spaces} type="number" value={shelf.widthCm} onChange={(e) => setShelf({ ...shelf, widthCm: n(e.target.value) })} className={inputCls} data-testid="input-width" /></Field>
+            <Field label={t("Height cm")}><input disabled={ro || !!shop.spaces} type="number" value={shelf.heightCm} onChange={(e) => setShelf({ ...shelf, heightCm: n(e.target.value) })} className={inputCls} data-testid="input-height" /></Field>
+            <Field label={t("Depth cm")}><input disabled={ro || !!shop.spaces} type="number" value={shelf.depthCm} onChange={(e) => setShelf({ ...shelf, depthCm: n(e.target.value) })} className={inputCls} data-testid="input-depth" /></Field>
             <Field label={t("Capacity units")}><input disabled={ro} type="number" value={shelf.capacity} onChange={(e) => setShelf({ ...shelf, capacity: n(e.target.value) })} className={inputCls} data-testid="input-capacity" /></Field>
           </div>
+          {shop.spaces && <p className="text-sm text-muted-foreground">{t("Each space has its own size and rent. Change them in the list of spaces above.")}</p>}
           <Field label={t("Location in store")}><input disabled={ro} value={info.floorNote} onChange={(e) => setInfo({ ...info, floorNote: e.target.value })} className={inputCls} data-testid="input-floor" /></Field>
           <div className="mx-auto w-full max-w-xs"><IsoFloor width={shop.width} depth={shop.depth} bricks={shop.bricks} hue={shop.hue} /></div>
           <p className="text-center text-xs text-muted-foreground">{t("Floor plan: raised spots hold {count} shelf tier each.", { count: shop.tiers }, "Floor plan: raised spots hold {count} shelf tiers each.")}</p>
@@ -108,7 +113,7 @@ function Form({ shop }: { shop: Shop }) {
         <Card className="space-y-4">
           <p className="font-display text-lg font-bold">{t("Rental terms")}</p>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label={t("Rent EUR / month")} hint={localApprox(info.price, shop.country) || undefined}><input disabled={ro} type="number" value={info.price} onChange={(e) => setInfo({ ...info, price: n(e.target.value) })} className={inputCls} data-testid="input-price" /></Field>
+            <Field label={t("Rent EUR / month")} hint={shop.spaces ? t("Your lowest rent. Change rents in the list of spaces above.") : localApprox(info.price, shop.country) || undefined}><input disabled={ro || !!shop.spaces} type="number" value={shop.spaces ? shop.price : info.price} onChange={(e) => setInfo({ ...info, price: n(e.target.value) })} className={inputCls} data-testid="input-price" /></Field>
             <Field label={t("Duration (months)")}><input disabled={ro} type="number" value={terms.months} onChange={(e) => setTerms({ ...terms, months: n(e.target.value) })} className={inputCls} data-testid="input-months" /></Field>
             <Field label={t("Deposit EUR")}><input disabled={ro} type="number" value={terms.deposit} onChange={(e) => setTerms({ ...terms, deposit: n(e.target.value) })} className={inputCls} data-testid="input-deposit" /></Field>
             <Field label={t("Tax % (illustrative)")}><input disabled={ro} type="number" value={terms.taxRate} onChange={(e) => setTerms({ ...terms, taxRate: n(e.target.value) })} className={inputCls} data-testid="input-tax" /></Field>
@@ -124,6 +129,7 @@ function Form({ shop }: { shop: Shop }) {
         </Card>
         <ErrorNote error={error && tm(error)} />
         {!ro && <PrimaryButton disabled={pending} onClick={save} data-testid="button-save-store">{t("Save details")}</PrimaryButton>}
+        {WALKIN && isMine(shop, session) && <CloseShop shop={shop} />}
       </div>
     </Shell>
   );

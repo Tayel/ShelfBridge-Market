@@ -33,6 +33,8 @@
  *   POST /api/messages/report         { messageId, reason }
  *   GET  /api/admin/messages          reported messages (InRaf team)
  *   POST /api/admin/messages/:id      mark a report reviewed
+ *   GET  /api/requests/:id/pictures   a request's product pictures (its maker, its shop, the InRaf team; server/pictures.ts)
+ *   POST /api/requests/:id/pictures   { pictures: [{ product, url }] } → the maker adds them
  *   POST /api/client-errors           { message, stack?, path? } → a crash in a visitor's browser (server/errors.ts)
  *   GET  /api/admin/errors            recorded errors, newest first (InRaf team)
  *   POST /api/admin/errors/:id        { resolved } → mark fixed (an email comes again if it returns)
@@ -51,6 +53,7 @@ import { type Me, appOrigin, currentUser, logout, requestLink, updateName, verif
 import { type Actor, applyAction, ensureHolder } from "./policy";
 import { viewFor } from "./view";
 import { getThread, listThreads, markReviewed, reportMessage, reportedMessages, sendMessage } from "./messages";
+import { getPictures, savePictures } from "./pictures";
 import { listLeads, purgeOldLeads, submitLead, updateLead } from "./leads";
 import { listErrors, purgeOldErrors, recordBrowserError, recordError, setResolved } from "./errors";
 import { ALLOWED_WHILE_FROZEN, NEUTRAL_REFUSAL, frozenUserIds, listAccounts, listDataRequests, myDataRequests, setFreeze, submitDataRequest, updateDataRequest } from "./compliance";
@@ -170,6 +173,14 @@ export default async function handler(req: Req, res: ServerResponse) {
     if (path === "/api/admin/messages" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, reports: await reportedMessages(await readState()) }); }
     const rv = path.match(/^\/api\/admin\/messages\/(\d+)$/);
     if (rv && method === "POST") { checkWrite(req); await markReviewed(isAdmin(), rv[1]); return send(res, 200, { ok: true }); }
+
+    const rp = path.match(/^\/api\/requests\/([A-Za-z0-9-]{1,60})\/pictures$/);
+    if (rp && method === "GET") return send(res, 200, await getPictures(await readState(), me, rp[1]));
+    if (rp && method === "POST") {
+      checkWrite(req);
+      if (me && (await frozenUserIds()).has(me.id)) return send(res, 200, { ok: false, error: NEUTRAL_REFUSAL });
+      return send(res, 200, await savePictures(await readState(), me, rp[1], await readBody(req)));
+    }
 
     if (path === "/api/admin/leads" && method === "GET") { isAdmin(); return send(res, 200, { ok: true, leads: await listLeads() }); }
     const ld = path.match(/^\/api\/admin\/leads\/(\d+)$/);

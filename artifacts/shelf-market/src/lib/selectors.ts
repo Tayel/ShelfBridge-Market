@@ -1,11 +1,11 @@
 import type { Contract, ContractVersion, Listing, RentInvoice, Shop, State, Token } from "./types";
+import { allSlots, heldSlots } from "./units";
 import { daysUntil, round2, today } from "./util";
 
 export type ContractStatus = "awaiting" | "active" | "expired" | "terminated";
 
-export const slotsOf = (s: Shop) => s.bricks.length * s.tiers;
-export const takenSlots = (st: State, shopId: string) =>
-  new Set(st.tokens.filter((t) => t.shopId === shopId && !t.released).map((t) => t.slot));
+export const slotsOf = (s: Shop) => allSlots(s).length;
+export const takenSlots = (st: State, shopId: string) => heldSlots(st, shopId);
 export const shelfLabel = (shop: Shop, slot: number) => `${shop.id.replace(/^s-|^shop-/, "").slice(0, 4).toUpperCase()}-S${String(slot + 1).padStart(2, "0")}`;
 
 export const executedVersion = (c: Contract): ContractVersion | undefined => [...c.versions].reverse().find((v) => v.status === "executed");

@@ -8,5 +8,6 @@ import shop from "./shop";
 import admin from "./admin";
 import legal from "./legal";
 import business from "./business";
+import walkin from "./walkin";
 
-export default { ...core, ...shell, ...start, ...owner, ...holder, ...shop, ...admin, ...legal, ...business };
+export default { ...core, ...shell, ...start, ...owner, ...holder, ...shop, ...admin, ...legal, ...business, ...walkin };

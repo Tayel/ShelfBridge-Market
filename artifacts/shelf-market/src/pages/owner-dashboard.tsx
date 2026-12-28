@@ -1,3 +1,6 @@
+import { allSlots, spotInfo, unitAt } from "@/lib/units";
+import { rentOf } from "@/lib/ops";
+import { placeOf } from "@/lib/opportunities";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { AlertTriangle, ArrowRight, BarChart3, Check, Download, Lock, Pencil, Store as StoreIcon, Trash2, X } from "lucide-react";
@@ -165,7 +168,7 @@ function useDerived(st: State, shops: Shop[]) {
       ...expectedDeliveries.map((x) => ({ text: x.expectedOn ? t("Delivery {ref} from {name} is on its way ({date}): confirm what arrives", { ref: x.ref, name: holderOf(st, x.holderId).name, date: fmtDate(x.expectedOn) }) : t("Delivery {ref} from {name} is on its way: confirm what arrives", { ref: x.ref, name: holderOf(st, x.holderId).name }), tab: "requests" as Tab, tone: "warn" as const })),
       ...awaiting.map((c) => {
         const v = awaitingVersion(c)!; const last = c.offers?.at(-1); const s = shopOf(c.shopId);
-        const offer = c.model === "consignment" ? t("consignment at {pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : s && v.snapshot.terms.monthlyRent !== s.price ? t("an offer of {rent}/mo (listed {listed})", { rent: eur(v.snapshot.terms.monthlyRent), listed: eur(s.price) }) : t("a rental at your listed price");
+        const offer = c.model === "consignment" ? t("consignment at {pct}% commission", { pct: v.snapshot.terms.salesSharePct }) : s && v.snapshot.terms.monthlyRent !== rentOf(s, v.snapshot.shelf.slot) ? t("an offer of {rent}/mo (listed {listed})", { rent: eur(v.snapshot.terms.monthlyRent), listed: eur(rentOf(s, v.snapshot.shelf.slot)) }) : t("a rental at your listed price");
         const next = last?.by === "owner" ? t("waiting for their reply") : offerExpired(v) ? t("your offer expired: issue it again") : t("issue your formal offer");
         return { text: t("{name} wants {shelf}: {offer} — {next}", { name: holderOf(st, c.holderId).name, shelf: v.snapshot.shelf.label, offer, next }), tab: "overview" as Tab, href: `/contracts/${c.id}`, tone: "warn" as const };
       }),
@@ -235,7 +238,7 @@ function Overview({ st, d, setTab }: { st: State; d: D; setTab: (t: Tab) => void
                   <span className="min-w-0 flex-1"><b>{s.name}</b> <span className="text-muted-foreground">· {s.city}, {t(countryName(s.country))}{s.hours ? ` · ${s.hours}` : ""}</span>
                     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full bg-primary" style={{ width: `${(taken / Math.max(1, slotsOf(s))) * 100}%` }} /></span></span>
                   <span className="text-xs text-muted-foreground">{taken}/{slotsOf(s)}</span>
-                  <StatusPill s={s.status} />
+                  <StatusPill s={s.closedAt ? "closed" : s.status} />
                 </li>
               );
             })}
@@ -427,15 +430,16 @@ function Renters({ st, d }: { st: State; d: D }) {
 }
 
 // ---------- shelves ----------
+const unitName = (s: Shop, slot: number) => { const u = unitAt(s, slot); const l = u && spotInfo(placeOf(s), u.spot.id)?.label; return l ? `${t(l)}${u.of > 1 ? ` ${u.n}` : ""}` : null; };
 function Shelves({ st, d, act, pending }: { st: State; d: D; act: Act; pending: boolean }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {d.shops.map((s) => {
-        const slots = Array.from({ length: slotsOf(s) }, (_, i) => i);
+        const slots = allSlots(s);
         return (
           <Card key={s.id} testId={`card-occupancy-${s.id}`}>
-            <div className="flex items-center justify-between"><p className="font-display text-lg font-bold">{s.name}</p><StatusPill s={s.status} /></div>
-            <p className="text-sm text-muted-foreground" data-testid={`text-rented-${s.id}`}>{t("{taken} of {total} shelves taken · {w}×{h}×{d} cm each", { taken: d.tokens.filter((x) => x.shopId === s.id).length, total: slotsOf(s), w: s.shelf.widthCm, h: s.shelf.heightCm, d: s.shelf.depthCm })}</p>
+            <div className="flex items-center justify-between"><p className="font-display text-lg font-bold">{s.name}</p><StatusPill s={s.closedAt ? "closed" : s.status} /></div>
+            <p className="text-sm text-muted-foreground" data-testid={`text-rented-${s.id}`}>{s.spaces ? t("{taken} of {total} spaces taken", { taken: d.tokens.filter((x) => x.shopId === s.id).length, total: slots.length }) : t("{taken} of {total} shelves taken · {w}×{h}×{d} cm each", { taken: d.tokens.filter((x) => x.shopId === s.id).length, total: slotsOf(s), w: s.shelf.widthCm, h: s.shelf.heightCm, d: s.shelf.depthCm })}</p>
             <ul className="mt-3 divide-y divide-border text-sm">
               {slots.map((slot) => {
                 const tok = d.tokens.find((x) => x.shopId === s.id && x.slot === slot);
@@ -445,7 +449,7 @@ function Shelves({ st, d, act, pending }: { st: State; d: D; act: Act; pending: 
                 const end = c && executedVersion(c)?.snapshot.terms.end;
                 return (
                   <li key={slot} className="flex flex-wrap items-center gap-2 py-2" data-testid={`shelf-${s.id}-${slot}`}>
-                    <span className="w-24 font-mono text-xs">{shelfLabel(s, slot)}</span>
+                    <span className="w-24 font-mono text-xs">{shelfLabel(s, slot)}{unitName(s, slot) && <span className="block font-sans text-muted-foreground">{unitName(s, slot)}</span>}</span>
                     <span className="min-w-0 flex-1">{tok ? <>{holderOf(st, tok.holderId).name}<span className="block text-xs text-muted-foreground">{t("{count} unit on sale", { count: units }, "{count} units on sale")}{end ? ` · ${t("until {date}", { date: fmtDate(end) })}` : ""}{c?.model === "consignment" ? ` · ${t("consignment")}` : ""}</span></> : <span className="text-muted-foreground">{t("Free{vacant}", { vacant: "" }) /* an empty shelf; plain "Free" means no charge */}</span>}</span>
                     {tok?.suspended && <Pill tone="bad">{t("suspended")}</Pill>}
                     {c && cs && <Link href={`/contracts/${c.id}`}><StatusPill s={cs} /></Link>}

@@ -14,7 +14,7 @@ test("database: shared state under a row lock", { skip: !url && "TEST_DATABASE_U
   process.env.DATABASE_URL = url;
   const db = await import("../server/db");
   const { MIRROR_TABLES } = await import("../server/mirror");
-  await db.q(`drop table if exists app_state, action_log, saved_shops, sessions, login_tokens, users, mkt_mirror, mkt_history, msg_reads, msg_messages, msg_threads, ${MIRROR_TABLES.join(", ")} cascade`);
+  await db.q(`drop table if exists request_pictures, app_state, action_log, saved_shops, sessions, login_tokens, users, mkt_mirror, mkt_history, msg_reads, msg_messages, msg_threads, ${MIRROR_TABLES.join(", ")} cascade`);
   // ready() creates tables once per process; reset it so the dropped tables are created again.
   await db.closePool();
 
@@ -249,4 +249,29 @@ test("database: staging and production stay apart", { skip: !url && "TEST_DATABA
   assert.equal(db.deploymentKind({ VERCEL_ENV: "production" }), "production");
   assert.equal(db.deploymentKind({}), "local");
   await db.q("drop table if exists deployment_meta");
+});
+
+test("database: request pictures", { skip: !url && "TEST_DATABASE_URL not set" }, async () => {
+  process.env.DATABASE_URL = url;
+  const db = await import("../server/db");
+  const { getPictures, savePictures } = await import("../server/pictures");
+  const { world } = await import("./helpers");
+  const { today } = await import("@/lib/util");
+  const w = world();
+  const cid = w.act("requestContract", [{ shopId: w.shopId, slot: 0, holderId: w.maker.me!.holderId, start: today() }], w.maker)!;
+  for (const p of [w.maker, w.owner]) await db.q("insert into users (id, email, name) values ($1, $2, $3) on conflict do nothing", [p.me!.id, p.me!.email, p.me!.name]);
+  const jpg = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+  const pics = (n: number) => ({ pictures: Array.from({ length: n }, (_, i) => ({ product: `P${i}`, url: jpg })) });
+  await assert.rejects(savePictures(w.s, null, cid, pics(1)), /Sign in/);
+  await assert.rejects(savePictures(w.s, w.stranger.me, cid, pics(1)), /not found/);
+  await assert.rejects(savePictures(w.s, w.owner.me, cid, pics(1)), /not found/);
+  await assert.rejects(savePictures(w.s, w.maker.me, cid, pics(7)), /up to 6/);
+  await assert.rejects(savePictures(w.s, w.maker.me, cid, { pictures: [{ product: "x", url: "data:image/svg+xml;base64,AAAA" }] }), /JPEG/);
+  await savePictures(w.s, w.maker.me, cid, pics(3));
+  await savePictures(w.s, w.maker.me, cid, pics(2));
+  for (const p of [w.maker, w.owner, w.admin]) assert.equal((await getPictures(w.s, p.me, cid)).pictures.length, 2, p.principal);
+  for (const p of [w.stranger, w.maker2]) await assert.rejects(getPictures(w.s, p.me, cid), /not found/);
+  await assert.rejects(getPictures(w.s, null, cid), /Sign in/);
+  await db.q("delete from users where id = $1", [w.maker.me!.id]);
+  assert.equal((await getPictures(w.s, w.admin.me, cid)).pictures.length, 0, "deleting the account deletes its pictures");
 });

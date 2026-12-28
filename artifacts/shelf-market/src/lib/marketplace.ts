@@ -8,6 +8,7 @@ import { msg } from "../i18n/core";
 import type { Holder, MakerProfile, SalesReport, SalesReportLine, Shop, State } from "./types";
 import { DemoError, audit, notify } from "./ops";
 import { contractStatus } from "./selectors";
+import { isListed } from "./units";
 import { nowIso, round2, uid } from "./util";
 
 const fail = (m: string): never => { throw new DemoError(m); };
@@ -90,7 +91,7 @@ export function shopsForMaker(s: State, h: Holder): Shop[] {
   if (!cats.length) return [];
   const city = h.profile?.city?.toLowerCase();
   return s.shops
-    .filter((x) => x.status === "approved" && cats.some((c) => x.categories.includes(c)))
+    .filter((x) => isListed(x) && cats.some((c) => x.categories.includes(c)))
     .map((x) => ({ x, score: cats.filter((c) => x.categories.includes(c)).length + (city && x.city.toLowerCase() === city ? 2 : 0) }))
     .sort((a, b) => b.score - a.score || a.x.name.localeCompare(b.x.name))
     .map((r) => r.x);

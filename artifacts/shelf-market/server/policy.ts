@@ -14,6 +14,7 @@ import * as launch from "../src/lib/launch";
 import { PLAN_IDS } from "../src/lib/plans";
 import type { LaunchKind, PlanId } from "../src/lib/types";
 import * as mkt from "../src/lib/marketplace";
+import { walkinSwitch } from "../src/lib/walkin";
 import { type FeatureKey, featureOn } from "../src/lib/features";
 
 export interface Actor { me: Me | null; /** `u:<account>` when signed in, else `v:<visitor>` */ principal: string; /** accounts the MLRO has frozen */ frozen?: Set<string> }
@@ -27,6 +28,9 @@ const find = <T extends { id: string }>(list: T[], id: string, what: string) => 
 const ownsShop = (s: State, shopId: string, me: Me | null) => !!me && find(s.shops, shopId, "Store").ownerUserId === me.id;
 const canManageShop = (s: State, shopId: string, a: Actor) => need(a.me?.isAdmin || ownsShop(s, shopId, a.me));
 const isHolder = (holderId: string, me: Me | null) => !!me && holderId === me.holderId;
+/** The shop walk-in and what came with it (src/lib/walkin.ts): refused by the server too while it is switched off. */
+const walkin = () => walkinSwitch(process.env.VITE_SHOP_WALKIN, process.env.VERCEL_ENV);
+const withoutSpaces = (a: unknown): ops.ShopInput => { const { spaces: _s, style: _t, ...rest } = (a ?? {}) as ops.ShopInput; return rest; };
 /** New modules are refused while switched off; the InRaf team can still use them to check them on the live site. */
 const feature = (s: State, key: FeatureKey, a: Actor) => need(featureOn(s, key) || a.me?.isAdmin, "This isn't available yet.");
 
@@ -106,7 +110,7 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
     // ---------- stores ----------
     case "createShop": {
       const m = signedIn(actor);
-      run(() => ops.createShop(s, a0 as ops.ShopInput));
+      run(() => ops.createShop(s, walkin() ? (a0 as ops.ShopInput) : withoutSpaces(a0)));
       const shop = find(s.shops, id!, "Store");
       shop.ownerUserId = m.id;
       // A real store carries its owner's real name and no made-up registration: the owner adds it in shop settings.
@@ -116,7 +120,8 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
     }
     case "submitOwnerRequest": {
       const m = signedIn(actor);
-      run(() => ops.submitOwnerRequest(s, a0 as ops.OwnerRequestInput));
+      const inp = a0 as ops.OwnerRequestInput;
+      run(() => ops.submitOwnerRequest(s, inp?.shop && !walkin() ? { ...inp, shop: withoutSpaces(inp.shop) } : inp));
       const r = find(s.requests, id!, "Application");
       r.userId = m.id;
       if (r.shopId) {
@@ -127,6 +132,13 @@ export function applyAction(s: State, name: string, rawArgs: unknown, actor: Act
     }
     case "decideOwnerRequest": admin(actor); run(() => ops.decideOwnerRequest(s, str(a0, "application"), args[1] as "in-review" | "accepted" | "declined", String(args[2] ?? ""))); break;
     case "updateShop": canManageShop(s, str(a0, "store"), actor); run(() => ops.updateShop(s, a0 as string, args[1] as Parameters<typeof ops.updateShop>[2])); break;
+    case "updateSpaces": case "closeShop": case "reopenShop": {
+      need(walkin(), "This isn't available yet.");
+      need(ownsShop(s, str(a0, "store"), signedIn(actor)), "Only the store owner can change its spaces.");
+      if (name === "updateSpaces") run(() => ops.updateSpaces(s, a0 as string, (args[1] ?? {}) as Parameters<typeof ops.updateSpaces>[2]));
+      else run(() => (name === "closeShop" ? ops.closeShop : ops.reopenShop)(s, a0 as string));
+      break;
+    }
     case "deleteShop": canManageShop(s, str(a0, "store"), actor); run(() => ops.deleteShop(s, a0 as string)); break;
     case "setShopStatus": {
       admin(actor);

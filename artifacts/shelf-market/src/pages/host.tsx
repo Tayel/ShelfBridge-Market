@@ -1,3 +1,4 @@
+import { fullRent, isListed, unitsOf } from "@/lib/units";
 import { useMemo, useState } from "react";
 import { ProductVideo } from "@/components/product-video";
 import { Link, useLocation } from "wouter";
@@ -31,7 +32,7 @@ function HostFor({ product }: { product: "expiring" | "flying" }) {
   const st = useStore();
   const [, go] = useLocation();
   const j = PRODUCT_JOURNEY[product];
-  const approved = st.shops.filter((s) => s.status === "approved" && shopServes(s, product));
+  const approved = st.shops.filter((s) => isListed(s) && shopServes(s, product));
   const cities = [...new Set(approved.map((s) => s.city))].sort();
   const [city, setCity] = useState(cities.includes("Lisbon") ? "Lisbon" : cities[0] ?? "");
   const [shelves, setShelves] = useState(6);
@@ -41,7 +42,7 @@ function HostFor({ product }: { product: "expiring" | "flying" }) {
     const ref = approved.find((s) => s.city === city);
     return approved.filter((s) => s.city === city || (ref && s.country === ref.country));
   }, [approved, city]);
-  const avg = nearby.length ? nearby.reduce((a, s) => a + s.price, 0) / nearby.length : 30;
+  const avg = nearby.length ? nearby.reduce((a, s) => a + (s.spaces && unitsOf(s).length ? fullRent(s) / unitsOf(s).length : s.price), 0) / nearby.length : 30;
   const monthly = Math.round(avg * shelves * OCCUPANCY);
 
   return (

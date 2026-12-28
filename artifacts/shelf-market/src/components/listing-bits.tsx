@@ -3,6 +3,7 @@ import { COUNTRY_GEO, CITY_GEO } from "@/lib/data";
 import { isFavourite, ratingOf } from "@/lib/reviews";
 import { actions } from "@/lib/actions";
 import { rentOf } from "@/lib/ops";
+import { rentRange } from "@/lib/units";
 import { eur } from "@/lib/util";
 import type { Shop } from "@/lib/types";
 import { useFeature } from "@/hooks/use-feature";
@@ -59,6 +60,8 @@ export function priceText(s: Shop) {
   const L = s.listing;
   if (L.pricing === "share") return t("{pct}% of sales", { pct: L.salesSharePct });
   if (L.pricing === "hybrid") return t("{amount}/mo + {pct}% of sales", { amount: eur(rentOf(s)), pct: L.salesSharePct });
+  const [low, high] = rentRange(s);
+  if (low !== high) return t("From {amount}/mo", { amount: eur(low) });
   return t("{amount}/mo", { amount: eur(rentOf(s)) });
 }
 

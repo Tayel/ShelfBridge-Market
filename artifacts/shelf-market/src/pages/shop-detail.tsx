@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -15,7 +15,7 @@ import {
   CANCELLATION, CATEGORIES, PREMIUM_TOKEN_NOTE, PRICING_LABEL, RESTRICTIONS, SHELF_TYPES, businessOf, categoryLabel, countryName, featureLabel,
 } from "@/lib/data";
 import { SUB_SCORES, isFavourite, ratingOf, reviewsOf } from "@/lib/reviews";
-import { LIVE, slotsOf, takenSlots, useSession, useStore, eur } from "@/lib/store";
+import { LIVE, apiRequest, isMine, slotsOf, takenSlots, useSession, useStore, eur } from "@/lib/store";
 import { actions } from "@/lib/actions";
 import { useAct } from "@/hooks/use-act";
 import { FeePreviewRow } from "@/components/service-fee";
@@ -24,7 +24,17 @@ import { holderOf, rentOf } from "@/lib/ops";
 import { addMonths, fmtDate, round2, today } from "@/lib/util";
 import type { Shop } from "@/lib/types";
 import { useFeature } from "@/hooks/use-feature";
-import { intlTag, msg, t, tj, tm } from "@/i18n";
+import { getLocale, intlTag, msg, t, tj, tm } from "@/i18n";
+import { ApplicationFields, picturesOf, shrinkPicture } from "@/components/application-fields";
+import { ShopPicture, SpaceList, groupName } from "@/components/walkin-bits";
+import { ShopWalkIn, type Lang, type SpaceRequest } from "@/walkin/ShopWalkIn";
+import type { SpaceId } from "@/walkin/spaces";
+import { useSetParams } from "@/hooks/use-url-param";
+import { clearChosen, readChosen, saveChosen, type ProductLine } from "@/lib/chosen";
+import { placeOf } from "@/lib/opportunities";
+import { allSlots, freeCount, isListed, unitAt } from "@/lib/units";
+import { eurFromLocal, groupsOf, styleOf, walkInOf } from "@/lib/walkin-shop";
+import { WALKIN } from "@/lib/walkin-on";
 
 const lower = (s: string) => s.toLocaleLowerCase(intlTag());
 
@@ -77,6 +87,26 @@ export default function ShopDetail() {
   const [sharePct, setSharePct] = useState(0);
   const [offerNote, setOfferNote] = useState("");
   const { act, error, pending } = useAct();
+  // What the maker filled in so far, kept on this device through sign-in and a change of language.
+  const [brand, setBrand] = useState("");
+  const [products, setProducts] = useState<ProductLine[]>([]);
+  const [see, setSee] = useState<{ space?: SpaceId; n: number }>({ n: 0 });
+  const picture = useRef<HTMLDivElement>(null);
+  const booking = useRef<HTMLDivElement>(null);
+  const setParams = useSetParams();
+  const walking = WALKIN && params.get("walk") === "1";
+  const wantsForm = WALKIN && params.get("apply") === "1";
+  useEffect(() => {
+    if (!WALKIN || !shop) return;
+    const c = readChosen(shop.id);
+    if (!c) return;
+    setBrand(c.brand); setProducts(c.products);
+    const i = allSlots(shop).indexOf(c.slot);
+    if (i < 0 || takenSlots(st, shop.id).has(c.slot)) return;
+    setBrick(shop.bricks[Math.floor(i / shop.tiers)] ?? null); setTier(i % shop.tiers);
+    if (wantsForm && isListed(shop)) setConfirm(true);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [shop?.id]);
   const taken = useMemo(() => (shop ? takenSlots(st, shop.id) : new Set<number>()), [st, shop]);
 
   if (!shop) return (
@@ -85,18 +115,60 @@ export default function ShopDetail() {
     </Shell>
   );
 
-  const slot = (bIdx: number, ti: number) => bIdx * shop.tiers + ti;
+  // Shops set up spot by spot give every unit its own fixed number; older shops simply count their shelves.
+  const numbers = allSlots(shop);
+  const slot = (bIdx: number, ti: number) => numbers[bIdx * shop.tiers + ti] ?? -1;
   const busy = new Set(shop.bricks.filter((b, bi) => Array.from({ length: shop.tiers }).every((_, ti) => taken.has(slot(bi, ti)))));
   const bi = brick === null ? -1 : shop.bricks.indexOf(brick);
   const B = businessOf(shop.business);
   const T = shop.terms;
   const L = shop.listing;
-  const open = shop.status === "approved";
-  const free = slotsOf(shop) - taken.size;
+  const open = isListed(shop);
+  const free = freeCount(st, shop);
   const rating = ratingOf(shop);
   const reviews = reviewsOf(shop.id);
   const term = Math.max(months, T.months);
-  const monthly = rentOf(shop);
+  const picked = bi >= 0 && tier !== null ? slot(bi, tier) : null;
+  const unit = picked === null ? undefined : unitAt(shop, picked);
+  const monthly = rentOf(shop, picked ?? undefined);
+  const size = unit ? { widthCm: unit.spot.size.w, heightCm: unit.spot.size.h, depthCm: unit.spot.size.d } : shop.shelf;
+  const place = placeOf(shop), style = styleOf(shop), spaces = WALKIN ? shop.spaces : undefined;
+  const mine = isMine(shop, { live, me: account } as ReturnType<typeof useSession>);
+  const nameOf = (n: number) => { const g = shop.spaces && groupsOf(place, shop.spaces, taken).find((x) => x.slots.includes(n)); return g ? groupName(g) : null; };
+  const pickedName = picked === null ? null : nameOf(picked);
+
+  /** Choose a unit from the list or the walk-in; the floor plan below shows the same choice. */
+  const choose = (n: number, more?: { brand: string; products: ProductLine[] }) => {
+    const i = numbers.indexOf(n);
+    if (i < 0 || taken.has(n)) return;
+    setBrick(shop.bricks[Math.floor(i / shop.tiers)]!); setTier(i % shop.tiers);
+    if (more) { setBrand(more.brand); setProducts(more.products); }
+    saveChosen({ shopId: shop.id, slot: n, brand: more?.brand ?? brand, products: more?.products ?? products });
+  };
+  const edit = (p: { brand?: string; products?: ProductLine[] }) => {
+    if (p.brand !== undefined) setBrand(p.brand);
+    if (p.products) setProducts(p.products);
+    if (picked !== null) saveChosen({ shopId: shop.id, slot: picked, brand: p.brand ?? brand, products: p.products ?? products });
+  };
+  const openForm = () => {
+    if (WALKIN) { if (picked !== null) saveChosen({ shopId: shop.id, slot: picked, brand, products }); setParams({ apply: "1" }); }
+    setConfirm(true);
+  };
+  const closeForm = () => { setConfirm(false); if (WALKIN) setParams({ apply: null }); };
+  const showSpace = (space: SpaceId) => {
+    setSee((x) => ({ space, n: x.n + 1 }));
+    if (!walking) setParams({ walk: "1" });
+    picture.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  /** "Request this space" inside the walk-in: fill in the form here. Nothing is sent until the maker sends it. */
+  const fromWalkIn = async (r: SpaceRequest) => {
+    const g = shop.spaces && groupsOf(place, shop.spaces, taken).find((x) => x.space === r.space);
+    if (!g?.free.length) return void toast({ title: t("Couldn't do that"), description: tm("This space isn't for rent any more. Pick another."), variant: "destructive" });
+    const lines = await Promise.all(r.items.slice(0, 6).map(async (x) => ({ name: x.name.slice(0, 80), price: x.price === "" ? "" : String(eurFromLocal(Number(x.price), style)), image: x.image ? await shrinkPicture(x.image).catch(() => undefined) : undefined })));
+    choose(g.free[0]!, { brand: r.brand.slice(0, 60), products: lines });
+    if (!open) return;
+    setParams({ apply: "1" }); setConfirm(true);
+  };
   const shelfPhoto = shop.photos.find((p) => p.kind === "shelf");
   const rent = round2(monthly * term);
   const tax = round2((rent * T.taxRate) / 100);
@@ -110,8 +182,15 @@ export default function ShopDetail() {
   const request = async () => {
     if (bi < 0 || tier === null) return;
     const offer = model === "consignment" ? { sharePct: pct, note: offerNote } : offering ? { monthlyRent: offerRent || monthly, note: offerNote } : offerNote.trim() ? { note: offerNote } : undefined;
-    const r = await act(() => actions.requestContract({ shopId: shop.id, slot: slot(bi, tier), holderId: YOU_HOLDER, start, months: term, model, offer }), proposal ? t("Offer sent to the store owner") : t("Contract request created"));
-    if (r.ok && r.id) go(`/contracts/${r.id}`);
+    const r = await act(() => actions.requestContract({ shopId: shop.id, slot: slot(bi, tier), holderId: YOU_HOLDER, start, months: term, model, offer, expectRent: monthly, ...(WALKIN ? { application: { brand, products: products.map((p) => ({ name: p.name, price: Number(p.price) || undefined })) } } : {}) }), proposal ? t("Offer sent to the store owner") : t("Contract request created"));
+    if (!r.ok || !r.id) return;
+    const pictures = WALKIN && LIVE ? picturesOf(products) : [];
+    if (pictures.length) {
+      const up = await apiRequest(`/requests/${r.id}/pictures`, { pictures }).catch(() => ({ ok: false }));
+      if (!up.ok) toast({ title: t("Your request was sent, but the pictures weren't saved."), description: t("Send them to the shop in a message instead."), variant: "destructive" });
+    }
+    if (WALKIN) clearChosen();
+    go(`/contracts/${r.id}`);
   };
   const share = async () => {
     try { await navigator.clipboard.writeText(window.location.href); toast({ title: t("Link copied") }); }
@@ -123,7 +202,8 @@ export default function ShopDetail() {
   };
 
   return (
-    <Shell title={shop.name} back="/explore">
+    <Shell title={shop.name} back={WALKIN && params.get("from") === "maker" ? "/start?as=holder" : "/explore"}>
+      {WALKIN && mine && !open && <div className="mb-5"><Notice tone="warn" testId="notice-not-listed">{shop.closedAt ? t("{name} is closed.", { name: shop.name }) : shop.status === "pending" ? t("Waiting for InRaf to approve it. It is not listed yet, so only you can see it.") : t("This store isn't taking rentals ({status}).", { status: t(shop.status) })}</Notice></div>}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><B.icon className="h-4 w-4" />{t(B.label)} · {shop.city}, {t(countryName(shop.country))}{shop.hours ? ` · ${t("Open {hours}", { hours: shop.hours })}` : ""}</p>
@@ -134,16 +214,45 @@ export default function ShopDetail() {
             {!open && <Pill testId="status-shop">{t(shop.status)}</Pill>}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {WALKIN && mine && <GhostButton onClick={() => go(`/owner-dashboard/shops/${shop.id}`)} data-testid="button-manage">{t("Manage this shop")}</GhostButton>}
           <GhostButton onClick={share} data-testid="button-share"><Share2 className="h-4 w-4" />{t("Share")}</GhostButton>
           <SaveHeart shopId={shop.id} saved={st.saved.includes(shop.id)} className="h-10 w-10 border border-border" />
         </div>
       </div>
 
+      {spaces && (
+        <section className="mt-6" data-testid="section-walkin">
+          <div ref={picture} className="scroll-mt-20">
+            {walking ? (
+              <>
+                <ShopWalkIn key={JSON.stringify(spaces) + [...taken].join()} role="renter" lang={getLocale() as Lang} startInside={place !== "street"} openSpace={see.space} openAgain={see.n} onRequest={(r) => void fromWalkIn(r)}
+                  shop={walkInOf({ id: shop.id, name: shop.name, place, style, spots: spaces, held: taken, tr: t, taken: t("A maker") })} />
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <p className="max-w-2xl text-sm text-muted-foreground">{t("A model shop, not the real one. The list below has the real sizes and rents.")}</p>
+                  <GhostButton onClick={() => { setSee({ n: 0 }); setParams({ walk: null }); }} data-testid="button-close-walkin">{t("Close the walk-in")}</GhostButton>
+                </div>
+              </>
+            ) : (
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-muted md:aspect-[2/1] [&_canvas]:h-full [&_canvas]:w-full [&_canvas]:object-cover [&_svg]:h-full [&_svg]:w-full">
+                <ShopPicture shop={shop} shape="wide" className="h-full w-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-x-4 gap-y-2 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-5 pt-24 text-white md:p-7 md:pt-28">
+                  <PrimaryButton onClick={() => { setSee({ n: 0 }); setParams({ walk: "1" }); }} data-testid="button-walk">{t("Walk around this shop")}</PrimaryButton>
+                  <span className="text-sm">{t("Loads about {mb} MB", { mb: 6 })}</span>
+                </div>
+              </div>
+            )}
+          </div>
+          <h2 className="font-display mt-10 text-3xl font-bold md:text-4xl" data-testid="heading-spaces" data-count={free}>{t("{count} space to rent", { count: free }, "{count} spaces to rent")}</h2>
+          <div className="mt-4"><SpaceList place={place} spots={spaces} held={taken} onSee={showSpace} picked={picked}
+            onPick={open ? (n) => { choose(n); window.setTimeout(() => { booking.current?.scrollIntoView({ behavior: "smooth", block: "center" }); booking.current?.focus({ preventScroll: true }); }, 60); } : undefined} /></div>
+        </section>
+      )}
+
       <div className="mt-5"><PhotoGallery shop={shop} /></div>
 
       <p className="mt-4 text-sm text-muted-foreground" data-testid="text-key-facts">
-        {t(SHELF_TYPES.find((x) => x.id === L.shelfType)?.label ?? "")} · {t("{size} cm", { size: `${shop.shelf.widthCm}×${shop.shelf.heightCm}×${shop.shelf.depthCm}` })} · {t("{count} unit", { count: shop.shelf.capacity }, "{count} units")} · {t("~{count} shoppers/day", { count: L.footTraffic })} · {t("{count} shelf", { count: slotsOf(shop) }, "{count} shelves")}
+        {t(SHELF_TYPES.find((x) => x.id === L.shelfType)?.label ?? "")} · {!shop.spaces && <>{t("{size} cm", { size: `${shop.shelf.widthCm}×${shop.shelf.heightCm}×${shop.shelf.depthCm}` })} · {t("{count} unit", { count: shop.shelf.capacity }, "{count} units")} · </>} {t("~{count} shoppers/day", { count: L.footTraffic })} · {t("{count} shelf", { count: slotsOf(shop) }, "{count} shelves")}
       </p>
 
       <div className="mt-6 grid items-center gap-6 md:grid-cols-2">
@@ -161,7 +270,7 @@ export default function ShopDetail() {
                     <button key={ti} disabled={isTaken} onClick={() => setTier(ti)} aria-pressed={tier === ti} data-testid={`button-tier-${ti}`}
                       className={`relative rounded-2xl border-2 p-2 transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40 ${tier === ti ? "border-primary" : "border-transparent hover:border-primary/30"}`}>
                       <ShelfArt tiers={1} hue={shop.hue} fill={[isTaken ? undefined : null] as (string | null)[]} className="h-14 w-full" />
-                      <span className="absolute end-4 top-2 text-xs font-medium text-muted-foreground">{isTaken ? t("Taken") : t("Shelf {n}", { n: ti + 1 })}</span>
+                      <span className="absolute end-4 top-2 text-xs font-medium text-muted-foreground">{isTaken ? t("Taken") : nameOf(slot(bi, ti)) ?? t("Shelf {n}", { n: ti + 1 })}</span>
                     </button>
                   );
                 })}
@@ -191,8 +300,8 @@ export default function ShopDetail() {
             <Card testId="card-shelf-spec">
               <p className="flex items-center gap-2 font-display text-lg font-bold"><Ruler className="h-4 w-4 text-primary" />{t("Each shelf")}</p>
               <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
-                <dt className="text-muted-foreground">{t("W × H × D")}</dt><dd>{t("{size} cm", { size: `${shop.shelf.widthCm} × ${shop.shelf.heightCm} × ${shop.shelf.depthCm}` })}</dd>
-                <dt className="text-muted-foreground">{t("Capacity")}</dt><dd>{t("{count} unit", { count: shop.shelf.capacity }, "{count} units")}</dd>
+                <dt className="text-muted-foreground">{t("W × H × D")}</dt><dd>{shop.spaces && !unit ? t("Differs by space: pick one to see it") : t("{size} cm", { size: `${size.widthCm} × ${size.heightCm} × ${size.depthCm}` })}</dd>
+                {!shop.spaces && <><dt className="text-muted-foreground">{t("Capacity")}</dt><dd>{t("{count} unit", { count: shop.shelf.capacity }, "{count} units")}</dd></>}
                 <dt className="text-muted-foreground">{t("Where")}</dt><dd>{shop.floorNote}</dd>
                 <dt className="text-muted-foreground">{t("Shop offers")}</dt><dd>{L.features.map((x) => t(featureLabel(x))).join(", ") || t("Shelf space only")}</dd>
               </dl>
@@ -287,7 +396,7 @@ export default function ShopDetail() {
               <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                 <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{shop.seeded ? t("Sample store: it shows how InRaf works and can't be rented.") : t("Owner approved by InRaf after a business registration check.")}</li>
                 <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{shop.photos.some((p) => p.source === "owner") ? t("Photos taken by the owner of the actual shop and shelf.") : t("Stock photos of a similar shop (sample store).")}</li>
-                <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("Exact shelf, size ({size} cm) and position written into your contract.", { size: `${shop.shelf.widthCm}×${shop.shelf.heightCm}×${shop.shelf.depthCm}` })}</li>
+                <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{shop.spaces && !unit ? t("The space, its size and its position written into your contract.") : t("Exact shelf, size ({size} cm) and position written into your contract.", { size: `${size.widthCm}×${size.heightCm}×${size.depthCm}` })}</li>
                 <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("A unique contract number, shelf ID and QR code once both of you sign.")}</li>
                 <li className="flex gap-2 text-muted-foreground"><Eye className="mt-0.5 h-4 w-4 shrink-0" />{t("360° views, video walkthroughs and live shelf cameras: coming soon, where the store and local law allow.")}</li>
                 <li className="flex gap-2 text-muted-foreground"><Eye className="mt-0.5 h-4 w-4 shrink-0" />{t("Escrow for rent and deposits: coming with real payments.")}</li>
@@ -298,7 +407,7 @@ export default function ShopDetail() {
           </section>
         </div>
 
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <aside ref={booking} tabIndex={-1} aria-label={t("Request a contract")} className="outline-none lg:sticky lg:top-20 lg:self-start">
           <Card className="shadow-[0_20px_50px_-30px_rgba(60,40,20,.45)]" testId="card-booking">
             {free > 0 && free <= 2 && <p className="mb-3 flex items-center gap-1.5 rounded-2xl bg-accent px-3 py-2 text-sm text-accent-foreground" data-testid="text-rare"><Gem className="h-4 w-4" />{t("Rare find: only {count} shelf left here.", { count: free }, "Rare find: only {count} shelves left here.")}</p>}
             {shelfPhoto && (
@@ -307,7 +416,7 @@ export default function ShopDetail() {
                 <p className="text-xs text-muted-foreground">{shelfPhoto.source === "stock" ? t("The shelf you'd rent (stock photo, sample store)") : t("The shelf you'd rent, photographed by the owner")}</p>
               </div>
             )}
-            <p className="font-display text-2xl font-bold" data-testid="text-price">{priceText(shop)}</p>
+            <p className="font-display text-2xl font-bold" data-testid="text-price">{unit && L.pricing === "fixed" ? t("{amount} a month", { amount: eur(monthly) }) : priceText(shop)}</p>
             <p className="text-sm text-muted-foreground">{L.pricing !== "fixed" ? t("{pricing}: the shop keeps {pct}% of each sale before your payout", { pricing: t(PRICING_LABEL[L.pricing]), pct: L.salesSharePct }) : t(PRICING_LABEL[L.pricing])}</p>
             <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("How you work with this store")}>
               {([["rental", msg("Rent the shelf"), msg("Model A · monthly rent")], ["consignment", msg("Consignment"), msg("Model B · store sells for a commission")]] as const).map(([k, l, h]) => (
@@ -340,8 +449,8 @@ export default function ShopDetail() {
                 </select>
               </label>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">{t("Ends {date}", { date: start ? fmtDate(addMonths(start, term)) : "—" })} · {tier !== null ? t("Shelf {n} picked", { n: tier + 1 }) : t("Pick a shelf on the floor plan")}</p>
-            <PrimaryButton className="mt-4 w-full" disabled={tier === null || !open} onClick={() => setConfirm(true)} data-testid="button-rent">
+            <p className="mt-2 text-xs text-muted-foreground">{t("Ends {date}", { date: start ? fmtDate(addMonths(start, term)) : "—" })} · {pickedName ? t("{space} picked", { space: pickedName }) : tier !== null ? t("Shelf {n} picked", { n: tier + 1 }) : spaces ? t("Choose a space from the list") : t("Pick a shelf on the floor plan")}</p>
+            <PrimaryButton className="mt-4 w-full" disabled={tier === null || !open} onClick={openForm} data-testid="button-rent">
               {instant && <Zap className="h-4 w-4" />}{proposal ? t("Send my offer") : instant ? t("Book this shelf") : t("Request this shelf")}
             </PrimaryButton>
             <p className="mt-2 text-center text-xs text-muted-foreground">{t("You won't be charged yet")}</p>
@@ -375,21 +484,22 @@ export default function ShopDetail() {
         </aside>
       </div>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} title={proposal ? t("Send your offer") : instant ? t("Book this shelf") : t("Request a contract")}>
+      <Modal open={confirm} onClose={closeForm} title={proposal ? t("Send your offer") : instant ? t("Book this shelf") : t("Request a contract")}>
         <p className="text-sm text-muted-foreground">
-          {tj("Shelf {n} at {shop}, as {who}.", { who: <b>{live ? (account ? account.name || account.email : t("you (you'll sign in next)")) : holderOf(st, YOU_HOLDER).name}</b> }, { n: tier !== null ? tier + 1 : "", shop: shop.name })}{" "}
+          {tj(pickedName ? "{space} at {shop}, as {who}." : "Shelf {n} at {shop}, as {who}.", { who: <b>{live ? (account ? account.name || account.email : t("you (you'll sign in next)")) : holderOf(st, YOU_HOLDER).name}</b> }, { n: tier !== null ? tier + 1 : "", shop: shop.name, space: pickedName ?? "" })}{" "}
           {proposal ? t("The owner can accept your offer by signing, or reply with a counter-offer. Nothing is active until the platform approves and both of you sign.") : instant ? t("This shop uses Instant book, so the owner's agreement is recorded straight away. The platform check and your signature are still needed.") : t("Nothing is active until the platform approves and both of you sign.")}
         </p>
         <div className="mt-4 space-y-1 text-sm">
           <p>{fmtDate(start)} → {fmtDate(addMonths(start, term))} · {t("{count} month", { count: term }, "{count} months")}</p>
-          <p>{model === "consignment" ? t("Consignment: no rent, {pct}% commission to the store on each sale", { pct }) : offering ? t("Your offer: {amount} a month (listed {listed})", { amount: eur(offerRent || monthly), listed: eur(monthly) }) : priceText(shop)}{T.deposit ? ` · ${t("{amount} deposit", { amount: eur(T.deposit) })}` : ""}</p>
+          <p>{model === "consignment" ? t("Consignment: no rent, {pct}% commission to the store on each sale", { pct }) : offering ? t("Your offer: {amount} a month (listed {listed})", { amount: eur(offerRent || monthly), listed: eur(monthly) }) : unit && L.pricing === "fixed" ? t("{amount} a month", { amount: eur(monthly) }) : priceText(shop)}{T.deposit ? ` · ${t("{amount} deposit", { amount: eur(T.deposit) })}` : ""}</p>
+          {WALKIN && <div className="pt-3"><ApplicationFields brand={brand} products={products} onChange={edit} /></div>}
           <label className="mt-3 block"><span className="text-xs text-muted-foreground">{t("Message to the owner (optional)")}</span>
             <textarea value={offerNote} onChange={(e) => setOfferNote(e.target.value.slice(0, 500))} rows={2} className={inputCls} placeholder={t("What you'll sell, when you can stock it, any questions")} data-testid="input-offer-note" /></label>
           <ErrorNote error={error} />
         </div>
         <div className="mt-6 flex flex-col gap-2">
           <PrimaryButton disabled={pending} onClick={request} data-testid="button-confirm-rent">{proposal ? t("Send offer") : instant ? t("Book and continue to contract") : t("Create contract request")}</PrimaryButton>
-          <GhostButton onClick={() => setConfirm(false)} data-testid="button-cancel-rent">{t("Cancel")}</GhostButton>
+          <GhostButton onClick={closeForm} data-testid="button-cancel-rent">{t("Cancel")}</GhostButton>
         </div>
       </Modal>
 

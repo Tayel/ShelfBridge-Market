@@ -1,3 +1,5 @@
+import { Link } from "wouter";
+import { WALKIN } from "@/lib/walkin-on";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, Volume2, X } from "lucide-react";
@@ -136,11 +138,13 @@ export function CountryStreet() {
                       </button>
                     )}
                   </div>
+                  {WALKIN && <Link href={`/demo?shop=${c.id}`} className="mx-3 mb-3 flex min-h-11 items-center justify-center rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-primary/40" data-testid={`popup-demo-${c.id}`}>{t("Start the demo")}</Link>}
                 </>
               ) : (
                 <div className="p-4 text-center">
                   <p className="font-display font-bold">{t(c.name)}</p>
                   <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"><Play className="h-3 w-3" /> {t("Story coming soon")}</p>
+                  {WALKIN && <Link href={`/demo?shop=${c.id}`} className="mt-3 flex min-h-11 items-center justify-center rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-primary/40" data-testid={`popup-demo-${c.id}`}>{t("Start the demo")}</Link>}
                 </div>
               )}
             </motion.div>

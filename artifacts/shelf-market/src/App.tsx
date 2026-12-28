@@ -26,6 +26,8 @@ import Admin from '@/pages/admin';
 import Notifications from '@/pages/notifications';
 import Guide from '@/pages/guide';
 import Offers from '@/pages/offers';
+import Demo from "@/pages/demo";
+import { WALKIN } from "@/lib/walkin-on";
 import Start from '@/pages/start';
 import ForShops from '@/pages/for-shops';
 import ForMakers from '@/pages/for-makers';
@@ -94,6 +96,7 @@ function Router() {
         <Route path="/notifications" component={Notifications} />
         <Route path="/guide" component={Guide} />
         <Route path="/offers/:id" component={Offers} />
+        {WALKIN && <Route path="/demo" component={Demo} />}
         <Route path="/start" component={Start} />
         <Route path="/opportunities/:id" component={Opportunities} />
         <Route path="/support" component={Support} />

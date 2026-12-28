@@ -1,3 +1,5 @@
+import { ApplicationCard } from "@/components/application-fields";
+import { WALKIN } from "@/lib/walkin-on";
 import { fmtLongDate } from "@/lib/util";
 import { useState } from "react";
 import { Link, useParams } from "wouter";
@@ -137,6 +139,7 @@ export default function ContractPage() {
             </Card>
           )}
 
+          {WALKIN && <ApplicationCard c={c} />}
           {(c.offers?.length ?? 0) > 0 && (() => {
             const open = c.versions.length === 1 && c.versions[0].status === "awaiting" && !c.terminatedAt && !(c.versions[0].ownerSig && c.versions[0].holderSig);
             const sides: ("holder" | "owner")[] = [...(c.holderId === session.holderId ? ["holder" as const] : []), ...(shop && isMine(shop, session) ? ["owner" as const] : [])];

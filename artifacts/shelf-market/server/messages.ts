@@ -16,6 +16,7 @@ import { HttpError, changeState, logAction, q } from "./db";
 import type { Me } from "./auth";
 import { holderIdOf } from "./auth";
 import { featureOn } from "../src/lib/features";
+import { isListed } from "../src/lib/units";
 import { uid, nowIso } from "../src/lib/util";
 import type { State } from "../src/lib/types";
 
@@ -137,7 +138,7 @@ export async function sendMessage(s: State, me: Me | null, body: Record<string, 
     if (t.maker_user_id !== m.id && t.owner_user_id !== m.id) throw new HttpError(404, "Conversation not found.");
   } else {
     const shop = s.shops.find((x) => x.id === body.shopId);
-    if (!shop || (shop.status !== "approved" && !m.isAdmin)) throw new HttpError(404, "Store not found.");
+    if (!shop || (!isListed(shop) && !m.isAdmin)) throw new HttpError(404, "Store not found.");
     if (!shop.ownerUserId) throw new HttpError(400, "This shop can't receive messages yet.");
     if (shop.ownerUserId === m.id) throw new HttpError(400, "This is your own shop.");
     const existing = (await q<ThreadRow>("select * from msg_threads where shop_id = $1 and maker_user_id = $2", [shop.id, m.id])).rows[0];

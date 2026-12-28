@@ -1,3 +1,4 @@
+import { isListed } from "@/lib/units";
 import { Shell } from "@/components/shell";
 import { useStore } from "@/lib/store";
 import { pricingOf } from "@/lib/pricing";
@@ -9,7 +10,7 @@ import { t } from "@/i18n";
 export default function ForMakers() {
   usePageMeta("/for-makers");
   const st = useStore(); const p = pricingOf(st);
-  const find = st.shops.some((s) => s.status === "approved" && !s.seeded) || !import.meta.env.VITE_BACKEND || import.meta.env.VITE_BACKEND !== "api" ? "/explore" : "/join?as=maker";
+  const find = st.shops.some((s) => isListed(s) && !s.seeded) || !import.meta.env.VITE_BACKEND || import.meta.env.VITE_BACKEND !== "api" ? "/explore" : "/join?as=maker";
   return (
     <Shell title={t("Sell your products in local shops")} wide>
       <section className="grid items-center gap-8 pt-4 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pt-10">

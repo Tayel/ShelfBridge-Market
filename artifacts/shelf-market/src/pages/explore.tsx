@@ -1,3 +1,4 @@
+import { freeCount, isListed } from "@/lib/units";
 import { useMemo, useState } from "react";
 import { ProductVideo } from "@/components/product-video";
 import { Link, useLocation } from "wouter";
@@ -14,7 +15,7 @@ import { rentOf } from "@/lib/ops";
 import { BUSINESSES, CATEGORIES, FEATURES, PRICING_LABEL, PRODUCT_JOURNEY, SHELF_TYPES, countryName, shelfTypeLabel, shopServes, type ProductId } from "@/lib/data";
 import { isFavourite } from "@/lib/reviews";
 import { pendingSlots } from "@/lib/selectors";
-import { isMine, slotsOf, takenSlots, useSession, useStore, eur } from "@/lib/store";
+import { isMine, useSession, useStore, eur } from "@/lib/store";
 import { LaunchNote, usePageMeta } from "@/components/marketing";
 import { today } from "@/lib/util";
 import { t } from "@/i18n";
@@ -82,8 +83,8 @@ function ExploreFor({ product }: { product: ProductId | null }) {
   const [showMap, setShowMap] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
-  const approved = useMemo(() => st.shops.filter((s) => s.status === "approved" && (!product || shopServes(s, product))), [st.shops, product]);
-  const freeOf = (s: Shop) => slotsOf(s) - takenSlots(st, s.id).size;
+  const approved = useMemo(() => st.shops.filter((s) => isListed(s) && (!product || shopServes(s, product))), [st.shops, product]);
+  const freeOf = (s: Shop) => freeCount(st, s);
   const cities = [...new Set(approved.map((s) => s.city))].sort();
   const shops = useMemo(() => approved.filter((s) => matches(s, f, where, what, months, freeOf(s))), [approved, f, where, what, months, st.tokens]);
   const draftCount = approved.filter((s) => matches(s, draft, where, what, months, freeOf(s))).length;

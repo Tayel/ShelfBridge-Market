@@ -7,16 +7,18 @@ import { msg } from "../i18n/core";
 import { FEATURES, featureOn } from "./features";
 import type {
   Contract, ContractModel, ContractSnapshot, ContractVersion, Delivery, Holder, OpsActor, OpsCase, OpsStatus, StockMovement, LedgerEntry, LedgerType, Listing, Order, OwnerRequest, PlanId, RentInvoice,
-  RentalTerms, Role, Shop, ShopListing, ShopPhoto, State, Token, VersionKind,
+  Application, RentalTerms, Role, Shop, ShopListing, ShopPhoto, ShopStyle, State, Token, VersionKind,
 } from "./types";
 import {
   awaitingVersion, contractOfToken, contractStatus, executedVersion, invoiceStatus, isExpired, lateFeeFor,
-  listingBlockReason, reservedQty, shelfBlockReason, shelfLabel, shelfUnits, takenSlots, slotsOf,
+  listingBlockReason, reservedQty, shelfBlockReason, shelfLabel, shelfUnits, takenSlots,
 } from "./selectors";
 import { CUSTOMER_SERVICE_FEE, EXPIRING_WINDOW_DAYS, PLATFORM_COMMISSION_PCT, countryName, demoTaxFor } from "./data";
 import { addDays, addMonths, nowIso, round2, today, uid } from "./util";
 import { CURRENT_TEMPLATE, OFFER_VALIDITY_CHOICES, OFFER_VALID_DAYS, buildAgreement, longDate, offerNoOf } from "./agreement";
 import { FEE_PCT_RANGE, MIN_FEE_RANGE, PRICING_EDITION, amendedFee, pricingOf, renewalFee, serviceFeeFor } from "./pricing";
+import { buildSpots, freeSlots, heldSlots, isListed, spotInfo, syncFromSpots, unitAt, unitsOf, type SpotInput } from "./units";
+import { placeOf } from "./opportunities";
 import { PLANS, PLAN_IDS, PLAN_PRICE_RANGE, planFor, planOf, planPrice, rentalsHeld, roomLeft } from "./plans";
 
 export class DemoError extends Error {}
@@ -94,12 +96,12 @@ export function shopDefaults(p: Partial<Shop> & { id: string }): Shop {
   } as Shop;
 }
 
-/** Monthly fixed rent: none when the shop is paid only by a share of sales. */
-export const rentOf = (shop: Shop) => (shop.listing.pricing === "share" ? 0 : shop.price);
+/** Monthly fixed rent of a shelf: none when the shop is paid only by a share of sales. */
+export const rentOf = (shop: Shop, slot?: number) => (shop.listing.pricing === "share" ? 0 : (slot === undefined ? undefined : unitAt(shop, slot)?.price) ?? shop.price);
 
 // ---------- stores ----------
 export type ShopInput = Pick<Shop, "name" | "country" | "city" | "location" | "business" | "width" | "depth" | "bricks" | "tiers" | "price" | "categories" | "restrictions" | "hue"> & Partial<Pick<Shop, "venue" | "place">> & {
-  listing?: Partial<ShopListing>; months?: number; photos?: ShopPhoto[];
+  listing?: Partial<ShopListing>; months?: number; photos?: ShopPhoto[]; spaces?: SpotInput[]; style?: ShopStyle;
 };
 
 /** Makers need to see both the shop and the actual shelf before they rent. */
@@ -117,9 +119,19 @@ export function createShop(s: State, input: ShopInput): string {
   if (L && (L.pricing === "share" || L.pricing === "hybrid") && !(L.salesSharePct! > 0 && L.salesSharePct! <= 50)) fail("Share of sales must be between 1% and 50%.");
   const id = uid("shop");
   checkPhotos(input.photos ?? []);
-  const { listing, months, ...rest } = input;
+  const { listing, months } = input;
+  // Only these fields come from the owner; anything else sent along (a status, a plan) is ignored.
+  const { name, country, city, location, business, width, depth, bricks, tiers, price, categories, restrictions, hue, venue, place, photos } = input;
+  const rest = { name, country, city, location, business, width, depth, bricks, tiers, price, categories, restrictions, hue, venue, place, photos };
   const base = shopDefaults({ id, country: input.country, price: input.price });
   s.shops.push(shopDefaults({ ...rest, id, listing: { ...base.listing, ...listing }, terms: { ...base.terms, months: months ?? base.terms.months }, seeded: false, status: "pending", address: `${input.location}, ${input.city}`, registration: `DEMO-${input.country}-${Math.floor(1000 + Math.random() * 8999)}` }));
+  const made = shopOf(s, id);
+  if (input.style !== undefined) made.style = styleOk(input.style);
+  if (input.spaces) {
+    made.spaces = buildSpots(placeOf(made), input.spaces, { fail });
+    if (!unitsOf(made).length) fail("Offer at least one space.");
+    syncFromSpots(made);
+  }
   audit(s, ROLE_LABEL.owner, "store.submitted", id, `${input.name} submitted for platform approval`);
   notify(s, "admin", "New store awaiting approval", `${input.name} (${input.city}) was submitted.`, "/admin?tab=stores");
   notify(s, "owner", "Store submitted", `${input.name} is waiting for InRaf approval.`, `/owner-dashboard/shops/${id}`);
@@ -135,8 +147,47 @@ export function updateShop(s: State, id: string, patch: Partial<Pick<Shop, "name
   if (patch.price !== undefined && patch.price <= 0) fail("Rent must be above zero.");
   if (patch.hours !== undefined && patch.hours.length > 120) fail("Keep opening hours under 120 characters.");
   if (patch.terms && (patch.terms.months < 1 || patch.terms.months > 36)) fail("Duration must be 1–36 months.");
-  Object.assign(shop, patch);
+  // Only these fields can be changed here: never the approval, the plan or who owns the shop.
+  for (const k of SHOP_FIELDS) if (patch[k] !== undefined && !(k === "price" && shop.spaces)) Object.assign(shop, { [k]: patch[k] });
   audit(s, ROLE_LABEL.owner, "store.updated", id, "Store and shelf details updated (existing contract versions unchanged)");
+}
+
+const SHOP_FIELDS = ["name", "address", "registration", "ownerName", "price", "floorNote", "shelf", "terms", "city", "photos", "hours"] as const;
+const STYLES: readonly string[] = ["pt", "hu", "tr", "eg", "ae"];
+const styleOk = (v: unknown): ShopStyle => (STYLES.includes(v as string) ? (v as ShopStyle) : fail("Unknown shop style."));
+
+/** The owner's space editor: which spots are for rent, at what rent and size, plus the name on the sign. */
+export function updateSpaces(s: State, id: string, a: { spaces?: SpotInput[]; style?: ShopStyle; name?: string }) {
+  const shop = shopOf(s, id);
+  if (shop.seeded) fail("Seeded sample stores are read-only.");
+  if (a.name !== undefined) { if (typeof a.name !== "string" || !a.name.trim() || a.name.length > 80) fail("Add the shop's name (up to 80 characters)."); shop.name = a.name.trim(); }
+  if (a.style !== undefined) shop.style = styleOk(a.style);
+  if (a.spaces) {
+    const held = heldSlots(s, id);
+    if (!shop.spaces && held.size) fail("Your shelves are rented or requested. You can set up your space here when those end.");
+    shop.spaces = buildSpots(placeOf(shop), a.spaces, { prev: shop.spaces, held, used: s.tokens.filter((x) => x.shopId === id).map((x) => x.slot), fail });
+    syncFromSpots(shop);
+  }
+  audit(s, ROLE_LABEL.owner, "store.spaces", id, `Spaces updated: ${unitsOf(shop).length} units on offer (existing contract versions unchanged)`);
+}
+
+/** Take a shop off InRaf without deleting anything. Refused while someone rents there or has asked to. */
+export function closeShop(s: State, id: string) {
+  const shop = shopOf(s, id);
+  if (shop.seeded) fail("Seeded sample stores are read-only.");
+  if (shop.closedAt) fail("This shop is already closed.");
+  const held = s.tokens.filter((x) => x.shopId === id && !x.released);
+  const asked = held.filter((x) => { const c = contractOfToken(s, x.id); return !!c && contractStatus(c) === "awaiting"; });
+  if (held.length > asked.length) fail("You can't close this shop while a maker is renting there. Close it when the rental ends.");
+  if (asked.length) fail("You can't close this shop while a maker's request is open. Answer the request first.");
+  shop.closedAt = nowIso();
+  audit(s, ROLE_LABEL.owner, "store.closed", id, `${shop.name} closed by its owner; the record is kept`);
+}
+export function reopenShop(s: State, id: string) {
+  const shop = shopOf(s, id);
+  if (!shop.closedAt) fail("This shop is already open.");
+  shop.closedAt = undefined;
+  audit(s, ROLE_LABEL.owner, "store.reopened", id, `${shop.name} opened again by its owner`);
 }
 
 export function setShopStatus(s: State, id: string, status: Shop["status"], note: string) {
@@ -164,12 +215,14 @@ function snapshot(s: State, shop: Shop, token: Token, holder: Holder, start: str
   // New requests take the listing's pricing; new versions keep what the signed version had.
   const pricing = terms ? terms.pricing ?? "fixed" : shop.listing.pricing;
   const salesSharePct = pricing === "fixed" ? 0 : terms ? terms.salesSharePct ?? 0 : shop.listing.salesSharePct;
+  const unit = unitAt(shop, token.slot);
+  const spec = unit ? { widthCm: unit.spot.size.w, heightCm: unit.spot.size.h, depthCm: unit.spot.size.d, capacity: shop.shelf.capacity } : shop.shelf;
   return JSON.parse(JSON.stringify({
     store: { id: shop.id, name: shop.name, address: shop.address || `${shop.location}, ${shop.city}`, city: shop.city, country: shop.country, registration: shop.registration, ownerName: shop.ownerName },
     shelf: {
-      tokenId: token.id, slot: token.slot, label: shelfLabel(shop, token.slot), count: 1, spec: shop.shelf,
-      areaCm2: shop.shelf.widthCm * shop.shelf.depthCm,
-      floorNote: `${shop.floorNote} Spot ${Math.floor(token.slot / shop.tiers) + 1}, tier ${(token.slot % shop.tiers) + 1}.`,
+      tokenId: token.id, slot: token.slot, label: shelfLabel(shop, token.slot), count: 1, spec,
+      areaCm2: round2(spec.widthCm * spec.depthCm),
+      floorNote: unit ? unitNote(shop, unit) : `${shop.floorNote} Spot ${Math.floor(token.slot / shop.tiers) + 1}, tier ${(token.slot % shop.tiers) + 1}.`,
       categories: shop.categories, restrictions: shop.restrictions,
     },
     holder: { id: holder.id, name: holder.name, kind: holder.kind, registration: holder.registration },
@@ -177,10 +230,14 @@ function snapshot(s: State, shop: Shop, token: Token, holder: Holder, start: str
   })) as ContractSnapshot;
 }
 
+/** Where a unit is, in the words that go into the agreement. */
+const unitNote = (shop: Shop, u: NonNullable<ReturnType<typeof unitAt>>) =>
+  `${spotInfo(placeOf(shop), u.spot.id)?.label ?? "Shelf"}${u.of > 1 ? `, unit ${u.n} of ${u.of}` : ""}, as shown in the shop's list of spaces.`;
+
 export interface ContractOfferInput { monthlyRent?: number; sharePct?: number; note?: string }
 
 /** The terms a contract would freeze for a model and an offer, checked against the listing. */
-function offerTerms(shop: Shop, model: ContractModel, months: number, offer: ContractOfferInput | undefined) {
+function offerTerms(shop: Shop, slot: number, model: ContractModel, months: number, offer: ContractOfferInput | undefined) {
   if (months < shop.terms.months) fail(`${shop.name} rents shelves for at least ${shop.terms.months} months.`);
   if (months > 36) fail("Rentals can run for up to 36 months.");
   if (model === "consignment") {
@@ -188,7 +245,7 @@ function offerTerms(shop: Shop, model: ContractModel, months: number, offer: Con
     if (!(pct >= 1 && pct <= 50)) fail("The store's commission must be between 1% and 50% of each sale.");
     return { rent: 0, sharePct: pct, terms: { ...shop.terms, pricing: "share" as const, salesSharePct: pct } };
   }
-  const listed = rentOf(shop);
+  const listed = rentOf(shop, slot);
   const rent = offer?.monthlyRent !== undefined ? round2(offer.monthlyRent) : listed;
   if (shop.listing.pricing !== "share" && !(rent > 0)) fail("Offer a monthly rent above zero.");
   if (rent > 100_000) fail("That rent is too high to be right.");
@@ -196,18 +253,27 @@ function offerTerms(shop: Shop, model: ContractModel, months: number, offer: Con
   return { rent, sharePct, terms: undefined };
 }
 
-export function requestContract(s: State, a: { shopId: string; slot: number; holderId: string; start: string; months?: number; model?: ContractModel; offer?: ContractOfferInput }): string {
+/** The optional brand and product lines of a request, trimmed to what the shop needs to read. */
+function cleanApplication(a: Application | undefined): Application | undefined {
+  const brand = String(a?.brand ?? "").trim().slice(0, 60) || undefined;
+  const products = (Array.isArray(a?.products) ? a.products : []).slice(0, 8)
+    .map((p) => ({ name: String(p?.name ?? "").trim().slice(0, 80), price: Number(p?.price) > 0 ? round2(Math.min(Number(p.price), 1_000_000)) : undefined })).filter((p) => p.name);
+  return brand || products.length ? { brand, products: products.length ? products : undefined } : undefined;
+}
+
+export function requestContract(s: State, a: { shopId: string; slot: number; holderId: string; start: string; months?: number; model?: ContractModel; offer?: ContractOfferInput; /** the rent the maker was shown */ expectRent?: number; application?: Application }): string {
   const shop = shopOf(s, a.shopId);
-  if (shop.status !== "approved") fail("This store isn't approved for rentals right now.");
-  if (a.slot < 0 || a.slot >= slotsOf(shop)) fail("That shelf doesn't exist.");
+  if (!isListed(shop)) fail("This store isn't approved for rentals right now.");
   if (takenSlots(s, shop.id).has(a.slot)) fail("That shelf was just requested by someone else. Pick another.");
+  if (!freeSlots(s, shop).includes(a.slot)) fail(shop.spaces ? "This space isn't for rent any more. Pick another." : "That shelf doesn't exist.");
+  if (a.expectRent !== undefined && a.expectRent !== rentOf(shop, a.slot)) fail("The rent for this space has just changed. Check the new rent and ask again.");
   if (!a.start || a.start < today()) fail("Start date can't be in the past.");
   const holder = holderOf(s, a.holderId);
   const model: ContractModel = a.model === "consignment" ? "consignment" : "rental";
   const months = a.months ?? shop.terms.months;
-  const { rent, sharePct, terms } = offerTerms(shop, model, months, a.offer);
+  const { rent, sharePct, terms } = offerTerms(shop, a.slot, model, months, a.offer);
   // The listing's own terms can be booked instantly; anything else is a proposal the owner has to accept.
-  const asListed = model === "rental" && rent === rentOf(shop);
+  const asListed = model === "rental" && rent === rentOf(shop, a.slot);
   const tokenId = uid("tok"); const contractId = uid("ctr");
   const token: Token = { id: tokenId, shopId: shop.id, slot: a.slot, stage: "A", rent, createdAt: nowIso(), holderId: holder.id, contractId, sold: 0, revenue: 0, sales: [] };
   s.tokens.push(token);
@@ -217,6 +283,7 @@ export function requestContract(s: State, a: { shopId: string; slot: number; hol
   const c: Contract = {
     id: contractId, ref: nextRef(s, "CTR"), tokenId, shopId: shop.id, holderId: holder.id, versions: [v], createdAt: nowIso(), model,
     offers: [{ by: "holder", monthlyRent: rent, months, sharePct, note: a.offer?.note?.trim().slice(0, 500) || undefined, at: nowIso() }],
+    application: cleanApplication(a.application),
   };
   s.contracts.push(c);
   audit(s, ROLE_LABEL.holder, "contract.requested", c.ref, `${holder.name} requested ${shelfLabel(shop, a.slot)} at ${shop.name} (${model}${asListed ? ", listed terms" : `, offer ${model === "consignment" ? `${sharePct}% commission` : `${rent}/mo`}`}), v1 snapshot frozen`);
@@ -245,7 +312,7 @@ export function counterOffer(s: State, contractId: string, by: "holder" | "owner
   if (v.ownerSig && v.holderSig) fail("Both sides have already signed.");
   const shop = shopOf(s, c.shopId); const token = tokenOf(s, c.tokenId);
   const model: ContractModel = c.model ?? "rental";
-  const { rent, sharePct, terms } = offerTerms(shop, model, a.months, { monthlyRent: a.monthlyRent, sharePct: a.sharePct });
+  const { rent, sharePct, terms } = offerTerms(shop, token.slot, model, a.months, { monthlyRent: a.monthlyRent, sharePct: a.sharePct });
   const last = (c.offers ?? []).at(-1);
   if (last && last.monthlyRent === rent && last.months === a.months && last.sharePct === sharePct) fail("That's the same as the current offer. Sign it to accept.");
   v.snapshot = snapshot(s, shop, token, holderOf(s, c.holderId), v.snapshot.terms.start, a.months, rent, terms);
