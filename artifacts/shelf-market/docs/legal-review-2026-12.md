@@ -82,3 +82,14 @@ Questions for a Portuguese lawyer and accountant, before the first paid rental:
 16. **Price notice.** The Terms say 60 days' notice for a new price. Should they also say that the shop may leave
     before the new price starts, and that the old price applies until then?
 17. **Sign-up form.** Consent wording, the 12-month period and keeping the IP address.
+
+## Addendum, 29 December 2026: email alerts
+
+InRaf now emails makers and shop owners about their own rentals (requests, agreements, payments due or late, stock, sales, problems),
+in the language they use. Privacy section 3 says so and names the legal basis (performing the agreement). Every email has a
+"Stop these emails" link that works without signing in; sign-in links still arrive. Resend was already named as the email provider.
+We keep which notice was emailed to whom for 90 days, without its text.
+
+Questions for counsel:
+1. Is "performing the agreement" the right basis for all of these, or should sales summaries rely on legitimate interest?
+2. Are payment reminders sent by InRaf between two businesses worded acceptably, given that InRaf isn't a party to the rental?

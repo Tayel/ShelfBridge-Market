@@ -370,7 +370,6 @@ const d: Dict = {
   // Notifications
   "Updates about your stores, shelves, contracts and orders.": "أخبار عن محلاتك ورفوفك وعقودك وطلباتك.",
   "Created by actions in this demo.": "بتطلع من اللي بتعمله في الديمو ده.",
-  "In-app only for now. Email, SMS and messaging apps aren't connected yet.": "جوّه التطبيق بس دلوقتي. الإيميل والـ SMS وتطبيقات الرسايل لسه مش متوصّلين.",
   "In-app only. Email, SMS and messaging apps are not connected in this demo.": "جوّه التطبيق بس. الإيميل والـ SMS وتطبيقات الرسايل مش متوصّلين في الديمو ده.",
   "Mark all read": "علّم الكل إنه اتقرا",
   "All quiet": "كله هادي",

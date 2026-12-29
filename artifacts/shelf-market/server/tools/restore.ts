@@ -15,6 +15,7 @@ import { COMPLIANCE_SCHEMA } from "../compliance";
 import { MIRROR_SCHEMA } from "../mirror";
 import { MESSAGES_SCHEMA } from "../messages";
 import { ERRORS_SCHEMA } from "../errors";
+import { ALERTS_SCHEMA } from "../alerts";
 import { LEADS_SCHEMA } from "../leads";
 import { PICTURES_SCHEMA } from "../pictures";
 import { identityOf } from "./shared";
@@ -49,6 +50,7 @@ try {
   await c.query(MESSAGES_SCHEMA);
   await c.query(ERRORS_SCHEMA);
   await c.query(LEADS_SCHEMA);
+  await c.query(ALERTS_SCHEMA);
   await c.query(PICTURES_SCHEMA);
   for (const t of tables) {
     const { columns, rows } = b.tables[t];

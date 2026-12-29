@@ -183,7 +183,7 @@ export function Privacy() {
         <ul>
           <li>{t("To run your account and the contracts and orders you make (performing our agreement with you).")}</li>
           <li>{t("To review stores before they are shown, keep the marketplace safe and screen store owners and makers against sanctions lists (legal obligations and legitimate interest).")}</li>
-          <li>{t("To send sign-in links and service messages. We do not send marketing without your consent.")}</li>
+          <li>{t("To send sign-in links and emails about your own shops and shelves, such as requests, payments, stock and sales (performing our agreement with you). You can turn those emails off at any time, in each email or on your Notifications page. We do not send marketing without your consent.")}</li>
           <li>{rich(t("To answer you when you ask to **join the launch** before opening an account: your name, email, what you do and what you tell us (your consent). Only the InRaf team sees it. We delete it 12 months after our last contact, or as soon as you ask."))}</li>
           <li>{rich(t("To show your **brand profile** publicly, because you chose to publish it (your consent). You can withdraw it at any time by unpublishing it in your portal."))}</li>
           <li>{rich(t("To deliver **messages** between makers and shops (performing our agreement with you). We do not read messages routinely and never use them for advertising. The InRaf team opens a conversation only when a message is reported to us, to prevent fraud, abuse or payments outside InRaf, or when the law requires it (legitimate interest and legal obligations, including anti-money-laundering rules). Every time the team opens a conversation, it is logged."))}</li>

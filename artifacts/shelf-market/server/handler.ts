@@ -55,6 +55,8 @@ import { viewFor } from "./view";
 import { getThread, listThreads, markReviewed, reportMessage, reportedMessages, sendMessage } from "./messages";
 import { getPictures, savePictures } from "./pictures";
 import { listLeads, purgeOldLeads, submitLead, updateLead } from "./leads";
+import { alertsOn, rememberLanguage, sendAlerts, sendDailyAlerts, setAlerts, stopByToken } from "./alerts";
+import { addReminders } from "../src/lib/alerts";
 import { listErrors, purgeOldErrors, recordBrowserError, recordError, setResolved } from "./errors";
 import { ALLOWED_WHILE_FROZEN, NEUTRAL_REFUSAL, frozenUserIds, listAccounts, listDataRequests, myDataRequests, setFreeze, submitDataRequest, updateDataRequest } from "./compliance";
 
@@ -124,12 +126,13 @@ export default async function handler(req: Req, res: ServerResponse) {
     }
     if (path === "/api/cron/mirror-check" && method === "GET") {
       checkCronKey(req);
-      const { result: billed } = await changeState((s) => billShopPlans(s));
+      const { result: billed, state } = await changeState((s) => { const n = billShopPlans(s); addReminders(s); return n; });
+      const emailed = await sendDailyAlerts(state, () => appOrigin(req));
       const report = await runMirrorCheck();
       if (!report.ok) await recordError({ source: "check", message: "Nightly check: the table copy differs from the marketplace", detail: JSON.stringify(report).slice(0, 3000), path: "/api/cron/mirror-check" });
       await purgeOldErrors();
       await purgeOldLeads();
-      return send(res, 200, { ok: report.ok, report, billed });
+      return send(res, 200, { ok: report.ok, report, billed, emailed });
     }
     if (path === "/api/auth/verify" && method === "GET") {
       const r = await verifyLink(req, res, url.searchParams.get("token") ?? "");
@@ -151,6 +154,9 @@ export default async function handler(req: Req, res: ServerResponse) {
       }
       return send(res, 200, { received: true });
     }
+
+    // The one-click "unsubscribe" of mail apps posts a form from their own servers: the secret in the address is the proof.
+    if (path === "/api/alerts/stop" && method === "POST") { await stopByToken(url.searchParams.get("token") ?? ""); return send(res, 200, { ok: true }); }
 
     const principalVisitor = visitorId(req, res);
     const me = await currentUser(req);
@@ -226,6 +232,11 @@ export default async function handler(req: Req, res: ServerResponse) {
     }
 
     if (path === "/api/me" && method === "GET") return send(res, 200, { me: meJson(me) });
+    if (path === "/api/me/alerts") {
+      if (!me) throw new HttpError(401, "Sign in to continue.", "auth");
+      if (method === "GET") return send(res, 200, { ok: true, on: await alertsOn(me) });
+      if (method === "POST") { checkWrite(req); return send(res, 200, { ok: true, on: await setAlerts(me, (await readBody(req)).on === true) }); }
+    }
     if (path === "/api/auth/request" && method === "POST") { checkWrite(req); return send(res, 200, await requestLink(req, await readBody(req))); }
     if (path === "/api/auth/logout" && method === "POST") { checkWrite(req); await logout(req, res); return send(res, 200, { ok: true }); }
     if (path === "/api/me/name" && method === "POST") {
@@ -236,7 +247,7 @@ export default async function handler(req: Req, res: ServerResponse) {
       return send(res, 200, { me: meJson({ ...me, name }) });
     }
     if (path === "/api/state" && method === "GET") {
-      const [s, saved, frozen] = await Promise.all([readState(), savedOf(me), frozenUserIds()]);
+      const [s, saved, frozen] = await Promise.all([readState(), savedOf(me), frozenUserIds(), rememberLanguage(me, req.headers["x-lang"])]);
       return send(res, 200, { me: meJson(me), state: viewFor(s, me, actor.principal, saved, frozen) });
     }
     const m = path.match(/^\/api\/actions\/([A-Za-z]+)$/);
@@ -259,8 +270,10 @@ export default async function handler(req: Req, res: ServerResponse) {
         return send(res, 200, { ok: true, state: viewFor(s, me, actor.principal, saved, frozen) });
       }
       try {
-        const { result, state } = await changeState((s) => { if (me) ensureHolder(s, me); return applyAction(s, name, body.args, actor); });
+        let had = new Set<string>();
+        const { result, state } = await changeState((s) => { had = new Set(s.notifications.map((n) => n.id)); if (me) ensureHolder(s, me); return applyAction(s, name, body.args, actor); });
         await logAction(me?.email ?? actor.principal, name, true);
+        await sendAlerts(state, state.notifications.filter((n) => !had.has(n.id)), () => appOrigin(req), me);
         return send(res, 200, { ok: true, id: result, state: viewFor(state, me, actor.principal, await savedOf(me), frozen) });
       } catch (e) {
         if (e instanceof DemoError) { await logAction(me?.email ?? actor.principal, name, false, e.message); return send(res, 200, { ok: false, error: e.message }); }

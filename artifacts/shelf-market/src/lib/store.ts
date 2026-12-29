@@ -110,7 +110,7 @@ export async function apiRequest<T>(path: string, body?: unknown): Promise<T & {
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T & { ok?: boolean; error?: string; code?: string }> {
-  const r = await fetch(`${base}/api${path}`, { credentials: "same-origin", ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
+  const r = await fetch(`${base}/api${path}`, { credentials: "same-origin", ...init, headers: { "Content-Type": "application/json", "X-Lang": getLocale(), ...(init?.headers ?? {}) } });
   const body = await r.json().catch(() => ({ ok: false, error: `The server answered ${r.status}.` }));
   return body;
 }

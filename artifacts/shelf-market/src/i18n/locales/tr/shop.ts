@@ -355,7 +355,6 @@ const d: Dict = {
   // Notifications
   "Updates about your stores, shelves, contracts and orders.": "Dükkânların, rafların, sözleşmelerin ve siparişlerinle ilgili güncellemeler.",
   "Created by actions in this demo.": "Bu demodaki işlemlerle oluşturuldu.",
-  "In-app only for now. Email, SMS and messaging apps aren't connected yet.": "Şimdilik sadece uygulama içi. E-posta, SMS ve mesajlaşma uygulamaları henüz bağlı değil.",
   "In-app only. Email, SMS and messaging apps are not connected in this demo.": "Sadece uygulama içi. Bu demoda e-posta, SMS ve mesajlaşma uygulamaları bağlı değil.",
   "Mark all read": "Hepsini okundu yap",
   "All quiet": "Her şey sakin",
