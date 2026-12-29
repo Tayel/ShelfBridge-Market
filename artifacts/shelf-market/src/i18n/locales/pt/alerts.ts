@@ -28,6 +28,16 @@ const d: Dict = {
   "You won't get emails about requests, payments, stock or sales. Sign-in links still arrive.": "Não vais receber emails sobre pedidos, pagamentos, stock ou vendas. Os links para iniciar sessão continuam a chegar.",
   "Email me about my shops and shelves": "Enviar-me emails sobre as minhas lojas e prateleiras",
   "Requests, payments due or late, low stock and problems straight away. Sales once a day. Sent to {email}.": "Pedidos, pagamentos a vencer ou em atraso, stock baixo e problemas na hora. Vendas uma vez por dia. Enviado para {email}.",
+  "New sign-ups": "Novas inscrições",
+  "People who signed up and haven't been contacted yet: {count}.": "Pessoas que se inscreveram e ainda não foram contactadas: {count}.",
+  "Personal data requests": "Pedidos sobre dados pessoais",
+  "Requests about personal data still open: {count}. The law sets a deadline for answering them.": "Pedidos sobre dados pessoais ainda em aberto: {count}. A lei fixa um prazo para lhes responder.",
+  "You get this email because you are on the InRaf team.": "Recebes este email porque fazes parte da equipa do InRaf.",
+  "Email me about my shops and shelves, and what needs the InRaf team": "Enviar-me emails sobre as minhas lojas e prateleiras e o que precisa da equipa do InRaf",
+  "Plan payment reported": "Pagamento do plano comunicado",
+  "{name} says {ref} (€{amount}) was paid on {date}. Confirm once it has arrived.": "{name} diz que pagou {ref} (€{amount}) em {date}. Confirma quando chegar.",
+  "Card payment to refund": "Pagamento com cartão a devolver",
+  "{ref} was already {status} when a card payment arrived. Refund it in Stripe.": "{ref} já estava {status} quando chegou um pagamento com cartão. Devolve-o no Stripe.",
 };
 
 export default d;

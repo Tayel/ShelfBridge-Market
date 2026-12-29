@@ -29,11 +29,18 @@ const NOW = new Set([
 /** Collected into one email a day. */
 const DAILY = new Set(["Sale at the store"]);
 
+/** For the InRaf team: only what waits for someone on the team. */
+const TEAM = new Set([
+  "New store awaiting approval", "Contract awaiting approval", "New business application", "Service fee payment reported", "Plan payment reported",
+  "Card payment to refund", "Refund requested", "Listing reported", "Incident reported", "Request escalated to InRaf", "New sign-ups", "Personal data requests",
+]);
+
 export function emailWhen(n: Pick<Notice, "role" | "title">): "now" | "daily" | null {
+  if (n.role === "admin") return TEAM.has(n.title) ? "now" : null;
   if (n.role !== "owner" && n.role !== "holder") return null;
   return NOW.has(n.title) ? "now" : DAILY.has(n.title) ? "daily" : null;
 }
-export const EMAILED_TITLES = [...NOW, ...DAILY];
+export const EMAILED_TITLES = [...NOW, ...DAILY, ...TEAM];
 
 // ---------------------------------------------------------------- reminders
 
@@ -109,6 +116,19 @@ export function addReminders(s: State, day = today()): number {
   return made;
 }
 
+/** What waits outside the marketplace record: sign-ups and data requests. `last` is the newest one's id, so each new arrival is told once. */
+export interface Waiting { count: number; last: string }
+export function addTeamReminders(s: State, w: { leads: Waiting; requests: Waiting }): number {
+  let made = 0;
+  const add = (id: string, title: string, text: string, x: Waiting, link: string) => {
+    if (!x.count || s.notifications.some((n) => n.id === id)) return;
+    s.notifications.push({ id, at: nowIso(), role: "admin", title, body: translate("en", text, { count: x.count }), link, read: false }); made++;
+  };
+  add(`rem-leads-${w.leads.last}`, msg("New sign-ups"), msg("People who signed up and haven't been contacted yet: {count}."), w.leads, "/admin?tab=leads");
+  add(`rem-requests-${w.requests.last}`, msg("Personal data requests"), msg("Requests about personal data still open: {count}. The law sets a deadline for answering them."), w.requests, "/admin?tab=data-requests");
+  return made;
+}
+
 // ---------------------------------------------------------------- the email itself
 
 const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -116,7 +136,7 @@ const short = (x: string, n: number) => (x.length > n ? `${x.slice(0, n - 1)}…
 const HTML_LANG: Record<Locale, string> = { en: "en", ar: "ar-EG", tr: "tr", pt: "pt-PT" };
 
 /** One email for one or more notices. The language's dictionary must be loaded. Names people typed are escaped. */
-export function alertEmail(l: Locale, items: Pick<Notice, "title" | "body" | "link">[], site: string, stopUrl: string) {
+export function alertEmail(l: Locale, items: Pick<Notice, "title" | "body" | "link" | "role">[], site: string, stopUrl: string) {
   const T = (k: string, v?: Record<string, number>, many?: string) => translate(l, k, v, many);
   const rows = items.map((n) => ({
     title: translateMessage(l, n.title), body: short(translateMessage(l, n.body), 500),
@@ -124,7 +144,7 @@ export function alertEmail(l: Locale, items: Pick<Notice, "title" | "body" | "li
     url: `${site}${n.link && /^\/(?!\/)/.test(n.link) ? n.link : "/notifications"}`,
   }));
   const subject = (rows.length === 1 ? `InRaf: ${rows[0]!.title}` : T(msg("{count} update from InRaf"), { count: rows.length }, "{count} updates from InRaf")).replace(/[\r\n]+/g, " ");
-  const open = T(msg("Open on InRaf")), why = T(msg("You get this email because you have a shop or a shelf on InRaf.")), stop = T(msg("Stop these emails"));
+  const open = T(msg("Open on InRaf")), why = items.every((n) => n.role === "admin") ? T(msg("You get this email because you are on the InRaf team.")) : T(msg("You get this email because you have a shop or a shelf on InRaf.")), stop = T(msg("Stop these emails"));
   const text = `${rows.map((r) => `${r.title}\n${r.body}\n${r.url}`).join("\n\n")}\n\n--\n${why}\n${stop}: ${stopUrl}`;
   const html = `<div lang="${HTML_LANG[l]}" dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#1f1a17;max-width:560px">
 ${rows.map((r) => `<div style="margin:0 0 28px"><p style="margin:0 0 4px;font-weight:700;font-size:18px">${esc(r.title)}</p><p style="margin:0 0 12px">${esc(r.body)}</p><a href="${esc(r.url)}" style="display:inline-block;background:#d0532f;color:#fff;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:600">${esc(open)}</a></div>`).join("\n")}

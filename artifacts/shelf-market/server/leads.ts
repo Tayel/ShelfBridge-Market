@@ -70,4 +70,10 @@ export async function updateLead(id: string, body: Record<string, unknown>, by: 
   const r = await q("update launch_leads set status = $2, note = coalesce($3, note), updated_by = $4, updated_at = now() where id = $1", [id, status, body.note === undefined ? null : text(body.note, 1000), by]);
   if (!r.rowCount) throw new HttpError(404, "Not found.");
 }
+/** For the nightly email to the team: how many wait for a first contact. */
+export async function waitingLeads() {
+  await ready();
+  const r = (await q<{ n: string; last: string | null }>("select count(*) as n, max(id) as last from launch_leads where status = 'new'")).rows[0]!;
+  return { count: Number(r.n), last: String(r.last ?? "") };
+}
 export async function purgeOldLeads() { await ready(); await q(`delete from launch_leads where updated_at < now() - interval '${LEAD_KEEP_MONTHS} months'`); }

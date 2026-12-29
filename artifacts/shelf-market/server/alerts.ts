@@ -6,7 +6,7 @@
 import crypto from "node:crypto";
 import { q } from "./db";
 import { recordError } from "./errors";
-import type { Me } from "./auth";
+import { type Me, adminEmails } from "./auth";
 import { alertEmail, emailWhen } from "../src/lib/alerts";
 import { type Locale, addDict, hasDict, isLocale } from "../src/i18n/core";
 import type { Notice, State } from "../src/lib/types";
@@ -66,7 +66,10 @@ export async function stopByToken(token: string) {
 
 /** `skip`: whoever did it doesn't need an email about it; it is written down so the daily catch-up leaves it alone too. */
 async function enqueue(notices: Notice[], skip?: string) {
-  const rows = notices.flatMap((n) => { const w = emailWhen(n); return w ? (n.userIds ?? []).filter((u) => u.startsWith("u:")).map((u) => ({ user: u.slice(2), id: n.id, daily: w === "daily" })) : []; });
+  const due = notices.filter(emailWhen);
+  // A notice for the team has no names on it: it goes to every team member who has signed in at least once.
+  const team = due.some((n) => n.role === "admin") ? (await q<{ id: string }>("select id from users where lower(email) = any($1)", [adminEmails()])).rows.map((r) => r.id) : [];
+  const rows = due.flatMap((n) => (n.role === "admin" ? team : (n.userIds ?? []).filter((u) => u.startsWith("u:")).map((u) => u.slice(2))).map((user) => ({ user, id: n.id, daily: emailWhen(n) === "daily" })));
   if (!rows.length) return [];
   await q(`insert into email_outbox (user_id, notice_id, daily, done_at, result)
     select t.u, t.n, t.d, case when t.u = $4 then now() end, case when t.u = $4 then 'own action' end

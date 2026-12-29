@@ -43,7 +43,7 @@ function EmailAlerts() {
     <Card testId="card-alerts">
       <label className="flex min-h-11 items-start gap-3">
         <input type="checkbox" checked={on} disabled={busy} onChange={(e) => void run("/me/alerts", { on: e.target.checked }, (r) => setOn(!!r.on))} className="mt-1 h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" data-testid="check-alerts" />
-        <span><span className="block font-medium">{t("Email me about my shops and shelves")}</span><span className="block text-sm text-muted-foreground">{t("Requests, payments due or late, low stock and problems straight away. Sales once a day. Sent to {email}.", { email: me.email })}</span></span>
+        <span><span className="block font-medium">{me.isAdmin ? t("Email me about my shops and shelves, and what needs the InRaf team") : t("Email me about my shops and shelves")}</span><span className="block text-sm text-muted-foreground">{t("Requests, payments due or late, low stock and problems straight away. Sales once a day. Sent to {email}.", { email: me.email })}</span></span>
       </label>
       <ErrorNote error={error} />
     </Card>

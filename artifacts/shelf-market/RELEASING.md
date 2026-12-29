@@ -86,6 +86,8 @@ if the copy fails, the marketplace change still saves and the failure shows in A
 - **First deploy:** the copy is empty until the first change after the deploy, which writes everything (marked
   `catch-up` in the history). Or press "Check now" in Admin → Data copy, or run `DATABASE_URL=… pnpm db:mirror`.
 - **Email alerts:** makers and shop owners are emailed about their rentals (`server/alerts.ts`, rules in `src/lib/alerts.ts`).
+  The team (`ADMIN_EMAILS`, once they have signed in) is emailed about what waits for them: shops and contracts to approve,
+  reported payments, incidents; new sign-ups and data requests come with the nightly job.
   Needs `RESEND_API_KEY` and `APP_URL`; payment reminders, the daily sales email and retries also need the nightly job (`CRON_SECRET`).
   Set `EMAIL_ALERTS=off` in Vercel and redeploy to stop them all.
 - **Nightly check:** Vercel Cron calls `/api/cron/mirror-check` at 03:30 UTC (`vercel.json`). Set `CRON_SECRET` in

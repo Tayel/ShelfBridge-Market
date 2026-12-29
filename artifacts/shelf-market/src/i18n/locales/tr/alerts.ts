@@ -28,6 +28,16 @@ const d: Dict = {
   "You won't get emails about requests, payments, stock or sales. Sign-in links still arrive.": "Talepler, ödemeler, stok ve satışlar için e-posta almayacaksın. Giriş bağlantıları gelmeye devam eder.",
   "Email me about my shops and shelves": "Dükkânlarım ve raflarım için bana e-posta gönder",
   "Requests, payments due or late, low stock and problems straight away. Sales once a day. Sent to {email}.": "Talepler, yaklaşan ya da geciken ödemeler, azalan stok ve sorunlar hemen. Satışlar günde bir kez. {email} adresine gönderilir.",
+  "New sign-ups": "Yeni kayıtlar",
+  "People who signed up and haven't been contacted yet: {count}.": "Kaydolan ve henüz iletişime geçilmeyen kişi sayısı: {count}.",
+  "Personal data requests": "Kişisel veri talepleri",
+  "Requests about personal data still open: {count}. The law sets a deadline for answering them.": "Hâlâ açık olan kişisel veri talepleri: {count}. Yanıtlamak için yasal bir süre var.",
+  "You get this email because you are on the InRaf team.": "Bu e-postayı InRaf ekibinde olduğun için alıyorsun.",
+  "Email me about my shops and shelves, and what needs the InRaf team": "Dükkânlarım, raflarım ve InRaf ekibini bekleyen işler için bana e-posta gönder",
+  "Plan payment reported": "Plan ödemesi bildirildi",
+  "{name} says {ref} (€{amount}) was paid on {date}. Confirm once it has arrived.": "{name}, {ref} (€{amount}) ödemesini {date} tarihinde yaptığını söylüyor. Gelince onayla.",
+  "Card payment to refund": "İade edilecek kart ödemesi",
+  "{ref} was already {status} when a card payment arrived. Refund it in Stripe.": "Kart ödemesi geldiğinde {ref} zaten {status} durumundaydı. Stripe'tan iade et.",
 };
 
 export default d;

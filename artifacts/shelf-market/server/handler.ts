@@ -54,11 +54,11 @@ import { type Actor, applyAction, ensureHolder } from "./policy";
 import { viewFor } from "./view";
 import { getThread, listThreads, markReviewed, reportMessage, reportedMessages, sendMessage } from "./messages";
 import { getPictures, savePictures } from "./pictures";
-import { listLeads, purgeOldLeads, submitLead, updateLead } from "./leads";
+import { listLeads, purgeOldLeads, submitLead, updateLead, waitingLeads } from "./leads";
 import { alertsOn, rememberLanguage, sendAlerts, sendDailyAlerts, setAlerts, stopByToken } from "./alerts";
-import { addReminders } from "../src/lib/alerts";
+import { addReminders, addTeamReminders } from "../src/lib/alerts";
 import { listErrors, purgeOldErrors, recordBrowserError, recordError, setResolved } from "./errors";
-import { ALLOWED_WHILE_FROZEN, NEUTRAL_REFUSAL, frozenUserIds, listAccounts, listDataRequests, myDataRequests, setFreeze, submitDataRequest, updateDataRequest } from "./compliance";
+import { ALLOWED_WHILE_FROZEN, NEUTRAL_REFUSAL, frozenUserIds, listAccounts, listDataRequests, myDataRequests, openDataRequests, setFreeze, submitDataRequest, updateDataRequest } from "./compliance";
 
 type Req = IncomingMessage & { body?: unknown };
 
@@ -126,7 +126,9 @@ export default async function handler(req: Req, res: ServerResponse) {
     }
     if (path === "/api/cron/mirror-check" && method === "GET") {
       checkCronKey(req);
-      const { result: billed, state } = await changeState((s) => { const n = billShopPlans(s); addReminders(s); return n; });
+      const none = (e: unknown) => { console.error("[cron] waiting counts", e); return { count: 0, last: "" }; };
+      const [leads, requests] = await Promise.all([waitingLeads().catch(none), openDataRequests().catch(none)]);
+      const { result: billed, state } = await changeState((s) => { const n = billShopPlans(s); addReminders(s); addTeamReminders(s, { leads, requests }); return n; });
       const emailed = await sendDailyAlerts(state, () => appOrigin(req));
       const report = await runMirrorCheck();
       if (!report.ok) await recordError({ source: "check", message: "Nightly check: the table copy differs from the marketplace", detail: JSON.stringify(report).slice(0, 3000), path: "/api/cron/mirror-check" });

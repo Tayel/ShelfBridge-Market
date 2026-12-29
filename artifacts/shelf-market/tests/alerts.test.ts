@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { PHOTO, world } from "./helpers";
-import { EMAILED_TITLES, addReminders, alertEmail, emailWhen } from "@/lib/alerts";
+import { EMAILED_TITLES, addReminders, addTeamReminders, alertEmail, emailWhen } from "@/lib/alerts";
 import { buildAgreement } from "@/lib/agreement";
 import { addDays, addMonths, today } from "@/lib/util";
 import { type Locale, addDict, missing } from "@/i18n/core";
@@ -61,26 +61,37 @@ test("emails are translated, right to left in Arabic, escape what people typed a
   const dicts = { ar, tr, pt };
   for (const l of ["ar", "tr", "pt"] as const) {
     addDict(l, dicts[l]); missing.clear();
-    for (const title of EMAILED_TITLES) alertEmail(l, [{ title, body: "", link: "/x" }], "https://inraf.com", "https://inraf.com/s");
+    for (const title of EMAILED_TITLES) alertEmail(l, [{ role: "owner", title, body: "", link: "/x" }], "https://inraf.com", "https://inraf.com/s");
     // Real notices, as the marketplace writes them.
     const w = rented();
     w.act("requestContract", [{ shopId: w.shopId, slot: 1, holderId: w.maker2.me!.holderId, start: today(), months: 6 }], w.maker2);
     const inv = w.bills()[0]!;
     w.act("reportInvoicePaid", [inv.id, { paidOn: today(), method: "Bank transfer" }], w.maker); w.act("confirmInvoicePaid", [inv.id, {}], w.owner);
     for (const d of [-3, 1]) { const i = w.bills()[1]!; addReminders(w.s, addDays(i.dueDate, d)); }
+    addTeamReminders(w.s, { leads: { count: 2, last: "9" }, requests: { count: 1, last: "4" } });
+    w.s.notifications.push({ id: "t1", at: "", role: "admin", title: "Plan payment reported", body: "Loja says PLN-1 (€19.00) was paid on 5 January 2027. Confirm once it has arrived.", read: false });
     const sent = w.s.notifications.filter(emailWhen);
-    assert.ok(sent.length >= 8);
+    assert.ok(sent.length >= 11 && ["New store awaiting approval", "Contract awaiting approval"].every((x) => sent.some((n) => n.title === x)));
     for (const n of sent) { const m = alertEmail(l, [n], "https://inraf.com", "https://inraf.com/s"); assert.ok(!m.text.includes(n.body), `${l}: not translated: ${n.body}`); }
     assert.deepEqual([...(missing.get(l) ?? [])], [], `${l} has no missing texts`);
   }
-  assert.match(alertEmail("ar", [{ title: "Low stock", body: "x" }], "https://inraf.com", "https://inraf.com/s").html, /dir="rtl"/);
-  const bad = alertEmail("en", [{ title: "Low stock", body: `<img src=x onerror=1> & "Bob's"`, link: "//evil.example" }, { title: "Sold out", body: "b", link: "https://evil.example" }], "https://inraf.com", "https://inraf.com/s");
+  assert.match(alertEmail("ar", [{ role: "holder", title: "Low stock", body: "x" }], "https://inraf.com", "https://inraf.com/s").html, /dir="rtl"/);
+  const bad = alertEmail("en", [{ role: "holder", title: "Low stock", body: `<img src=x onerror=1> & "Bob's"`, link: "//evil.example" }, { role: "holder", title: "Sold out", body: "b", link: "https://evil.example" }], "https://inraf.com", "https://inraf.com/s");
   assert.ok(!bad.html.includes("<img") && !bad.html.includes("evil.example") && !bad.text.includes("evil.example"));
   assert.equal(bad.subject, "2 updates from InRaf");
   for (const role of ["admin", "customer"] as const) assert.equal(emailWhen({ role, title: "Low stock" }), null);
 });
 
 const url = process.env.TEST_DATABASE_URL ?? "";
+test("the team is told about new sign-ups and data requests once, and only about what waits for them", () => {
+  const { s } = world(), w = (n: number, last: string) => ({ leads: { count: n, last }, requests: { count: 0, last: "" } });
+  s.notifications = [];
+  assert.equal(addTeamReminders(s, w(0, "")), 0); assert.equal(addTeamReminders(s, w(2, "7")), 1); assert.equal(addTeamReminders(s, w(2, "7")), 0); assert.equal(addTeamReminders(s, w(3, "8")), 1);
+  assert.ok(s.notifications.every((n) => n.role === "admin" && emailWhen(n) === "now" && !n.userIds));
+  for (const title of ["Contract active", "Payment captured"]) assert.equal(emailWhen({ role: "admin", title }), null);
+  assert.match(alertEmail("en", s.notifications.slice(0, 1), "https://inraf.com", "x").text, /on the InRaf team/);
+});
+
 test("database: emails go out once, to the other side, in their language, and can be stopped", { skip: !url && "TEST_DATABASE_URL not set" }, async (t) => {
   const name = new URL(url).pathname.slice(1);
   assert.match(name, /test/, `refusing to run against database "${name}" (name must contain "test")`);
@@ -125,14 +136,16 @@ test("database: emails go out once, to the other side, in their language, and ca
   const photos = [{ url: PHOTO, kind: "front", source: "owner", addedAt: today() }, { url: PHOTO, kind: "shelf", source: "owner", addedAt: today() }];
   const shopId = (await act("owner", "createShop", { name: "Blue Door", country: "PT", city: "Lisbon", location: "Rua B", business: "4773", width: 4, depth: 4, bricks: [0, 1], tiers: 1, price: 50, categories: ["craft"], restrictions: [], hue: 12, photos })).id!;
   await act("owner", "updateShop", shopId, { registration: "PT-1" });
-  assert.deepEqual(got(), [], "your own actions don't email you");
+  assert.deepEqual(got(), ["team: InRaf: New store awaiting approval"], "the team, not the owner who did it"); assert.ok(box[0]!.text.includes("Blue Door") && box[0]!.text.includes("https://inraf.test/admin?tab=stores"));
+  box = [];
   await act("team", "setShopStatus", shopId, "approved", "ok");
   assert.equal(box.length, 1); assert.equal(box[0]!.to[0], "owner@inraf.test"); assert.match(box[0]!.html, /lang="pt-PT"/); assert.ok(!box[0]!.text.includes("is now approved"));
   assert.match(box[0]!.headers["List-Unsubscribe"]!, /^<https:\/\/inraf\.test\/api\/alerts\/stop\?token=[\w-]{20,}>$/);
 
   box = [];
   const holderId = "h-u-maker", cid = (await act("maker", "requestContract", { shopId, slot: 0, holderId, start: today(), months: 6 })).id!;
-  assert.equal(box.length, 1); assert.equal(box[0]!.to[0], "owner@inraf.test"); assert.ok(box[0]!.text.includes("Rita") && box[0]!.text.includes(`https://inraf.test/contracts/${cid}`));
+  assert.deepEqual(box.map((m) => m.to[0]).sort(), ["owner@inraf.test", "team@inraf.test"], "the shop decides, the team approves");
+  box = box.filter((m) => m.to[0] === "owner@inraf.test"); assert.ok(box[0]!.text.includes("Rita") && box[0]!.text.includes(`https://inraf.test/contracts/${cid}`));
 
   // The email service is down: the action still works, and the daily job sends it later.
   box = []; answer = 500;
@@ -140,7 +153,9 @@ test("database: emails go out once, to the other side, in their language, and ca
   assert.equal((await readState()).contracts.find((c) => c.id === cid)!.versions[0]!.ownerSig?.name, "Ana Silva");
   assert.equal(box.length, 0); answer = 200;
   await q("update email_outbox set claimed_at = now() - interval '1 hour' where done_at is null");
-  await cron(); assert.deepEqual(got(), ["maker: InRaf: Formal rental offer received"]);
+  const joined = await call("", "/leads", { side: "maker", name: "Zed Lead", email: "zed@lead.test", business: "Soap", area: "Lisbon", details: "x", consent: true }); assert.equal(joined.ok, true, joined.error);
+  await cron(); assert.deepEqual(got(), ["maker: InRaf: Formal rental offer received", "team: InRaf: New sign-ups"]);
+  assert.ok(!JSON.stringify(box).includes("Zed"), "no personal details in the team email"); assert.ok(!(await call("rival", "/state")).state.notifications.some((n) => n.title === "New sign-ups"));
   box = []; await cron(); assert.deepEqual(got(), [], "never twice");
 
   await act("team", "approveContract", cid, "Team");

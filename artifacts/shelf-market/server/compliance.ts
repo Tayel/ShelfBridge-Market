@@ -67,6 +67,13 @@ export async function submitDataRequest(req: IncomingMessage, me: Me | null, bod
   return { ok: true as const, request: { ...pub(r.rows[0]), ref } };
 }
 
+/** For the nightly email to the team: how many are still open. */
+export async function openDataRequests() {
+  await ready();
+  const r = (await q<{ n: string; last: string | null }>("select count(*) as n, max(id) as last from data_requests where closed_at is null")).rows[0]!;
+  return { count: Number(r.n), last: String(r.last ?? "") };
+}
+
 /** The signed-in person's own requests, so they can follow them. */
 export async function myDataRequests(me: Me) {
   await ready();

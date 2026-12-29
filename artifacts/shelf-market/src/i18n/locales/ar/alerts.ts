@@ -28,6 +28,16 @@ const d: Dict = {
   "You won't get emails about requests, payments, stock or sales. Sign-in links still arrive.": "مش هيوصلك إيميلات عن الطلبات أو الدفع أو البضاعة أو المبيعات. لينكات الدخول هتفضل توصل.",
   "Email me about my shops and shelves": "ابعتولي إيميل عن محلاتي ورفوفي",
   "Requests, payments due or late, low stock and problems straight away. Sales once a day. Sent to {email}.": "الطلبات والدفعات اللي قرّبت أو اتأخرت والبضاعة القليلة والمشاكل على طول. المبيعات مرة في اليوم. بيتبعت على {email}.",
+  "New sign-ups": "تسجيلات جديدة",
+  "People who signed up and haven't been contacted yet: {count}.": "ناس سجّلت ولسه محدش كلّمهم: {count}.",
+  "Personal data requests": "طلبات عن البيانات الشخصية",
+  "Requests about personal data still open: {count}. The law sets a deadline for answering them.": "طلبات عن بيانات شخصية لسه مفتوحة: {count}. القانون محدّد ميعاد للرد عليها.",
+  "You get this email because you are on the InRaf team.": "الإيميل ده وصلك عشان انت من فريق InRaf.",
+  "Email me about my shops and shelves, and what needs the InRaf team": "ابعتولي إيميل عن محلاتي ورفوفي وعن اللي محتاج فريق InRaf",
+  "Plan payment reported": "اتبلّغ عن دفع الباقة",
+  "{name} says {ref} (€{amount}) was paid on {date}. Confirm once it has arrived.": "{name} بيقول إن {ref} (€{amount}) اتدفعت يوم {date}. أكّدها لما توصل.",
+  "Card payment to refund": "دفعة كارت لازم ترجع",
+  "{ref} was already {status} when a card payment arrived. Refund it in Stripe.": "{ref} كانت أصلاً {status} لما وصلت دفعة بالكارت. رجّعها من Stripe.",
 };
 
 export default d;

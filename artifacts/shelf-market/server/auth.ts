@@ -23,7 +23,7 @@ const hash = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
 export const holderIdOf = (userId: string) => `h-u-${userId}`;
 export const userIdOfHolder = (holderId: string) => (holderId.startsWith("h-u-") ? holderId.slice(4) : null);
 
-function adminEmails() {
+export function adminEmails() {
   return (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
